@@ -6,6 +6,7 @@ import { Voice } from "@/components/Voice";
 import { post, usePoll } from "@/lib/useApi";
 import type { Job } from "@/lib/store";
 import { en } from "@/lib/en";
+import { MachineIcon } from "@/components/MachineIcon";
 
 type Sched = {
   id: string; date: string; slot: string; branch: string; client_name: string; client_address: string | null; client_sources: string[];
@@ -116,7 +117,7 @@ export default function TechPage() {
         </div>
         <div className="mt-3 space-y-2 text-sm">
           {m && (
-            <Info icon={<Snowflake size={15} />} title={`${en(m.type)} · ${en(m.location)}`}>
+            <Info icon={<MachineIcon type={m.type} size={15} />} title={`${en(m.type)} · ${en(m.location)}`}>
               {m.brand} {m.model} · {m.refrigerant ?? "—"} · installed {m.installed?.slice(0, 4) ?? "?"} · {m.breakdowns} breakdowns / {m.returns} return visits in 2 years
             </Info>
           )}
@@ -206,13 +207,13 @@ export default function TechPage() {
       return pl.map((x, i) => ({ ...x, col: pl.slice(0, i).filter((y) => y.a < x.b && x.a < y.b).length, w: pl.filter((y) => y.a < x.b && x.a < y.b).length }));
     };
     return (
-      <div className="min-h-dvh bg-slate-100">
+      <div className="min-h-dvh bg-slate-50">
         <div className="mx-auto flex max-w-[1500px] gap-5 px-6 py-5">
           <main className="min-w-0 flex-1">
             <div className="mb-4 flex items-center gap-4">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-600 text-white"><Snowflake size={18} /></span>
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-sm font-semibold text-white">{tech?.name.split(" ").map((w) => w[0]).join("")}</span>
               <div>
-                <div className="text-xs text-slate-500">Brévane · Technician schedule</div>
+                <div className="text-xs text-slate-500">Technician schedule</div>
                 <select value={tech?.id} onChange={(e) => { setTechId(e.target.value); localStorage.setItem("tech", e.target.value); setJobId(null); }} className="-ml-1 bg-transparent text-xl font-semibold outline-none">
                   {techs.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.branch})</option>)}
                 </select>
@@ -220,7 +221,7 @@ export default function TechPage() {
               <span className="ml-4 text-sm text-slate-500">Week of {new Date(days[0] + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" })} · {jobs.length} jobs</span>
               <button onClick={() => { setVan(true); setJobId(null); setSent(null); }} className="ml-auto flex items-center gap-1.5 rounded-full bg-sky-600 px-4 py-2 text-sm font-medium text-white"><Package size={15} /> My van</button>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white">
+            <div className="rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
               <div className="grid grid-cols-[56px_repeat(5,1fr)] border-b border-slate-200">
                 <div />
                 {days.map((d) => {
@@ -248,7 +249,7 @@ export default function TechPage() {
                           className={`absolute overflow-hidden rounded-lg border-l-4 p-1.5 text-left shadow-sm transition hover:shadow-md ${finished ? "border-emerald-500 bg-emerald-50 opacity-70" : st.cls} ${jobId === j.id ? "ring-2 ring-sky-500" : ""}`}
                           style={{ top: 8 + (a - H0) * PX + 2, height: (b - a) * PX - 4, left: `calc(${(col / w) * 100}% + 3px)`, width: `calc(${100 / w}% - 6px)` }}>
                           <div className="flex items-center gap-1 text-[10px] font-medium opacity-80">{j.slot.replace("-", "–")}{j.live && <span className="rounded bg-sky-600 px-1 text-[9px] font-bold text-white">NEW</span>}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[9px] font-bold text-white">URGENT</span>}{finished && <Check size={11} className="text-emerald-600" />}</div>
-                          <div className="text-[12px] font-semibold leading-tight">{st.verb(j)}</div>
+                          <div className="flex items-start gap-1 text-[12px] font-semibold leading-tight"><MachineIcon type={j.machine?.type} size={13} className="mt-px shrink-0" />{st.verb(j)}</div>
                           <div className="truncate text-[11px] opacity-80">{j.client_name}</div>
                           {j.awaiting_part && <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-medium"><Package size={10} className="shrink-0" /> {j.awaiting_part}</div>}
                         </button>
@@ -323,7 +324,7 @@ export default function TechPage() {
                 {j.live && <span className="rounded bg-sky-600 px-1 text-[10px] font-bold text-white">NEW</span>}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">URGENT</span>}
                 {finished && <Check size={12} className="text-emerald-600" />}
               </div>
-              <div className="mt-0.5 text-[13px] font-semibold leading-tight">{st.verb(j)}</div>
+              <div className="mt-0.5 flex items-start gap-1 text-[13px] font-semibold leading-tight"><MachineIcon type={j.machine?.type} size={14} className="mt-px shrink-0" />{st.verb(j)}</div>
               <div className="mt-0.5 truncate text-[11px] opacity-80">{j.client_name}</div>
               {j.awaiting_part && <div className="mt-1 flex items-center gap-1 truncate text-[11px] font-medium"><Package size={11} className="shrink-0" /> {j.awaiting_part}</div>}
             </button>

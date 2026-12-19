@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { BarChart3, ClipboardCheck, Phone, Users, Wrench } from "lucide-react";
 import { actions } from "@/lib/data";
-import { Logo } from "@/components/Logo";
 
 const ROLES: { role: string; sees: string; can: string; cannot: string }[] = [
   { role: "Client", sees: "Their own request and its summary", can: "Confirm or change it before any technician is sent", cannot: "See other clients or internal prices" },
@@ -32,49 +31,69 @@ export default function Home() {
       links: [["/direction", "Management"]] },
   ] as const;
   return (
-    <div className="min-h-dvh bg-night text-slate-200">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-14">
-        <div className="flex items-center justify-between">
-          <Logo size="lg" />
-          <span className="hidden rounded-full border border-sky-300/20 bg-sky-400/10 px-3 py-1 text-xs font-medium text-sky-200 sm:inline">Operations cockpit</span>
+    <div className="min-h-dvh bg-slate-50 text-slate-700">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+        <div className="grid items-end gap-6 lg:grid-cols-[1.4fr_1fr]">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full bg-sky-100 px-3 py-1 text-xs font-medium text-sky-800"><span className="h-1.5 w-1.5 rounded-full bg-sky-600" /> Operations cockpit · Paris + Lyon</span>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">From the client&apos;s first word to payment, nothing gets lost.</h1>
+            <p className="mt-3 text-lg text-slate-600">AI prepares, a person signs. Every step is traced.</p>
+          </div>
+          <div className="flex gap-6 lg:justify-end">
+            {[["5,290", "clients, one file"], ["62", "technicians"], ["0", "hires needed"]].map(([v, l]) => (
+              <div key={l}><div className="text-3xl font-semibold tabular-nums text-slate-900">{v}</div><div className="text-sm text-slate-500">{l}</div></div>
+            ))}
+          </div>
         </div>
-        <h1 className="mt-10 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">From the client&apos;s first word to payment, nothing gets lost.</h1>
-        <p className="mt-3 text-lg text-sky-100/70">Paris and Lyon in one place. AI prepares, a person signs.</p>
 
-        <ol className="mt-10 grid gap-3 md:grid-cols-5">
+        {/* the workflow as one timeline: no boxes, one line from capture to growth */}
+        <ol className="relative mt-14 grid gap-10 md:grid-cols-5 md:gap-6">
+          <div aria-hidden className="absolute left-7 top-7 hidden h-1 w-[calc(100%-3.5rem)] rounded-full bg-gradient-to-r from-sky-300 via-sky-500 to-indigo-500 md:block" />
           {STEPS.map(({ n, verb, what, kpi, kpiL, icon: Icon, links }) => (
-            <li key={verb} className="flex flex-col rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-5 shadow-xl shadow-black/10 backdrop-blur transition hover:border-sky-300/30">
-              <div className="flex items-center gap-2 text-sky-300"><span className="grid h-7 w-7 place-items-center rounded-full bg-sky-500/15 text-sm font-bold">{n}</span><Icon size={18} /></div>
-              <h2 className="mt-3 text-xl font-semibold text-white">{verb}</h2>
-              <p className="mt-1 text-[15px] leading-snug text-slate-300">{what}</p>
-              <div className="mt-4 text-3xl font-semibold text-white">{kpi}</div>
-              <div className="text-sm text-slate-400">{kpiL}</div>
-              <div className="mt-auto flex flex-wrap gap-2 pt-5">
-                {links.map(([h, l], i) => (
-                  <Link key={h + l} href={h} className={`rounded-lg px-3 py-2 text-sm font-medium ${i === 0 ? "bg-sky-600 text-white hover:bg-sky-500" : "border border-white/15 text-slate-200 hover:bg-white/5"}`}>{l} →</Link>
-                ))}
+            <li key={verb} className="relative flex gap-4 md:flex-col md:gap-0">
+              <span className="relative z-10 grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-sky-700 shadow-md shadow-sky-900/10 ring-4 ring-slate-50">
+                <Icon size={24} />
+                <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-sky-600 text-[11px] font-bold text-white">{n}</span>
+              </span>
+              <div className="md:mt-5">
+                <h2 className="text-xl font-semibold text-slate-900">{verb}</h2>
+                <p className="mt-1 text-[15px] leading-snug text-slate-600">{what}</p>
+                <div className="mt-4 text-3xl font-semibold tabular-nums text-sky-700">{kpi}</div>
+                <div className="text-sm text-slate-500">{kpiL}</div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {links.map(([h, l], i) => (
+                    <Link key={h + l} href={h} className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${i === 0 ? "bg-sky-600 text-white hover:bg-sky-700" : "text-sky-700 hover:bg-sky-50"}`}>{l} →</Link>
+                  ))}
+                </div>
               </div>
             </li>
           ))}
         </ol>
 
-        <details className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <summary className="cursor-pointer text-base font-semibold text-white">Who sees what · the AI agents and their permissions</summary>
-          <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {ROLES.map((r) => (
-              <div key={r.role} className="rounded-xl border border-white/10 p-4 text-sm">
-                <div className="font-semibold text-white">{r.role}</div>
-                <div className="mt-2 text-slate-300">{r.sees}</div>
-                <div className="mt-1 text-emerald-300">✓ {r.can}</div>
-                <div className="mt-1 text-red-300">✗ {r.cannot}</div>
+        <h2 className="mt-16 text-sm font-semibold uppercase tracking-wider text-slate-500">Who sees what</h2>
+        <div className="mt-4 grid gap-8 md:grid-cols-2 xl:grid-cols-4">
+          {ROLES.map((r, i) => {
+            const Icon = [Phone, Wrench, ClipboardCheck, BarChart3][i];
+            return (
+              <div key={r.role} className="flex gap-3 text-sm">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-100 to-indigo-100 text-sky-700"><Icon size={18} /></span>
+                <div>
+                  <div className="font-semibold text-slate-900">{r.role}</div>
+                  <div className="mt-0.5 text-slate-600">{r.sees}</div>
+                  <div className="mt-2 flex gap-1.5 text-emerald-700"><span>✓</span>{r.can}</div>
+                  <div className="mt-1 flex gap-1.5 text-red-700"><span>✗</span>{r.cannot}</div>
+                </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
+        </div>
+        <details className="mt-10 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+          <summary className="cursor-pointer text-sm font-semibold text-slate-900">The AI agents and their permissions</summary>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-sm">
               <thead className="text-slate-500"><tr><th className="py-1.5">Actor</th><th>Creates</th><th>Reads</th></tr></thead>
               <tbody>{Object.entries(PERMISSIONS).map(([k, p]) => (
-                <tr key={k} className="border-t border-white/5"><td className="py-1.5 pr-3 text-slate-200">{p.ai ? "🤖 " : "⚙️ "}{k}</td><td className="pr-3 font-mono text-sky-300">{p.creates.join(", ")}</td><td className="text-slate-400">{p.reads}</td></tr>
+                <tr key={k} className="border-t border-slate-100"><td className="py-1.5 pr-3 text-slate-700">{p.ai ? "🤖 " : "⚙️ "}{k}</td><td className="pr-3 font-mono text-sky-700">{p.creates.join(", ")}</td><td className="text-slate-500">{p.reads}</td></tr>
               ))}</tbody>
             </table>
           </div>

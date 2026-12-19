@@ -3,39 +3,70 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, X } from "lucide-react";
+import { BarChart3, ClipboardCheck, Handshake, Home, Inbox, LayoutGrid, MonitorPlay, Phone, RotateCcw, Users, Wrench, X } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
-const PAGES: [string, string, string][] = [
-  ["/", "Home", ""], ["/client", "Client", "1 · Capture"], ["/boite", "Service emails", "1 · Capture"], ["/techniciens", "Technician profiles", "2 · Dispatch"],
-  ["/tech", "Technician", "2-3 · Schedule and dictation"], ["/console", "Big screen", "3 · Close"], ["/admin", "Back office", "4 · Collect"],
-  ["/direction", "Management", "5 · Grow"], ["/contrat", "Our offer", ""],
+const PAGES = [
+  { h: "/", l: "Home", icon: Home, step: "" },
+  { h: "/client", l: "Client", icon: Phone, step: "1 · Capture" },
+  { h: "/boite", l: "Emails", icon: Inbox, step: "1 · Capture" },
+  { h: "/techniciens", l: "Team", icon: Users, step: "2 · Dispatch" },
+  { h: "/tech", l: "Technician", icon: Wrench, step: "2-3 · Schedule" },
+  { h: "/console", l: "Big screen", icon: MonitorPlay, step: "3 · Close" },
+  { h: "/admin", l: "Back office", icon: ClipboardCheck, step: "4 · Collect" },
+  { h: "/direction", l: "Management", icon: BarChart3, step: "5 · Grow" },
+  { h: "/contrat", l: "Our offer", icon: Handshake, step: "" },
 ];
 
-/** One menu on every page, so nothing is hard to find during the demo. */
-export function Nav() {
-  const [open, setOpen] = useState(false);
+function useReset() {
   const [reset, setReset] = useState<"idle" | "confirm" | "done">("idle");
-  const newDemo = async () => {
+  const click = async () => {
     if (reset !== "confirm") return setReset("confirm");
     await fetch("/api/reset", { method: "POST" });
     setReset("done");
+    setTimeout(() => setReset("idle"), 4000);
   };
+  return { reset, click };
+}
+
+/** One header on every staff page: the Brévane mark, the pages in workflow order, and the demo reset. */
+export function Nav() {
   const path = usePathname();
+  const { reset, click } = useReset();
+  const [open, setOpen] = useState(false);
+  const isActive = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
+  // the client app and the CEO cockpit have their own full-screen layouts: they only get the floating menu
+  if (path.startsWith("/client") || path === "/direction") {
+    return (
+      <div className="fixed bottom-3 left-3 z-50 print:hidden">
+        {open && (
+          <div className="mb-2 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 text-sm text-slate-700 shadow-xl">
+            {PAGES.map(({ h, l, icon: Icon, step }) => (
+              <Link key={h} href={h} onClick={() => setOpen(false)} className={`flex items-center gap-2 px-3 py-2 ${isActive(h) ? "bg-sky-50 font-semibold text-sky-700" : "hover:bg-slate-50"}`}><Icon size={15} />{l}<span className="ml-auto text-[11px] font-normal text-slate-400">{step}</span></Link>
+            ))}
+          </div>
+        )}
+        <button onClick={() => setOpen(!open)} aria-label="Menu" className="flex items-center gap-1.5 rounded-full bg-slate-900/85 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur">
+          {open ? <X size={14} /> : <LayoutGrid size={14} />} Pages
+        </button>
+      </div>
+    );
+  }
   return (
-    <div className="fixed bottom-3 left-3 z-50 print:hidden">
-      {open && (
-        <div className="mb-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm text-slate-700 shadow-xl">
-          {PAGES.map(([h, l, step]) => (
-            <Link key={h} href={h} onClick={() => setOpen(false)} className={`flex items-baseline justify-between gap-2 px-3 py-2 ${path === h ? "bg-sky-50 font-semibold text-sky-700" : "hover:bg-slate-50"}`}>{l}<span className="text-[11px] font-normal text-slate-400">{step}</span></Link>
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur print:hidden">
+      <div className="mx-auto flex max-w-[1500px] items-center gap-4 px-4 py-2.5 sm:px-6">
+        <Link href="/" className="shrink-0"><Logo size="sm" dark={false} /></Link>
+        <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
+          {PAGES.map(({ h, l, icon: Icon }) => (
+            <Link key={h} href={h} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition ${isActive(h) ? "bg-sky-600 font-medium text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}>
+              <Icon size={15} /><span className="hidden lg:inline">{l}</span>
+            </Link>
           ))}
-          <button onClick={newDemo} className="mt-1 w-full border-t border-slate-100 px-3 py-2 text-left text-[13px] text-slate-500 hover:bg-slate-50">
-            {reset === "idle" ? "New demo (archives, deletes nothing)" : reset === "confirm" ? "Click again to confirm" : "✓ Everything archived, clean demo"}
-          </button>
-        </div>
-      )}
-      <button onClick={() => setOpen(!open)} aria-label="Menu" className="flex items-center gap-1.5 rounded-full bg-slate-900/85 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur">
-        {open ? <X size={14} /> : <LayoutGrid size={14} />} Pages
-      </button>
-    </div>
+        </nav>
+        <button onClick={click} title="Archives everything, deletes nothing" className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${reset === "confirm" ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-200 text-slate-500 hover:bg-slate-50"}`}>
+          <RotateCcw size={13} /> {reset === "idle" ? "New demo" : reset === "confirm" ? "Click to confirm" : "Archived ✓"}
+        </button>
+      </div>
+    </header>
   );
 }
