@@ -125,3 +125,67 @@ h = json.load(open(ROOT / "heat.json"))
 h["campaign"] = camp
 json.dump(h, open(ROOT / "heat.json", "w"), ensure_ascii=False, allow_nan=False)
 print("campaign:", camp["by_branch"], camp["free_slots_week"], targets[0])
+
+# ---------------------------------------------------------------- technician profiles (for dispatch and /techniciens)
+import re as _re
+sal = pd.read_csv(D / "rh/salaries.csv").set_index("matricule")
+parc = pd.read_csv(D / "parc/parc_equipements.csv", usecols=["equipement_id", "type", "marque"]).rename(columns={"type": "mtype"}).set_index("equipement_id")
+iv = pd.read_csv(D / "interventions/interventions_idf.csv")
+iv = iv.join(parc, on="equipement_id")
+iv["fix"] = iv.resultat == "resolu"
+lyv = pd.read_csv(D / "interventions/interventions_lyon.csv", sep=";", encoding="utf-8-sig")
+KW = {"Chambre froide positive": r"chambre froide(?! n)|chambre positive", "Chambre froide négative": r"chambre froide n|négative|negative|congél",
+      "Vitrine réfrigérée": r"vitrine", "Armoire réfrigérée": r"armoire|frigo", "Saladette / table réfrigérée": r"saladette|table réfrig",
+      "Machine à glaçons": r"glaçon|glacon", "Lave-vaisselle à capot": r"lave|plonge", "Four mixte": r"four", "Hotte d'extraction": r"hotte",
+      "Fourneau / plaque": r"fourneau|plaque|piano", "Groupe de condensation": r"groupe|condens", "Cellule de refroidissement": r"cellule"}
+def guess(t):
+    t = str(t).lower()
+    return next((k for k, p in KW.items() if _re.search(p, t)), None)
+lyv["type"] = (lyv["Matériel"].fillna("") + " " + lyv["Panne signalée"].fillna("")).map(guess)
+lyv["fix"] = lyv["Résultat"] == "resolu"
+def mins(x):
+    m = _re.match(r"(\d+)h(\d+)", str(x))
+    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+lyv["minutes"] = lyv["Durée"].map(mins)
+lyon_init = {}
+for t in d["techs"]:
+    if t["branch"] == "Lyon":
+        lyon_init.setdefault(sal.loc[t["id"], "initiales"], []).append(t["id"])
+lyv["tech"] = lyv["Tech"].map(lambda x: lyon_init.get(x, [None])[0] if len(lyon_init.get(x, [])) == 1 else None)
+van = pd.read_csv(D / "stock/stock_vehicules.csv")
+cat_lbl = pd.read_csv(D / "stock/catalogue_pieces.csv").set_index("ref")
+profiles = []
+for t in d["techs"]:
+    s = sal.loc[t["id"]]
+    if t["branch"] == "Paris":
+        rows = iv[iv.technicien == t["id"]]
+        dep = rows[rows.type == "depannage"]
+        typ = dep.dropna(subset=["mtype"]).groupby("mtype").fix.agg(["size", "mean"])
+        brd = dep.dropna(subset=["marque"]).groupby("marque").fix.agg(["size", "mean"])
+        minutes = rows.duree_sur_site_min
+        n, fixr = len(rows), float(dep.fix.mean()) if len(dep) else None
+    else:
+        rows = lyv[lyv.tech == t["id"]]
+        dep = rows[rows.Type == "DEP"]
+        typ = dep.dropna(subset=["type"]).groupby("type").fix.agg(["size", "mean"])
+        brd = pd.DataFrame(columns=["size", "mean"])
+        minutes = rows.minutes
+        n, fixr = len(rows), float(dep.fix.mean()) if len(dep) else None
+    v = van[van.technicien == t["id"]]
+    missing = v[v.quantite < v.quantite_cible_kit]
+    week = [j for j in sched if j["tech_id"] == t["id"]]
+    since = pd.Timestamp(s.date_entree)
+    profiles.append({**t, "level": s.niveau_technique if isinstance(s.niveau_technique, str) else None, "role": s.poste,
+        "since": str(since.date()), "years": round((pd.Timestamp("2026-12-01") - since).days / 365.25, 1),
+        "jobs_2y": int(n), "breakdowns_2y": int(len(dep)), "first_time_fix": round(fixr, 3) if fixr is not None else None,
+        "avg_minutes": round(float(minutes.mean())) if minutes.notna().any() else None,
+        "types": [{"type": k, "n": int(r["size"]), "fix": round(float(r["mean"]), 3)} for k, r in typ.sort_values("size", ascending=False).head(12).iterrows()],
+        "brands": [{"brand": k, "n": int(r["size"]), "fix": round(float(r["mean"]), 3)} for k, r in brd.sort_values("size", ascending=False).head(8).iterrows()],
+        "van": {"refs": int(len(v)), "complete_pct": round(float((v.quantite >= v.quantite_cible_kit).mean()) * 100) if len(v) else None,
+                "missing": [{"ref": x.ref, "label": str(cat_lbl.libelle.get(x.ref, x.ref)).strip(), "have": int(x.quantite), "target": int(x.quantite_cible_kit)} for x in missing.head(6).itertuples()]},
+        "week_jobs": len(week), "week_present": sum(1 for dd in d["days"] if t["status"].get(dd, "travail") == "travail"),
+        "lyon_linked": t["branch"] == "Lyon"})
+d["profiles_source"] = "rh/salaries.csv · rh/planning_techniciens.csv · interventions_idf.csv (+ parc) · interventions_lyon.csv (initiales uniques) · stock_vehicules.csv"
+json.dump({"techs": profiles, "source": d["profiles_source"]}, open(ROOT / "technicians.json", "w"), ensure_ascii=False, allow_nan=False)
+print("profiles:", len(profiles), profiles[0]["name"], profiles[0]["first_time_fix"], profiles[0]["types"][:2], profiles[0]["van"]["complete_pct"],
+      "lyon with data:", sum(1 for p in profiles if p["branch"] == "Lyon" and p["jobs_2y"]))

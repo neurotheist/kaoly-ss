@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PERMISSIONS } from "@/lib/gatekeeper";
-import { BarChart3, ClipboardCheck, Inbox, Monitor, Phone, Wrench, Zap } from "lucide-react";
+import { BarChart3, ClipboardCheck, Inbox, Monitor, Phone, Users, Wrench, Zap } from "lucide-react";
 
 const ROLES: { role: string; sees: string; can: string; cannot: string }[] = [
   { role: "Client", sees: "Sa propre demande et son récapitulatif", can: "Confirmer ou modifier avant tout envoi de technicien", cannot: "Voir les autres clients, les prix internes" },
@@ -15,6 +15,7 @@ const CARDS = [
   { href: "/admin", icon: ClipboardCheck, title: "Administration", text: "File d'actions : factures, relances, garanties, contrats, contrôles d'étanchéité. Valider, modifier, refuser. Journal et export Sage/EBP.", cta: "Ouvrir" },
   { href: "/tech", icon: Wrench, title: "Technicien", text: "Les interventions du jour avec la fiche machine. On clôt à la voix : rapport, contrat, garantie et facture se préparent seuls.", cta: "Ouvrir sur un téléphone" },
   { href: "/client", icon: Phone, title: "Client", text: "Le restaurant décrit sa panne à la voix, confirme, puis suit son technicien en direct : en route, arrivé, terminé.", cta: "Ouvrir sur un téléphone" },
+  { href: "/techniciens", icon: Users, title: "Techniciens", text: "Le profil de chaque technicien tiré des vraies interventions : taux de réparation du premier coup par machine et par marque, planning, camionnette. Le dispatch s'en sert.", cta: "Ouvrir" },
   { href: "/boite", icon: Inbox, title: "Boîte mail SAV", text: "Les vrais emails clients passent par le même circuit que la voix : compris, client retrouvé, récapitulatif à confirmer. Plus de ressaisie.", cta: "Ouvrir" },
 ];
 

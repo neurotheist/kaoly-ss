@@ -160,7 +160,7 @@ async function dispatchStep(job: Job) {
     const mach = job.machineId ? machineById(job.machineId) : null;
     const branch = (mach?.branch ?? (job.clientId ? clientById(job.clientId)?.branches[0] : undefined) ?? job.branch ?? "Paris") as string;
     const live = await listAssignments();
-    const r = pickTechnician({ branch, priority: req?.priority ?? "P2", machineType: mach?.type ?? req?.machine_hint, clientId: job.clientId }, live);
+    const r = pickTechnician({ branch, priority: req?.priority ?? "P2", machineType: mach?.type ?? req?.machine_hint, brand: mach?.brand ?? null, clientId: job.clientId }, live);
     if (!r) throw new Error(`Aucun technicien disponible à ${branch} : le dispatcher humain reprend la main`);
     const at = new Date().toISOString();
     const a: Assignment = {
