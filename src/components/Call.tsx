@@ -120,8 +120,8 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
 
   const label = { speaking: "Assistant speaking…", listening: "Listening…", thinking: "…", idle: "Tap the mic to answer" }[phase];
   return (
-    <div className="flex min-h-[calc(100dvh-64px)] flex-col bg-gradient-to-br from-[#0c1a33] via-[#1c2a6b] to-[#4a3ecb] text-white">
-      <div className="flex flex-col items-center pt-10 pb-4">
+    <div className="flex h-[calc(100dvh-110px)] min-h-[560px] flex-col bg-gradient-to-br from-[#0c1a33] via-[#1c2a6b] to-[#4a3ecb] text-white">
+      <div className="flex flex-col items-center pt-8 pb-3">
         <div className={`relative grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-[#45a6f2] to-[#8f5cf0] shadow-[0_0_60px_rgba(126,200,255,.45)] transition-transform duration-500 ${phase === "speaking" ? "scale-110" : ""}`}><Bot size={40} />{(phase === "speaking" || phase === "listening") && <><span className="absolute inset-0 animate-ping rounded-full bg-sky-300/30" /><span className="absolute -inset-3 animate-pulse rounded-full border border-white/20" /></>}</div>
         <div className="mt-4 text-2xl font-medium tracking-tight">Brévane assistance</div>
         <div className="text-xs text-white/60">{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")} · {label}</div>

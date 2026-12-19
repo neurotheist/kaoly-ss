@@ -152,7 +152,7 @@ export function LiveMeter({ from, perSec, decimals = 0, suffix = "" }: { from: n
 }
 
 /** Bar chart that grows from the floor when seen, replays on a button, and every `loop` ms. */
-export function ReplayBars({ values, labels, highlight, loop = 9000, height = 180, caption }: { values: number[]; labels?: string[]; highlight?: boolean[]; loop?: number; height?: number; caption?: string }) {
+export function ReplayBars({ values, labels, highlight, loop = 9000, height = 180, caption, showLabels = false }: { values: number[]; labels?: string[]; highlight?: boolean[]; loop?: number; height?: number; caption?: string; showLabels?: boolean }) {
   const [ref, seen] = useInView<HTMLDivElement>(true);
   const [run, setRun] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -176,6 +176,7 @@ export function ReplayBars({ values, labels, highlight, loop = 9000, height = 18
           </div>
         ))}
       </div>
+      {showLabels && labels && <div className={`mt-2 flex ${values.length < 14 ? "mx-auto max-w-3xl gap-5" : "gap-[3px]"}`}>{labels.map((l) => <span key={l} className="flex-1 text-center text-[11px] leading-tight text-slate-500">{l}</span>)}</div>}
     </div>
   );
 }

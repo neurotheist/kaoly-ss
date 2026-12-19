@@ -100,7 +100,7 @@ export default function ClientPage() {
           )}
 
           {!id && mode === "call" && (
-            <div className="dk-in mt-6 flex-1 overflow-hidden rounded-3xl shadow-[0_30px_80px_-30px_rgba(60,51,163,.6)]">
+            <div className="dk-in mt-4 flex-1 overflow-hidden rounded-3xl shadow-[0_30px_80px_-30px_rgba(60,51,163,.6)]">
               <Call onDone={(jid) => { setId(jid); setMode("choose"); }} onHangUp={() => setMode("choose")} />
             </div>
           )}

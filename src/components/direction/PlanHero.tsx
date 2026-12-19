@@ -36,8 +36,7 @@ export function PlanHero({ r, days }: { r: Result; days: number }) {
       </div>
       {steps.length > 0 && (
         <div className="relative border-t border-hair bg-white/85 p-6 backdrop-blur md:px-9">
-          <ReplayBars height={120} caption="Effect of each lever on the yearly result (€)" values={steps.map((x) => Math.round(x.effect))} labels={steps.map((x) => x.label)} />
-          <div className="mt-2 flex gap-[3px]">{steps.map((x) => <span key={x.key} className="flex-1 truncate text-center text-[10px] text-slate-400" title={x.label}>{x.label.split(" ").slice(0, 2).join(" ")}</span>)}</div>
+          <ReplayBars showLabels height={120} caption="Effect of each lever on the yearly result (€)" values={steps.map((x) => Math.round(x.effect))} labels={steps.map((x) => x.label.length > 24 ? x.label.slice(0, 22) + "…" : x.label)} />
         </div>
       )}
     </section>
