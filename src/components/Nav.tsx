@@ -9,7 +9,7 @@ import { ROLE_UI, useRole, type RoleKey } from "@/components/Role";
 
 const PAGES = [
   { h: "/", l: "Home", icon: Home, step: "" },
-  { h: "/client", l: "Client", icon: Phone, step: "1 · Capture" },
+  { h: "/client", l: "Client app", icon: Phone, step: "1 · Capture" },
   { h: "/boite", l: "Emails", icon: Inbox, step: "1 · Capture" },
   { h: "/techniciens", l: "Team", icon: Users, step: "2 · Dispatch" },
   { h: "/tech", l: "Technician", icon: Wrench, step: "2-3 · Schedule" },
@@ -56,9 +56,9 @@ export function Nav() {
   }
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur print:hidden">
-      <div className="mx-auto flex max-w-[1500px] items-center gap-4 px-4 py-2.5 sm:px-6">
-        <Link href="/" className="shrink-0"><Logo size="sm" dark={false} /></Link>
-        <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
+      <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
+        <Link href="/" className="mr-auto shrink-0 md:mr-0"><Logo size="sm" dark={false} /></Link>
+        <nav className="order-last flex min-w-0 basis-full gap-1 overflow-x-auto md:order-none md:flex-1 md:basis-auto [scrollbar-width:none]">
           {PAGES.map(({ h, l, icon: Icon }) => (
             <Link key={h} href={h} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition ${isActive(h) ? "bg-sky-600 font-medium text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}>
               <Icon size={15} /><span className="hidden lg:inline">{l}</span>
@@ -67,7 +67,7 @@ export function Nav() {
         </nav>
         <RolePicker />
         <button onClick={click} title="Archives everything, deletes nothing" className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${reset === "confirm" ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-200 text-slate-500 hover:bg-slate-50"}`}>
-          <RotateCcw size={13} /> {reset === "idle" ? "New demo" : reset === "confirm" ? "Click to confirm" : "Archived ✓"}
+          <RotateCcw size={13} /> <span className={reset === "idle" ? "hidden sm:inline" : ""}>{reset === "idle" ? "New demo" : reset === "confirm" ? "Click to confirm" : "Archived ✓"}</span>
         </button>
       </div>
     </header>

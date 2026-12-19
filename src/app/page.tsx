@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { BarChart3, ClipboardCheck, Phone, Users, Wrench } from "lucide-react";
 import { actions } from "@/lib/data";
+import { PickRole } from "@/components/PickRole";
 
 const ROLES: { role: string; sees: string; can: string; cannot: string }[] = [
   { role: "Client", sees: "Their own request and its summary", can: "Confirm or change it before any technician is sent", cannot: "See other clients or internal prices" },
@@ -47,8 +48,11 @@ export default function Home() {
           </div>
         </div>
 
+        <PickRole />
+
+        <h2 className="mt-16 text-2xl font-semibold text-slate-900">How a job flows</h2>
         {/* the workflow as one timeline: no boxes, one line from capture to growth */}
-        <ol className="relative mt-14 grid gap-10 md:grid-cols-5 md:gap-6">
+        <ol className="relative mt-8 grid gap-10 md:grid-cols-5 md:gap-6">
           <div aria-hidden className="absolute left-7 top-7 hidden h-1 w-[calc(100%-3.5rem)] rounded-full bg-gradient-to-r from-sky-300 via-sky-500 to-indigo-500 md:block" />
           {STEPS.map(({ n, verb, what, kpi, kpiL, icon: Icon, links }) => (
             <li key={verb} className="relative flex gap-4 md:flex-col md:gap-0">
