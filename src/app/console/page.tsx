@@ -142,7 +142,7 @@ function StepRow({ s, i, job }: { s: Step; i: number; job: Job }) {
       <div className="flex items-center gap-3">
         {icon}
         <div className="min-w-0 flex-1">
-          <div className={`text-sm ${s.status === "pending" ? "text-slate-500" : "text-slate-900"}`}>{i + 1}. {s.label}</div>
+          <div className={`text-sm ${s.status === "pending" ? "text-slate-500" : "text-slate-900"}`}>{i + 1}. {en(s.label)}</div>
           <div className="flex items-center gap-1 text-[11px] text-slate-500">
             {ai ? <Bot size={11} className="text-violet-700" /> : human ? <User size={11} className="text-amber-700" /> : <Code2 size={11} className="text-slate-500" />}
             {s.actor}{s.ms !== undefined ? ` · ${(s.ms / 1000).toFixed(1)} s` : ""}
@@ -157,7 +157,7 @@ function StepRow({ s, i, job }: { s: Step; i: number; job: Job }) {
 
 function StepDetail({ s, job }: { s: Step; job: Job }) {
   const o = s.output as Record<string, unknown>;
-  const box = (c: React.ReactNode) => <div className="mt-2 ml-8 rounded-lg bg-black/25 p-2.5 text-xs leading-relaxed text-slate-600">{c}</div>;
+  const box = (c: React.ReactNode) => <div className="mt-2 ml-8 rounded-lg bg-sky-50/70 p-2.5 text-xs leading-relaxed text-slate-600">{c}</div>;
   if (s.key === "redact") {
     const r = o as { redacted: string; replaced: { token: string; kind: string }[] };
     return box(<>{r.replaced.length ? <>Replaced {r.replaced.map((x) => `${x.kind} → ${x.token}`).join(", ")}. The AI never sees the original.</> : "No personal data detected."}</>);
@@ -235,7 +235,7 @@ function Outputs({ job }: { job: Job }) {
         <Panel title="Proactive offer · Forecast agent" icon={<Sparkles size={15} />} accent>
           <div className="text-sm font-semibold text-slate-900">{offer.title}</div>
           <div className="mt-0.5 text-xs text-violet-700">≈ {eur(offer.est_value_eur)} · risk {(offer.risk_score * 100).toFixed(0)}%</div>
-          <p className="mt-2 rounded-lg bg-black/25 p-2.5 text-xs italic text-slate-600">{offer.message_fr}</p>
+          <p className="mt-2 rounded-lg bg-sky-50/70 p-2.5 text-xs italic text-slate-600">{offer.message_fr}</p>
         </Panel>
       )}
       {job.status === "awaiting_approval" && inv && (
@@ -315,7 +315,7 @@ function Agents({ meta, jobs }: { meta: Meta; jobs: Job[] }) {
   );
 }
 const Rule = ({ t, children }: { t: string; children: React.ReactNode }) => (
-  <div className="rounded-xl bg-black/25 p-3"><div className="mb-1 font-semibold text-slate-900">{t}</div><div className="text-slate-500">{children}</div></div>
+  <div className="rounded-xl bg-sky-50/70 p-3"><div className="mb-1 font-semibold text-slate-900">{t}</div><div className="text-slate-500">{children}</div></div>
 );
 
 function DataTab({ meta }: { meta: Meta }) {

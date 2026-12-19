@@ -1,6 +1,12 @@
 // Display-only English for categorical French data (machine types, places, parts, roles, statuses, common job notes).
 // The source data stays French and untouched; proper names (clients, people, brands) are never translated.
 const PAIRS: [string, string][] = [
+  // pipeline step names stored on jobs created before the English switch
+  ["Appel : l'IA pose ses questions", "Call: the AI asks its questions"], ["Email reçu (client retrouvé par le domaine de l'expéditeur)", "Email received (client found from the sender domain)"],
+  ["Message vocal reçu", "Voice message received"], ["Données personnelles masquées", "Personal data masked"], ["Demande comprise", "Request understood"],
+  ["Client et machine retrouvés (Paris + Lyon)", "Client and machine found (Paris + Lyon)"], ["Contrat vérifié", "Contract checked"], ["Confirmation du client", "Client confirmation"],
+  ["Meilleur technicien disponible assigné", "Best available technician assigned"], ["Rapport d'intervention extrait", "Visit report extracted"], ["Facture préparée selon le contrat", "Invoice prepared per contract"],
+  ["Prévision de risque et offre", "Risk forecast and offer"], ["Pièce ajoutée à la camionnette", "Part added to the van"], ["Validation humaine", "Human approval"],
   // job notes (most frequent phrasings in the history files)
   ["Réarmement sécurité HP, condenseur encrassé nettoyé. OK.", "High-pressure safety reset, dirty condenser cleaned. OK."],
   ["Rearmement securite HP, condenseur encrasse nettoye. OK.", "High-pressure safety reset, dirty condenser cleaned. OK."],

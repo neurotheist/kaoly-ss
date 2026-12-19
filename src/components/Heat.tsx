@@ -99,7 +99,7 @@ export function HeatSection() {
                 {L.forecast.map((d) => (
                   <div key={d.date} className="group relative flex h-full flex-1 flex-col justify-end" title={`${d.date} : ${d.tmax} °C`}>
                     <div className={`rounded-t-[3px] ${d.tmax >= h.threshold ? "bg-red-400" : "bg-sky-400/70"}`} style={{ height: `${Math.max(2, (Math.max(0, d.tmax) / maxT) * 100)}%` }} />
-                    <span className="pointer-events-none absolute -top-5 left-1/2 hidden -translate-x-1/2 rounded bg-black/80 px-1 text-[10px] text-slate-900 group-hover:block">{Math.round(d.tmax)}°</span>
+                    <span className="pointer-events-none absolute -top-5 left-1/2 hidden -translate-x-1/2 rounded bg-black/80 px-1 text-[10px] text-white group-hover:block">{Math.round(d.tmax)}°</span>
                   </div>
                 ))}
               </div>

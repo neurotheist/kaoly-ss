@@ -7,6 +7,7 @@ import { ArrowLeft, Check, Inbox, Loader2, Mail, Send, Sparkles } from "lucide-r
 import { post, usePoll } from "@/lib/useApi";
 import type { Job } from "@/lib/store";
 import { actorFr } from "@/lib/fr";
+import { en } from "@/lib/en";
 
 type Mail = { id: string; date: string; mailbox: string; from_domain: string; subject: string; body: string; client_id: string; client: string; branch: string };
 type Data = { inbox: Mail[]; stats: { emails: number; from_clients: number; by_topic: Record<string, number>; repair_threads: number; client_found_by_domain: number }; links: Record<string, string> };
@@ -85,7 +86,7 @@ export default function Boite() {
                         <span className={`grid h-5 w-5 place-items-center rounded-full ${x.status === "done" ? "bg-emerald-500 text-white" : x.status === "running" ? "bg-sky-100 text-sky-600" : x.status === "blocked" ? "bg-red-100 text-red-600" : "bg-slate-100 text-slate-400"}`}>
                           {x.status === "done" ? <Check size={11} /> : x.status === "running" ? <Loader2 size={11} className="animate-spin" /> : null}
                         </span>
-                        <span className="text-slate-700">{x.label}</span><span className="ml-auto text-[10px] text-slate-400">{actorFr(x.actor)}</span>
+                        <span className="text-slate-700">{en(x.label)}</span><span className="ml-auto text-[10px] text-slate-400">{actorFr(x.actor)}</span>
                       </li>
                     ))}
                   </ol>
