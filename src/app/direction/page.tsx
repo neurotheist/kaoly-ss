@@ -168,7 +168,7 @@ function NoHireCard({ b }: { b: Bridge }) {
     <Card>
       <div className="text-lg font-semibold">No hiring: the hours saved pay for the new sales</div>
       <div className="mt-4 grid items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
-        <div className="rounded-xl bg-white p-4"><div className="text-3xl font-semibold">{num(b.kit_hours_year)} h / year</div><div className="text-sm text-slate-500">freed by the new van kit (return visits avoided)</div></div>
+        <div className="rounded-xl bg-white p-4"><div className="text-3xl font-semibold">{num(b.kit_hours_year)} h / year</div><div className="text-sm text-slate-500">freed by the new van kit (estimate: return visits avoided, measured after the 9-van pilot)</div></div>
         <div className="text-center text-3xl text-slate-500">→</div>
         <div className="rounded-xl bg-white p-4"><div className="text-3xl font-semibold">{num(b.leak_hours_year)} h / year</div><div className="text-sm text-slate-500">needed for the leak checks to sell</div></div>
       </div>

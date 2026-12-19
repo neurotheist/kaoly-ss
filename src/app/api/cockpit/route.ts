@@ -37,11 +37,11 @@ export async function GET() {
 
   // From sales to result: the cascade the CEO reads first (src/lib/cockpit/result.ts). Assumptions = the CFO's latest signed set, else the unsigned defaults.
   const cur = asSets[0] ?? null;
-  const OWNER: Record<LeverKey, string> = { bill: "Finance", warranty: "Purchasing and warranties", reprice: "Sales", contracts: "Sales", leak: "Operations" };
-  const TABS: Record<LeverKey, string[]> = { bill: ["invoices", "live"], warranty: ["warranties"], reprice: ["profitability"], contracts: ["contracts"], leak: ["leak_checks"] };
+  const OWNER: Record<LeverKey, string> = { bill: "Finance", warranty: "Purchasing and warranties", reprice: "Sales", contracts: "Sales", leak: "Operations", renewals: "Contracts manager" };
+  const TABS: Record<LeverKey, string[]> = { bill: ["invoices", "live"], warranty: ["warranties"], reprice: ["profitability"], contracts: ["contracts"], leak: ["leak_checks"], renewals: ["growth"] };
   const defaults = Object.fromEntries(bridge.levers.map((l) => [l.key, { margin: l.margin, realization: l.conv }])) as Assumptions;
   const result = {
-    ...cascade(bridge.levers.map((l) => ({ key: l.key as LeverKey, label: l.label, owner: OWNER[l.key], gross: l.revenue, signed: signed(TABS[l.key]) })), cur?.values ?? defaults),
+    ...cascade(bridge.levers.map((l) => ({ key: l.key as LeverKey, label: l.label, owner: OWNER[l.key], gross: l.revenue, signed: signed(TABS[l.key]) })), { ...defaults, ...(cur?.values ?? {}) }),
     baseline: BASELINE,
     nature: LEVER_NATURE,
     assumptions: { signed: !!cur, version: cur?.version ?? 0, by: cur?.by ?? null, at: cur?.at ?? null, reason: cur?.reason ?? null },

@@ -54,8 +54,14 @@ export const DEFS: Record<string, Def> = {
   lever_bill: {
     title: "Lever: invoice every visit",
     definition: "Yearly value of completed visits never invoiced. A visit counts if it is completed, has no linked invoice and no active contract covering it.",
-    formula: "€764,989 excl. VAT over 24 months ÷ 2. In Lyon, the contract is judged by client code (approximate).",
+    formula: "€764,989 excl. VAT over 24 months ÷ 2: the leak rate to stop from now on. Of that backlog, only €62,673 (309 visits under 6 weeks) can still be invoiced; the rest is a finding, not cash. In Lyon, the contract is judged by client code (approximate).",
     source: "data/actions.json › invoices; rule late_billing_weeks = 6.",
+  },
+  lever_renewals: {
+    title: "Lever: express renewals sent on time",
+    definition: "An express contract ends unless the client signs again each year. 43.9% of express contracts were lost, against 11.1% of tacit ones.",
+    formula: "Σ yearly fees of the 285 active express contracts × (43.9% − 11.1%). 13 come due before 19 January, 30 more before 19 March; 121 have no renewal date.",
+    source: "data/growth.json › renewals (contrats_maintenance.csv: reconduction, dernier_renouvellement).",
   },
   lever_contracts: {
     title: "Lever: lapsed contracts",

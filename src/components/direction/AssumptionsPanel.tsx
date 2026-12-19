@@ -5,7 +5,7 @@ import type { Result } from "./Cascade";
 
 type A = Record<string, { margin: number; realization: number }>;
 type Set = { version: number; values: A; by: string; at: string; reason: string };
-const LABEL: Record<string, string> = { reprice: "Loss-making contracts repriced", bill: "Invoice every visit", contracts: "Lapsed contracts won back", leak: "Leak checks", warranty: "Manufacturer warranties" };
+const LABEL: Record<string, string> = { reprice: "Loss-making contracts repriced", bill: "Invoice every visit", contracts: "Lapsed contracts won back", leak: "Leak checks", warranty: "Manufacturer warranties", renewals: "Express renewals sent on time" };
 const SIGNER = "Lina Poirier (DAF)";
 
 export function AssumptionsPanel({ result, onDone }: { result: Result; onDone: () => void }) {

@@ -3,7 +3,7 @@
 // (rules/rates_2026.json) and checked against the amount the pipeline stored. A line that does not reconcile says so.
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { actions } from "@/lib/data";
+import { actions, growth } from "@/lib/data";
 import type { LeverKey } from "./result";
 
 type Rates = {
@@ -23,7 +23,7 @@ export type Line = { id: string; title: string; sub: string; amount: number; fla
 export type Calc = { label: string; value: string }[];
 export type Voucher = { id: string; title: string; what: Calc; calc: Calc; total: string; absence: string; reconciles: boolean; note?: string };
 
-const TAB: Record<LeverKey, string> = { bill: "invoices", contracts: "contracts", leak: "leak_checks", warranty: "warranties", reprice: "profitability" };
+const TAB: Record<LeverKey, string> = { bill: "invoices", contracts: "contracts", leak: "leak_checks", warranty: "warranties", reprice: "profitability" , renewals: "growth" };
 
 /** Why this bar is the size it is: the causes, with the 24-month figures the data holds. */
 export function causes(key: LeverKey): { causes: Cause[]; annualisation: string } {
@@ -56,6 +56,12 @@ export function causes(key: LeverKey): { causes: Cause[]; annualisation: string 
       causes: Object.entries(bt).map(([tier, v]) => ({ label: `Loss-making ${tier} contracts`, eur: v.loss_eur, count: v.count, note: `Yearly loss of these contracts at a full cost of ${Number(t.hour_cost).toLocaleString("en-GB")} € per hour.`, tone: "red" as const })),
     };
   }
+  if (key === "renewals") {
+    return {
+      annualisation: "Yearly fees of active express contracts × the extra loss rate of express over tacit contracts.",
+      causes: [{ label: "Express contracts that lapse when nobody sends the renewal", eur: Math.round(growth().renewals.rows.reduce((a, r) => a + r.fee, 0)), count: growth().renewals.active_express, note: "Line by line on the Growth page, tab Renewals due.", tone: "blue" }],
+    };
+  }
   if (key === "contracts") {
     return {
       annualisation: "Yearly value of the contracts, at current prices.",
@@ -78,10 +84,12 @@ const TITLES: Record<LeverKey, (i: Item) => Line> = {
   contracts: (i) => ({ id: String(i.id), title: String(i.client_name ?? i.client), sub: `${i.tier} · fin ${i.end}`, amount: Number(i.amount) }),
   leak: (i) => ({ id: String(i.id), title: String(i.client_name ?? i.client), sub: `${i.branch} · ${i.fluid} · ${i.t_co2e} t CO₂e · last check ${i.last ?? "never"}`, amount: Number(i.amount) }),
   reprice: (i) => ({ id: String(i.id), title: String(i.client_name ?? i.client), sub: `${i.tier} · ${i.machines} machines · contract ${eur(Number(i.fee))} → proposed ${eur(Number(i.proposed))}`, amount: Number(i.amount) }),
+  renewals: (i) => ({ id: String(i.id), title: String(i.name), sub: `${i.tier} · ${i.next ? `renewal ${i.next}` : "no renewal date"}`, amount: Number(i.fee) }),
   warranty: (i) => ({ id: String(i.id), title: `${i.brand} · ${i.part}`, sub: `${i.date} · ${i.in_time ? "in time" : "too late"}`, amount: Number(i.amount), flag: i.in_time ? undefined : "too late" }),
 };
 
 export function lines(key: LeverKey): { total: number; shown: number; lines: Line[] } {
+  if (key === "renewals") { const R = growth().renewals.rows; return { total: R.length, shown: Math.min(40, R.length), lines: R.slice(0, 40).map((r) => TITLES.renewals(r as unknown as Item)) }; }
   const t = (actions() as unknown as A)[TAB[key]];
   const items = t.items.slice(0, 40);
   return { total: Number(t.count), shown: items.length, lines: items.map(TITLES[key]) };
@@ -89,6 +97,13 @@ export function lines(key: LeverKey): { total: number; shown: number; lines: Lin
 
 /** The voucher: what happened, the calculation line by line, and the proof that nothing was invoiced. */
 export function voucher(key: LeverKey, id: string): Voucher | null {
+  if (key === "renewals") {
+    const g = growth().renewals.rows.find((x) => x.id === id);
+    if (!g) return null;
+    return { id, title: `Contract ${id} · ${g.name}`, what: [{ label: "Plan", value: g.tier }, { label: "Renewal", value: g.next ?? "no date in the data" }, { label: "Renewal type", value: "express (the client must sign again)" }],
+      calc: [{ label: "Yearly contract value", value: eur(g.fee) }], total: `${eur(g.fee)} excl. VAT per year at risk`,
+      absence: "Nothing renews this contract unless a proposal is sent and signed.", reconciles: true } as Voucher;
+  }
   const t = (actions() as unknown as A)[TAB[key]];
   const i = t.items.find((x) => String(x.id) === id);
   if (!i) return null;

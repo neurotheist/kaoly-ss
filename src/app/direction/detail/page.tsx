@@ -139,7 +139,7 @@ export default function Direction() {
               <div className="rounded-lg bg-slate-50 p-2.5"><div className="text-[11px] text-slate-500">{tb.lyon_slips.toLocaleString("en-GB")} bons Lyon ressaisis</div><div className="font-semibold text-slate-900">{Math.round(hSlips).toLocaleString("en-GB")} h</div></div>
               <div className="rounded-lg bg-slate-50 p-2.5"><div className="text-[11px] text-slate-500">{tb.return_visits_paris.toLocaleString("en-GB")} revisites Paris ({Math.round(tb.return_hours_paris).toLocaleString("en-GB")} h)</div><div className="font-semibold text-slate-900">{Math.round(hReturns).toLocaleString("en-GB")} h</div></div>
             </div>
-            <div className="mt-2 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-800">≈ <b>{Math.round(hTotal).toLocaleString("en-GB")} h</b> reassigned over 24 months, i.e. {(hTotal / 1600 / 2).toLocaleString("en-GB", { maximumFractionDigits: 1 })} full-time equivalents a year, turned into named tasks: reminders, leak checks, preventive work before heatwaves.</div>
+            <div className="mt-2 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-800">≈ <b>{Math.round(hTotal).toLocaleString("en-GB")} h</b> reassigned over 24 months, i.e. an estimated {(hTotal / 1600 / 2).toLocaleString("en-GB", { maximumFractionDigits: 1 })} full-time equivalents a year, turned into named tasks: reminders, leak checks, preventive work before heatwaves.</div>
           </section>
         </div>
 

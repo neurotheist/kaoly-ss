@@ -1,11 +1,11 @@
-import { actions, losses } from "@/lib/data";
+import { actions, growth, losses } from "@/lib/data";
 // The measured parameters behind the result cascade: for each lever, the yearly gross, the margin that reaches the result and the realization rate.
 // Margins come from the data where it can measure them (full hour cost from the 2026 accounts, average contract margin on active Paris contracts);
 // realization rates are assumptions until signed actions measure them. This is the CFO's starting table, not a fact.
 type A = Record<string, Record<string, number> & { items?: unknown[] }>;
 type Bar = Record<string, { eur: number }>;
 
-export type BridgeLever = { key: "bill" | "warranty" | "reprice" | "contracts" | "leak"; label: string; revenue: number; margin: number; conv: number; fixed?: boolean; tab: string; note: string; lyon?: number };
+export type BridgeLever = { key: "bill" | "warranty" | "reprice" | "contracts" | "leak" | "renewals"; label: string; revenue: number; margin: number; conv: number; fixed?: boolean; tab: string; note: string; lyon?: number };
 export type Bridge = {
   hour_cost: number; kit_hours_year: number; leak_hours_year: number; levers: BridgeLever[];
   not_counted: { label: string; eur: number; why: string }[];
@@ -32,6 +32,9 @@ export function buildBridge(a: unknown, L: Record<string, any>, uninvoicedByBran
         note: "Margin measured on active Paris contracts, at full cost. Not all will come back." },
       { key: "leak", label: "Sell the leak checks due", revenue: act.leak_checks.total_eur, margin: Math.max(0, (leakPrice - hourCost) / leakPrice), conv: 0.3, tab: "leak_checks",
         note: "1 technician hour per check at full cost. The hours come from the new van kit, no hiring." },
+      (() => { const R = growth().renewals; const fees = R.rows.reduce((s, r) => s + r.fee, 0);
+        return { key: "renewals" as const, label: "Send every express renewal on time", revenue: fees * Math.max(0, R.lost_pct_express - R.lost_pct_tacit) / 100, margin: Number(prof?.avg_margin_rate ?? 0.12), conv: 0.5, tab: "growth",
+          note: `${R.active_express} active express contracts (${Math.round(fees).toLocaleString("en-GB")} € / year). ${R.lost_pct_express}% of express contracts are lost against ${R.lost_pct_tacit}% of tacit ones: the gap is what a renewal sent on time can keep.` }; })(),
     ],
     not_counted: [
       { label: "Unpaid invoice reminders", eur: Number(act.reminders.never_reminded_eur), why: "Cash, not result: it is the January lever." },

@@ -11,7 +11,7 @@ export type Result = {
   not_counted: { label: string; eur: number; why: string }[];
 };
 
-const KIND: Record<string, string> = { bill: "of visits done but not invoiced", warranty: "of warranties to claim", contracts: "of contracts to win back", reprice: "of price rises on loss-making contracts", leak: "of checks to sell" };
+const KIND: Record<string, string> = { bill: "of visits done but not invoiced", warranty: "of warranties to claim", contracts: "of contracts to win back", reprice: "of price rises on loss-making contracts", leak: "of checks to sell", renewals: "of express contracts kept by renewing on time" };
 
 export function Verdict({ r, onAssumptions }: { r: Result; onAssumptions: () => void }) {
   const span = r.target - r.start; // 1 M€: the gap the court asks to close

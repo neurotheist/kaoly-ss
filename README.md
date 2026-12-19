@@ -78,6 +78,20 @@ Each client with overdue invoices gets the steps its payer score calls for (`src
 - **Next visit for D clients**: urgent breakdowns are still served; non-urgent visits and quotes need payment or a deposit. The technician's job card and the client file show "Payment first".
 - Code picks the step and writes every amount, date and invoice number. The AI may only adapt the tone (it sees placeholders and may not write digits). Formal notices and call scripts are code only. A person with the Back office or Management role signs; reminders can be signed in batches of 50, calls and notices one at a time. Demo: signing writes to the journal, nothing is sent.
 
+## Contracts and growth (`/growth`), from the product audit of 19 December
+
+The audit found three leaks that none of the five desks owned. They have one screen with four tabs (`pipeline/growth.py` → `data/growth.json`, API `src/app/api/growth/route.ts`):
+- **Renewals due.** An express contract ends unless the client signs again: 43.9% of express contracts were lost, against 11.1% of tacit ones. Of the 285 active express contracts, 13 come due before 19 January (€18,500 a year) and 30 more before 19 March (€41,520); 121 have no renewal date in the data and are flagged for the contracts manager.
+- **Win back.** The 223 lapsed express contracts (€306,260 a year), largest first.
+- **Prospects.** 1,509 Île-de-France clients with at least 3 breakdowns since 1 December 2025 and no active contract (1,053 with 4 or more), each with the 2026 Confort catalogue price (890 € + 110 € per machine). The audit counted 1,521 with a slightly different rule.
+- **Van kit pilot.** The 10 parts missing from the 2019 kit that caused the most return visits, for 9 vans: €7,805, under the €10,000 the court administrator lets management spend alone (a compressor at €502 is left out to stay under the cap). Signed by the Management role only; the saving per avoided return (130 €) is an assumption the CFO signs.
+- Proposals and offers are signed by Back office or Management, 25 at a time, and written to the journal. Demo: nothing is sent.
+- The management cascade has a 6th lever, "Send every express renewal on time": the yearly fees of active express contracts × the extra loss rate of express over tacit (about €129k of sales, margin and realization signed by the CFO).
+
+**What we say and don't say.** Of the €764,989 of visits never invoiced, only €62,673 (309 visits under 6 weeks) can still be invoiced; the rest is a finding, and the yearly "invoice every visit" lever is the leak to stop from now on. Freed technician hours are estimates until measured after the pilot. The product absorbs roughly one full-time job spread across customer service and sales admin (the "where is my technician" calls are about 19% of answered calls, 0.25 to 0.5 FTE), not two people.
+
+**Not covered** (said plainly): 13-week cash forecast, P&L by site, the replacement-quote builder, the "part arrived" alert to planners, installation and design office, late-payment penalties (legal advice needed), field rollout in Lyon.
+
 ## Data pipeline (run once, outputs committed in `data/`)
 
 ```bash
@@ -85,6 +99,7 @@ python3 -I pipeline/merge.py      <kaoly-data-room>/data   # one record: 5,381 c
 python3 -I pipeline/backoffice.py <kaoly-data-room>/data   # shadow mode, action queue, losses, bottlenecks, risk backtest
 python3 -I pipeline/forecast.py   <kaoly-data-room>/data   # revenue opportunities
 python3 -I pipeline/receivables.py <kaoly-data-room>/data  # receivables: aging, DSO, by customer (data/receivables.json)
+python3 -I pipeline/growth.py   <kaoly-data-room>/data   # renewals, win-back, prospects, van kit pilot (data/growth.json)
 python3 -I pipeline/test_traps.py <kaoly-data-room>/data 3 # data trap bench, 3 runs
 ```
 

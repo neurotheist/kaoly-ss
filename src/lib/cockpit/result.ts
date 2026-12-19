@@ -5,7 +5,7 @@
 // so the screen never compares the two directly. Margin and realization are ASSUMPTIONS: they are stored in a table,
 // signed by the CFO, dated, journaled, and replaced by the observed value as soon as signed actions measure it.
 
-export type LeverKey = "bill" | "contracts" | "leak" | "warranty" | "reprice";
+export type LeverKey = "bill" | "contracts" | "leak" | "warranty" | "reprice" | "renewals";
 export type Assumption = { margin: number; realization: number };
 export type Assumptions = Record<LeverKey, Assumption>;
 
@@ -23,6 +23,7 @@ export const LEVER_NATURE: Record<LeverKey, { nature: string; basis: string }> =
   warranty: { nature: "Manufacturer refund", basis: "The part is already bought and fitted: the warranty refunds the purchase price. 100% margin, with a share of claims refused." },
   reprice: { nature: "Price rise", basis: "Loss-making contracts cost more than they bring in at the full cost of a technician hour. A rise at renewal is pure margin if the client stays; not all will." },
   contracts: { nature: "Sale to deliver", basis: "A won-back contract must be served: only the margin measured on active Paris contracts, at full cost, reaches the result. Not all clients will come back." },
+  renewals: { nature: "Revenue kept", basis: "An express contract stops unless the client signs again. Sending the renewal on time keeps the contract; only its margin reaches the result." },
   leak: { nature: "Sale to deliver", basis: "A check takes a technician already employed, one hour at full cost. The hours come from the new van kit, no hiring. Not all clients will accept." },
 };
 
@@ -33,9 +34,10 @@ export const DEFAULT_ASSUMPTIONS: Assumptions = {
   reprice: { margin: 1, realization: 0.5 },
   contracts: { margin: 0.125, realization: 0.3 },
   leak: { margin: 0.52, realization: 0.3 },
+  renewals: { margin: 0.125, realization: 0.5 },
 };
 
-export const LEVER_KEYS: LeverKey[] = ["bill", "contracts", "leak", "warranty", "reprice"];
+export const LEVER_KEYS: LeverKey[] = ["bill", "contracts", "renewals", "leak", "warranty", "reprice"];
 
 /** Returns an error message, or null if the set is valid: every lever present, every rate a number between 0 and 1. */
 export function checkAssumptions(a: unknown): string | null {
