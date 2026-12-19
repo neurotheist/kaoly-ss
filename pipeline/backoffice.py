@@ -191,6 +191,12 @@ un = pd.concat([p_un, l_un], ignore_index=True)
 un["age"] = age_days(un.start)
 un["within_6w"] = un.age <= 7 * R["late_billing_weeks"]
 un = un.sort_values(["within_6w", "expected"], ascending=[False, False])
+def inv_item(x):
+    return {"id": x.id, "branch": x.branch, "client": x.client, "date": str(x.start.date()) if pd.notna(x.start) else None,
+            "kind": x.kind, "tier": x.tier if isinstance(x.tier, str) else "Hors contrat", "hours": float(x.h), "parts_eur": round(float(x.parts), 2),
+            "amount": float(x.expected), "within_6w": bool(x.within_6w), "age_days": int(x.age) if pd.notna(x.age) else None}
+
+
 actions["invoices"] = {
     "label": "Factures à émettre",
     "count": int(len(un)),
@@ -199,10 +205,8 @@ actions["invoices"] = {
     "still_billable_eur": round(float(un[un.within_6w].expected.sum()), 2),
     "by_branch": {b: {"count": int(len(g)), "eur": round(float(g.expected.sum()), 2)} for b, g in un.groupby("branch")},
     "note": "À Lyon, le contrat est jugé par code client (approximatif). Plus de 6 semaines = bloqué par la règle de clôture de Brévane : la direction peut la lever.",
-    "items": [{"id": x.id, "branch": x.branch, "client": x.client, "date": str(x.start.date()) if pd.notna(x.start) else None,
-               "kind": x.kind, "tier": x.tier if isinstance(x.tier, str) else "Hors contrat", "hours": float(x.h), "parts_eur": round(float(x.parts), 2),
-               "amount": float(x.expected), "within_6w": bool(x.within_6w), "age_days": int(x.age) if pd.notna(x.age) else None}
-              for x in un.head(120).itertuples()],
+    "items": [inv_item(x) for x in un.head(120).itertuples()],
+    "lost_items": [inv_item(x) for x in un[~un.within_6w].sort_values("expected", ascending=False).head(25).itertuples()],
 }
 
 # 2. reminders: overdue unpaid invoices, biggest recoverable first
@@ -258,6 +262,9 @@ actions["warranties"] = {
     "items": [{"id": f"{x.intervention_id}/{x.ref_piece}", "visit": x.intervention_id, "machine": x.equipement_id, "brand": x.marque,
                "part": x.ref_piece, "date": str(x.start.date()) if pd.notna(x.start) else None, "amount": float(x.claim),
                "in_time": bool(x.in_time)} for x in miss.head(120).itertuples()],
+    "lost_items": [{"id": f"{x.intervention_id}/{x.ref_piece}", "visit": x.intervention_id, "machine": x.equipement_id, "brand": x.marque,
+                    "part": x.ref_piece, "date": str(x.start.date()) if pd.notna(x.start) else None, "amount": float(x.claim),
+                    "in_time": False} for x in miss[~miss.in_time].sort_values("claim", ascending=False).head(25).itertuples()],
 }
 
 # 4. contracts: express renewals due + lapsed contracts to win back

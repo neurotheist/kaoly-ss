@@ -58,7 +58,12 @@ export default function Cockpit() {
   const [view, setView] = useState<View>("plan");
   const [panel, setPanel] = useState<Panel>(null);
 
-  const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
+  const go = (v: View) => { setView(v); setPanel(null); window.scrollTo(0, 0); };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPanel(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   if (!d) return <div className="grid min-h-dvh place-items-center bg-[#0a0e1a] text-slate-400">Chargement du cockpit…</div>;
   const open = d.dg.filter((x) => !x.chosen).length;
@@ -303,7 +308,7 @@ function FlowView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; li
             {Object.entries(s.leak).map(([b, v]) => (
               <button key={b} onClick={() => lines(`Visites jamais facturées · ${b}`, "invoices")} className="rounded-xl bg-red-500/10 p-4 text-left">
                 <div className="text-sm text-red-300">{b} · jamais facturé</div>
-                <div className="text-2xl font-semibold text-red-300">{keur(v.eur)}</div>
+                <div className="text-2xl font-semibold text-red-300">{keur(v.eur)}{b === "Lyon" && <span className="ml-2 text-sm font-normal">approximatif</span>}</div>
                 <div className="text-[15px] text-red-300/80">{num(v.count)} visites sur 24 mois · voir les lignes</div>
               </button>
             ))}
@@ -330,7 +335,7 @@ function FlowRow({ b, steps }: { b: "Paris" | "Lyon"; steps: Step[] }) {
         return (
           <div key={x.key} className={`rounded-xl border px-3 py-3 ${bad ? "border-red-500/30 bg-red-500/10" : "border-white/10 bg-white/[0.04]"}`}>
             {x[b] && <div className={`text-lg font-semibold ${bad ? "text-red-300" : ""}`}>{x[b]}</div>}
-            {leak && <div className="text-sm text-red-300">{keur(leak.eur)} jamais facturés</div>}
+            {leak && <div className="text-sm text-red-300">{keur(leak.eur)} jamais facturés{b === "Lyon" ? " (approximatif)" : ""}</div>}
             {x.cash && <div className="text-sm text-amber-300">{b === "Paris" ? `${keur(x.cash)} TTC non relancés` : "total des 2 sites"}</div>}
           </div>
         );

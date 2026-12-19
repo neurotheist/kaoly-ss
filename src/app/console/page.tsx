@@ -29,7 +29,7 @@ export default function Console() {
   const [tab, setTab] = useState<"live" | "agents" | "data">("live");
   const jobs = usePoll<Job[]>("/api/jobs", 1000) ?? [];
   const meta = usePoll<Meta>("/api/meta", 600000);
-  const recovered = usePoll<{ recovered_eur: number }>("/api/actions", 2000);
+  const recovered = usePoll<{ signed_eur: number }>("/api/actions", 2000);
   const [sel, setSel] = useState<string | null>(null);
   const [follow, setFollow] = useState(true);
   const [origin, setOrigin] = useState("");
@@ -64,7 +64,7 @@ export default function Console() {
         </div>
       </header>
 
-      {tab === "live" && <Chain jobs={jobs} recovered={recovered?.recovered_eur ?? 0} />}
+      {tab === "live" && <Chain jobs={jobs} recovered={recovered?.signed_eur ?? 0} />}
       {tab === "live" && (
         <div className="grid flex-1 grid-cols-12 gap-4 p-3 sm:p-4">
           {/* feed */}
@@ -376,7 +376,7 @@ function Chain({ jobs, recovered }: { jobs: Job[]; recovered: number }) {
         ))}
       </ol>
       <div className="sm:text-right">
-        <div className="text-[10px] uppercase tracking-wide text-slate-400">Euros récupérés</div>
+        <div className="text-[10px] uppercase tracking-wide text-slate-400">Euros signés</div>
         <div className="text-2xl font-semibold tabular-nums text-emerald-400">{recovered.toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}</div>
       </div>
     </div>

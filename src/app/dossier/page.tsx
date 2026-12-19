@@ -7,7 +7,7 @@ type D = {
   losses: { as_of: string; total_eur: number; bars: { label: string; eur: number }[]; cash_stuck: { label: string; eur: number }; bottlenecks: { label: string; Paris: string; Lyon: string }[] };
   shadow: { invoices_replayed: number; agreement_rate: number };
   merge: { clients: Record<string, number>; totals: Record<string, number> };
-  recovered_eur: number; validated: number;
+  recovered_eur: number; signed_eur: number; saved_eur: number; validated: number;
 };
 const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 

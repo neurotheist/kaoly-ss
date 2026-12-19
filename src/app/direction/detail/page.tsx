@@ -21,7 +21,7 @@ type Dir = {
   shadow: { invoices_replayed: number; agreement_rate: number; cases: { why: string; n: number; gap_eur: number; examples: Item[] }[] };
   queue: Record<string, { label: string; count: number; total_eur: number; items: Item[] }>;
   forecast: { hot: { id: string; client: string; branch: string; type: string; brand: string; age: number; refrigerant: string; breakdowns: number; risk: number }[] };
-  recovered_eur: number; validated: number;
+  recovered_eur: number; signed_eur: number; saved_eur: number; validated: number;
 };
 type Conf = { rules: { runs: number; stable: boolean; tests: { name: string; expect: string; ok: boolean }[]; at: string }; data: { runs: number; stable: boolean; tests: { name: string; expect: string; ok: boolean }[] } };
 
@@ -41,7 +41,7 @@ export default function Direction() {
   const L = d.losses;
   const max = L.total_eur;
   const offsets = L.bars.map((_, i) => L.bars.slice(0, i).reduce((a, b) => a + b.eur, 0));
-  const fees = FEE.monthly + FEE.share * d.recovered_eur;
+  const fees = FEE.monthly + FEE.share * (d.saved_eur ?? 0);
   const tb = L.time_bank;
   const hSlips = (tb.lyon_slips * minSlip) / 60;
   const hReturns = tb.return_hours_paris * (retAvoid / 100);
@@ -70,8 +70,8 @@ export default function Direction() {
         {/* KPIs */}
         <div className="grid gap-3 md:grid-cols-4">
           <Kpi label="Pertes identifiées dans les données" value={eur(L.total_eur)} hint="5 fuites, détail ci-dessous" />
-          <Kpi label="Euros récupérés (actions signées)" value={eur(d.recovered_eur)} hint={`${d.validated} actions validées dans la file`} tone="text-emerald-400" />
-          <Kpi label="Retour sur frais" value={d.recovered_eur ? `× ${(d.recovered_eur / fees).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}` : "—"} hint={`récupéré ÷ (forfait ${FEE.monthly} € + 10 % du récupéré)`} />
+          <Kpi label="Euros signés" value={eur(d.signed_eur ?? 0)} hint={`dont sauvés ${eur(d.saved_eur ?? 0)} · ${d.validated} actions validées`} tone="text-emerald-400" />
+          <Kpi label="Retour sur frais" value={d.saved_eur ? `× ${(d.saved_eur / fees).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}` : "—"} hint={`sauvé ÷ (forfait ${FEE.monthly} € + 10 % du sauvé)`} />
           <Kpi label="Accord avec les vraies factures" value={pct(d.shadow.agreement_rate)} hint={`mode ombre sur ${d.shadow.invoices_replayed.toLocaleString("fr-FR")} factures Paris`} tone="text-sky-300" />
         </div>
 

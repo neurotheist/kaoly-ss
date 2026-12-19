@@ -18,7 +18,7 @@ const GROUPS: [string, string[]][] = [
 const MSG_TABS = ["reminders", "contracts", "invoices", "quotes"];
 type Tab = { label: string; count: number; total_eur: number; items: Item[]; note?: string; [k: string]: unknown };
 type Live = { id: string; status: string; client?: string; branch?: string; createdAt: string; invoice: InvoiceDraft | null; report: VisitReport | null; decision: DecisionView };
-type Data = { tabs: Record<string, Tab>; live: Live[]; journal: { at: string; actor: string; action: string; object: string; id: string; detail?: string; model?: string }[]; recovered_eur: number; validated: number; refused: number };
+type Data = { tabs: Record<string, Tab>; live: Live[]; journal: { at: string; actor: string; action: string; object: string; id: string; detail?: string; model?: string }[]; recovered_eur: number; signed_eur: number; saved_eur: number; validated: number; refused: number };
 
 const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const eur2 = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
@@ -87,8 +87,9 @@ export default function Admin() {
         </Link>
         <div className="flex w-full items-center justify-between gap-5 sm:ml-auto sm:w-auto">
           <div className="text-right">
-            <div className="text-[11px] uppercase tracking-wide text-slate-400">Euros récupérés (validés)</div>
-            <div className="text-2xl font-semibold tabular-nums text-emerald-400">{eur2(data?.recovered_eur ?? 0)}</div>
+            <div className="text-[11px] uppercase tracking-wide text-slate-400">Euros signés</div>
+            <div className="text-2xl font-semibold tabular-nums text-emerald-400">{eur2(data?.signed_eur ?? 0)}</div>
+            <div className="text-[11px] text-slate-400">dont sauvés : {eur2(data?.saved_eur ?? 0)}</div>
           </div>
           <a href="/api/export" className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm"><Download size={15} /> Export Sage / EBP</a>
         </div>

@@ -66,7 +66,7 @@ export async function GET() {
   const uninv = bar("uninvoiced");
   const flow = {
     steps: [
-      { key: "request", label: "Demande → technicien sur place", Paris: L.bottlenecks[2].Paris, Lyon: L.bottlenecks[2].Lyon, worst: "Lyon", note: `Promesse Premium : 4 h`, def: "flow_request" },
+      { key: "request", label: "Demande → technicien sur place", Paris: L.bottlenecks[2].Paris, Lyon: L.bottlenecks[2].Lyon, worst: "Paris", note: `Promesse Premium : 4 h. À Lyon seule la date est connue : pas comparable heure par heure.`, def: "flow_request" },
       { key: "visit", label: "Intervention", Paris: `${L.bottlenecks[3].Paris} de revisites`, Lyon: `${L.bottlenecks[3].Lyon} de revisites`, worst: "Lyon",
         note: `${Math.round(L.time_bank.parts_cause_share * 100)} % faute de pièce dans le camion`, def: "flow_visit" },
       { key: "report", label: "Rapport saisi", Paris: L.bottlenecks[1].Paris, Lyon: L.bottlenecks[1].Lyon, worst: "Lyon", note: `${L.time_bank.lyon_slips.toLocaleString("fr-FR")} bons papier retapés à Lyon`, def: "flow_report" },
@@ -78,8 +78,8 @@ export async function GET() {
 
   const money = {
     lost: [
-      { label: "Visites jamais facturées, au-delà de 6 semaines", eur: a.invoices.total_eur - a.invoices.still_billable_eur, count: a.invoices.count - a.invoices.still_billable_count, tab: "invoices", def: "lost_invoices" },
-      { label: "Garanties hors délai, jamais réclamées", eur: a.warranties.lost_eur, count: a.warranties.count - a.warranties.claimable_now, tab: "warranties", def: "lost_warranties" },
+      { label: "Visites jamais facturées, au-delà de 6 semaines", eur: a.invoices.total_eur - a.invoices.still_billable_eur, count: a.invoices.count - a.invoices.still_billable_count, tab: "invoices_lost", def: "lost_invoices" },
+      { label: "Garanties hors délai, jamais réclamées", eur: a.warranties.lost_eur, count: a.warranties.count - a.warranties.claimable_now, tab: "warranties_lost", def: "lost_warranties" },
       { label: "Facturé sous la grille (Paris)", eur: bar("underbilled").eur, count: (bar("underbilled").detail as unknown as { invoices: number }).invoices, tab: null, def: "lost_underbilled" },
     ],
     now: [
@@ -93,7 +93,9 @@ export async function GET() {
     ],
   };
 
-  const samples = Object.fromEntries(Object.entries(a).map(([key, t]) => [key, t.items.slice(0, 25)]));
+  const samples: Record<string, unknown[]> = Object.fromEntries(Object.entries(a).map(([key, t]) => [key, t.items.slice(0, 25)]));
+  // "beyond 6 weeks" panels show only rows that really are beyond 6 weeks / out of warranty time
+  for (const k of ["invoices", "warranties"]) samples[`${k}_lost`] = ((a as unknown as Record<string, { lost_items?: unknown[] }>)[k].lost_items ?? []);
 
   const ontology = {
     objects: [
