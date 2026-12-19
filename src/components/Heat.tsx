@@ -71,7 +71,7 @@ export function HeatSection() {
           </div>
           {L.bands && (
             <div className="mt-4">
-              <div className="text-xs font-medium text-slate-300">Repair requests per working day, by that day's temperature</div>
+              <div className="text-xs font-medium text-slate-300">Repair requests per working day, by that day&apos;s temperature</div>
               <div className="mt-2 space-y-1.5">
                 {L.bands.map((b, i) => (
                   <div key={b.band} className="flex items-center gap-2 text-[11px]">
@@ -81,7 +81,7 @@ export function HeatSection() {
                   </div>
                 ))}
               </div>
-              {L.factor_hot && <p className="mt-2 text-[11px] text-slate-400">In {branch}, a day at ≥ {h.threshold} °C brings <b className="text-white">×{num(L.factor_hot)}</b> requests compared with a day under 25 °C. Measured on each day's real temperature (Open-Meteo archive).</p>}
+              {L.factor_hot && <p className="mt-2 text-[11px] text-slate-400">In {branch}, a day at ≥ {h.threshold} °C brings <b className="text-white">×{num(L.factor_hot)}</b> requests compared with a day under 25 °C. Measured on each day&apos;s real temperature (Open-Meteo archive).</p>}
             </div>
           )}
         </div>
