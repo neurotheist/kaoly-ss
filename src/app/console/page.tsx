@@ -31,6 +31,7 @@ export default function Console() {
   const [sel, setSel] = useState<string | null>(null);
   const [follow, setFollow] = useState(true);
   const [origin, setOrigin] = useState("");
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- read host on mount
   useEffect(() => setOrigin(window.location.host), []);
 
   const newest = jobs[0]?.id;
@@ -199,7 +200,7 @@ function Outputs({ job }: { job: Job }) {
     <>
       {job.kind === "client_request" && (
         <Panel title="Client confirmation" icon={<Phone size={15} />}>
-          {job.status === "awaiting_client" ? <p className="text-sm text-amber-300">Summary sent to the client's phone. No technician moves until they confirm.</p>
+          {job.status === "awaiting_client" ? <p className="text-sm text-amber-300">Summary sent to the client&apos;s phone. No technician moves until they confirm.</p>
             : job.status === "dispatched" ? <p className="text-sm text-emerald-300">Client confirmed. Job added to the dispatch board.</p>
             : <p className="text-sm text-slate-400">Preparing summary…</p>}
         </Panel>
