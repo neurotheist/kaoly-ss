@@ -16,6 +16,19 @@ export const staff = () => load<Staff[]>("staff");
 export const parts = () => load<Part[]>("parts");
 export const schedule = () => load<ScheduledJob[]>("schedule");
 export const mergeReport = () => load<Record<string, Record<string, number>>>("merge_report");
+export const growth = () => load<Growth>("growth");
+export type Growth = {
+  as_of: string;
+  renewals: { rows: Renewal[]; before_19_jan: NE; before_19_mar: NE; no_date: NE; active_express: number; lost_pct_express: number; lost_pct_tacit: number };
+  lost: { rows: Lost[]; n: number; eur: number };
+  prospects: { rows: Prospect[]; n: number; n4: number; visits: number; since: string; region: string };
+  kit: { vans: number; parts: { ref: string; label: string; family: string; returns_caused: number; unit_cost: number }[]; skipped: { ref: string; label: string; unit_cost: number; returns_caused: number }[]; per_van: number; total: number; cap: number; returns_year_company: number; returns_year_pilot: number; eur_per_return_hyp: number; techs: number; measure_weeks: number; method: string };
+};
+type NE = { n: number; eur: number };
+type Who = { client_id: string | null; name: string; group: string | null };
+export type Renewal = Who & { id: string; tier: string; fee: number; machines: number; next: string | null; days: number | null; bucket: "before_19_jan" | "before_19_mar" | "later" | "no_date" };
+export type Lost = Who & { id: string; tier: string; fee: number; machines: number; ended: string };
+export type Prospect = Who & { ref: string; visits: number; machines: number; last: string; offer_confort: number; ex_client: boolean };
 export const history = () => load<Record<string, [string, string, string][]>>("history");
 
 function index<T extends { id: string }>(key: string, rows: () => T[]) {

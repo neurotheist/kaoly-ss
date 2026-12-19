@@ -153,11 +153,12 @@ export async function saveAssumptionSet(s: AssumptionSet) {
 export async function clearDecisions(): Promise<string> {
   const tag = new Date().toISOString();
   if (redis) {
-    for (const k of ["decisions", "drafts", "email_jobs", "journal", "collect_steps"]) if (await redis.exists(k)) await redis.rename(k, `${k}:archive:${tag}`);
+    for (const k of ["decisions", "drafts", "email_jobs", "journal", "collect_steps", "growth_done"]) if (await redis.exists(k)) await redis.rename(k, `${k}:archive:${tag}`);
   } else {
     decMem.clear();
     draftMem.clear();
     collectMem.clear();
+    growthMem.clear();
     jrMem.splice(0);
   }
   return tag;
@@ -281,4 +282,20 @@ export async function addCollectStep(client: string, d: CollectDone) {
   const next = [...cur, d];
   if (redis) await redis.hset("collect_steps", { [client]: JSON.stringify(next) });
   else collectMem.set(client, next);
+}
+
+// ---------------- Growth actions (renewal proposals, win-back offers, prospect offers, van kit pilot), demo only
+export type GrowthDone = { kind: "renewal" | "winback" | "prospect" | "kit"; at: string; by: string; eur: number; label: string };
+const gg = globalThis as unknown as { __growth?: Map<string, GrowthDone> };
+const growthMem = (gg.__growth ??= new Map());
+export async function growthLog(): Promise<Record<string, GrowthDone>> {
+  if (redis) {
+    const h = await redis.hgetall<Record<string, string | GrowthDone>>("growth_done");
+    return Object.fromEntries(Object.entries(h ?? {}).map(([k, v]) => [k, typeof v === "string" ? JSON.parse(v) : v]));
+  }
+  return Object.fromEntries(growthMem);
+}
+export async function addGrowth(id: string, d: GrowthDone) {
+  if (redis) await redis.hset("growth_done", { [id]: JSON.stringify(d) });
+  else growthMem.set(id, d);
 }
