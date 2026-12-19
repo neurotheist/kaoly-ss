@@ -53,7 +53,7 @@ export default function Admin() {
 
   return (
     <div className="min-h-dvh bg-[#0b1020] text-slate-200">
-      <header className="flex flex-wrap items-center gap-4 border-b border-white/10 px-6 py-3">
+      <header className="flex flex-wrap items-center gap-4 border-b border-white/10 px-3 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Zap size={16} className="text-white" /></span>
           <div>
@@ -61,7 +61,7 @@ export default function Admin() {
             <div className="text-[11px] text-slate-400">L&apos;IA et le moteur de règles proposent. Une personne signe. Tout est journalisé.</div>
           </div>
         </Link>
-        <div className="ml-auto flex items-center gap-5">
+        <div className="flex w-full items-center justify-between gap-5 sm:ml-auto sm:w-auto">
           <div className="text-right">
             <div className="text-[11px] uppercase tracking-wide text-slate-400">Euros récupérés (validés)</div>
             <div className="text-2xl font-semibold tabular-nums text-emerald-400">{eur2(data?.recovered_eur ?? 0)}</div>
@@ -70,7 +70,7 @@ export default function Admin() {
         </div>
       </header>
 
-      <div className="grid grid-cols-12 gap-4 p-4">
+      <div className="grid grid-cols-12 gap-4 p-3 sm:p-4">
         <main className="col-span-12 space-y-4 xl:col-span-9">
           {/* live signatures from the technicians' voice reports */}
           <section className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.04] p-4">
@@ -86,7 +86,7 @@ export default function Admin() {
                     <span className="text-lg font-semibold tabular-nums text-white">{eur2(l.invoice?.total_ht ?? 0)} HT</span>
                   </div>
                   {l.report && <p className="mt-1 text-sm text-slate-300">{l.report.report_fr}</p>}
-                  <table className="mt-2 w-full text-xs">
+                  <div className="overflow-x-auto"><table className="mt-2 w-full min-w-[480px] text-xs">
                     <tbody>
                       {l.invoice?.lines.map((x, k) => (
                         <tr key={k} className="border-t border-white/5">
@@ -97,7 +97,7 @@ export default function Admin() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></div>
                   {l.invoice?.warranty?.map((w) => (
                     <div key={w.part} className="mt-2 rounded-lg bg-sky-500/10 px-3 py-2 text-xs text-sky-200"><ShieldCheck size={13} className="mr-1 inline" /> Réclamation garantie prête : {w.label}, {eur2(w.claim_eur)} à réclamer à {w.brand} avant le {w.deadline}</div>
                   ))}
@@ -112,9 +112,9 @@ export default function Admin() {
 
           {/* back-office backlog */}
           <section className="rounded-2xl border border-white/10 bg-white/[0.03]">
-            <nav className="flex flex-wrap gap-1 border-b border-white/10 p-2">
+            <nav className="flex gap-1 overflow-x-auto border-b border-white/10 p-2">
               {Object.entries(data?.tabs ?? {}).map(([k, v]) => (
-                <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-3 py-2 text-left text-sm ${tab === k ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"}`}>
+                <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-lg px-3 py-2 text-left text-sm ${tab === k ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"}`}>
                   {v.label}
                   <span className="ml-2 text-xs text-slate-400">{v.count.toLocaleString("fr-FR")}{v.total_eur ? ` · ${eur(v.total_eur)}` : ""}</span>
                 </button>
@@ -132,7 +132,36 @@ export default function Admin() {
                 )}
                 {MSG_TABS.includes(tab) && <p className="mb-2 text-xs text-sky-300">✉ « Rédiger » : l&apos;agent de relance écrit le message ; les montants, dates et références sont insérés par le code. Rien ne part sans votre validation.</p>}
                 {draftErr && <p className="mb-2 text-xs text-red-300">{draftErr}</p>}
-                <div className="max-h-[60vh] overflow-auto">
+                <div className="space-y-2 md:hidden">
+                  {rows.map((i) => (
+                    <div key={i.id} className="rounded-xl border border-white/10 bg-black/20 p-3 text-xs">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-mono text-slate-300">{i.id}</span>
+                        <span className="text-sm font-semibold tabular-nums text-white">{i.amount ? eur2(Number(i.amount)) : "—"}</span>
+                      </div>
+                      <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-slate-400">
+                        {COLS[tab]?.slice(1).map(([h, f]) => <div key={h}><span className="text-slate-500">{h} : </span><span className="text-slate-200">{f(i)}</span></div>)}
+                      </div>
+                      {tab === "invoices" && <a href={`/api/invoice/${i.id}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sky-400"><FileText size={12} /> Facture PDF</a>}
+                      {i.draft && (
+                        <div className="mt-2 rounded-lg border border-sky-400/30 bg-sky-400/[0.06] p-2">
+                          {i.draft.channel !== "sms" && <div className="font-semibold text-white">{i.draft.subject}</div>}
+                          <p className="mt-1 whitespace-pre-line text-slate-200">{i.draft.message}</p>
+                        </div>
+                      )}
+                      <div className="mt-2">
+                        {MSG_TABS.includes(tab) && !i.draft && !i.decision ? (
+                          <button disabled={drafting === i.id} onClick={() => draft(i.id)} className="flex items-center gap-1 rounded-lg bg-sky-500/90 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
+                            {drafting === i.id ? <Loader2 size={13} className="animate-spin" /> : <Mail size={13} />} Rédiger
+                          </button>
+                        ) : (
+                          <Decide compact amount={Number(i.amount ?? 0)} decision={i.decision} warn={warnings(tab, i)} onSubmit={(d) => sendDecision("/api/actions", { ...d, id: i.id, tab })} />
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden max-h-[60vh] overflow-auto md:block">
                   <table className="w-full text-xs">
                     <thead className="sticky top-0 bg-[#121830] text-left text-slate-400">
                       <tr>{COLS[tab]?.map(([h]) => <th key={h} className="px-2 py-2 font-medium">{h}</th>)}<th className="px-2 py-2 text-right font-medium">Montant</th><th className="px-2 py-2 font-medium">Décision</th></tr>

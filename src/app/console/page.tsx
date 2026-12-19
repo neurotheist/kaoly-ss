@@ -45,38 +45,38 @@ export default function Console() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#0b1020] text-slate-200">
-      <header className="flex flex-wrap items-center gap-4 border-b border-white/10 px-6 py-3">
+      <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-3 py-3 sm:gap-4 sm:px-6">
         <div className="flex items-center gap-2.5">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Zap size={16} className="text-white" /></span>
           <div>
-            <div className="text-sm font-semibold text-white">Brévane 2.0 · Control Center</div>
-            <div className="text-[11px] text-slate-400">Paris + Lyon, one record · every AI step traced</div>
+            <div className="text-sm font-semibold text-white">Cockpit Brévane · Grand écran</div>
+            <div className="text-[11px] text-slate-400">Paris + Lyon réunis · chaque étape IA tracée</div>
           </div>
         </div>
-        <nav className="ml-4 flex gap-1 rounded-lg bg-white/5 p-1 text-sm">
-          {([["live", "Live operations"], ["agents", "Agents & permissions"], ["data", "Unified data"]] as const).map(([k, l]) => (
+        <nav className="flex gap-1 overflow-x-auto rounded-lg bg-white/5 p-1 text-sm lg:ml-4">
+          {([["live", "En direct"], ["agents", "Agents et droits"], ["data", "Données unifiées"]] as const).map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} className={`rounded-md px-3 py-1.5 ${tab === k ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"}`}>{l}</button>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-4 text-xs text-slate-400">
-          <span className="flex items-center gap-1.5"><Smartphone size={14} /> {origin}/tech · {origin}/client</span>
+          <span className="hidden items-center gap-1.5 md:flex"><Smartphone size={14} /> {origin}/tech · {origin}/client</span>
           <span className={`flex items-center gap-1.5 ${meta?.aiConfigured ? "text-emerald-400" : "text-red-400"}`}><span className="h-2 w-2 rounded-full bg-current" /> {meta?.model ?? "…"}</span>
         </div>
       </header>
 
       {tab === "live" && <Chain jobs={jobs} recovered={recovered?.recovered_eur ?? 0} />}
       {tab === "live" && (
-        <div className="grid flex-1 grid-cols-12 gap-4 p-4">
+        <div className="grid flex-1 grid-cols-12 gap-4 p-3 sm:p-4">
           {/* feed */}
-          <aside className="col-span-3 space-y-2 overflow-y-auto">
+          <aside className="col-span-12 max-h-64 space-y-2 overflow-y-auto lg:col-span-3 lg:max-h-none">
             <div className="flex items-center justify-between px-1 text-xs text-slate-400">
-              <span>Incoming · live</span>
+              <span>Entrant · en direct</span>
               <span className="flex gap-2">
                 <label className="flex items-center gap-1"><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> follow</label>
                 <button title="Clear demo jobs" onClick={() => post("/api/reset", {})}><RotateCcw size={13} /></button>
               </span>
             </div>
-            {jobs.length === 0 && <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-500">Waiting for a voice note from a phone…</div>}
+            {jobs.length === 0 && <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-500">En attente d’un appel ou d’une dictée…</div>}
             {jobs.map((j) => (
               <button key={j.id} onClick={() => { setSel(j.id); setFollow(false); }} className={`w-full rounded-xl border p-3 text-left transition ${j.id === sel ? "border-sky-500/60 bg-sky-500/10" : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]"}`}>
                 <div className="flex items-center gap-2 text-xs">
@@ -91,7 +91,7 @@ export default function Console() {
           </aside>
 
           {/* pipeline */}
-          <main className="col-span-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <main className="col-span-12 rounded-2xl lg:col-span-5 border border-white/10 bg-white/[0.03] p-5">
             {!job ? (
               <Empty />
             ) : (
@@ -117,7 +117,7 @@ export default function Console() {
           </main>
 
           {/* outputs */}
-          <section className="col-span-4 space-y-4 overflow-y-auto">
+          <section className="col-span-12 space-y-4 overflow-y-auto lg:col-span-4">
             {job ? <Outputs job={job} /> : null}
           </section>
         </div>
@@ -286,8 +286,8 @@ function Agents({ meta, jobs }: { meta: Meta; jobs: Job[] }) {
   const objects = ["Redaction", "Request", "VisitReport", "Match", "InvoiceDraft", "Offer", "Confirmation", "Approval"];
   const audit = jobs.flatMap((j) => j.audit.map((a) => ({ ...a, job: j.id }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
   return (
-    <div className="grid flex-1 grid-cols-12 gap-4 p-6">
-      <div className="col-span-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+    <div className="grid flex-1 grid-cols-12 gap-4 p-3 sm:p-6">
+      <div className="col-span-12 overflow-x-auto rounded-2xl lg:col-span-8 border border-white/10 bg-white/[0.03] p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><Lock size={15} /> Permission matrix: who may create what</h2>
         <p className="mt-1 text-xs text-slate-400">Enforced by the gatekeeper on every write. Each AI agent has one job and a strict output schema; anything else is refused and logged.</p>
         <table className="mt-4 w-full text-xs">
@@ -308,7 +308,7 @@ function Agents({ meta, jobs }: { meta: Meta; jobs: Job[] }) {
           <Rule t="Humans close the loop">Clients confirm requests; the DG approves invoices and offers.</Rule>
         </div>
       </div>
-      <div className="col-span-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <div className="col-span-12 rounded-2xl lg:col-span-4 border border-white/10 bg-white/[0.03] p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ShieldCheck size={15} /> Live audit log</h2>
         <ul className="mt-3 space-y-1.5 text-[11px]">
           {audit.map((e, i) => (
@@ -340,7 +340,7 @@ function DataTab({ meta }: { meta: Meta }) {
     <div className="p-6">
       <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><Database size={15} /> Paris + Lyon, merged into one ontology</h2>
       <p className="mt-1 text-xs text-slate-400">Clean (code) → exact links: SIRET, phone + postcode, shift roster (code) → fuzzy links: free-text machines (rules + Matcher agent, with confidence). Every record keeps its original source IDs.</p>
-      <div className="mt-5 grid grid-cols-3 gap-4">
+      <div className="mt-5 grid gap-4 sm:grid-cols-3">
         {tiles.map(([a, b, cc]) => (
           <div key={a} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <div className="text-xs text-slate-400">{a}</div>
@@ -366,16 +366,16 @@ function Chain({ jobs, recovered }: { jobs: Job[]; recovered: number }) {
     t?.status === "approved", done(t, "van") && !!t?.objects.VanPick,
   ];
   return (
-    <div className="flex items-center gap-3 border-b border-white/10 px-6 py-3">
+    <div className="flex flex-col gap-3 border-b border-white/10 px-3 py-3 sm:flex-row sm:items-center sm:px-6">
       <ol className="flex flex-1 flex-wrap items-center gap-1.5">
         {CHAIN.map((l, i) => (
           <li key={l} className="flex items-center gap-1.5">
-            <span className={`rounded-full px-3 py-1.5 text-sm font-medium transition-all duration-500 ${lit[i] ? "bg-emerald-500 text-emerald-950 shadow-[0_0_18px_rgba(16,185,129,.55)]" : "bg-white/5 text-slate-500"}`}>{l}</span>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-medium transition-all duration-500 sm:px-3 sm:py-1.5 sm:text-sm ${lit[i] ? "bg-emerald-500 text-emerald-950 shadow-[0_0_18px_rgba(16,185,129,.55)]" : "bg-white/5 text-slate-500"}`}>{l}</span>
             {i < CHAIN.length - 1 && <span className={lit[i] ? "text-emerald-400" : "text-slate-600"}>→</span>}
           </li>
         ))}
       </ol>
-      <div className="text-right">
+      <div className="sm:text-right">
         <div className="text-[10px] uppercase tracking-wide text-slate-400">Euros récupérés</div>
         <div className="text-2xl font-semibold tabular-nums text-emerald-400">{recovered.toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}</div>
       </div>

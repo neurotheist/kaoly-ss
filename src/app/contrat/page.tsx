@@ -46,10 +46,11 @@ export default function Contrat() {
         </div>
 
         <h2 className="mt-10 text-xl font-semibold">Structure du prix</h2>
+        <div className="overflow-x-auto">
         <table className="mt-3 w-full text-sm">
           <thead className="text-left text-slate-500"><tr><th className="py-2">Élément</th><th>Proposition</th><th>Pourquoi</th></tr></thead>
           <tbody>{PRICE.map(([a, b, c]) => <tr key={a} className="border-t border-slate-200 align-top"><td className="py-2 pr-3 font-medium">{a}</td><td className="py-2 pr-3">{b}</td><td className="py-2 text-slate-600">{c}</td></tr>)}</tbody>
-        </table>
+        </table></div>
 
         <h2 className="mt-10 text-xl font-semibold">Le contrat en une page</h2>
         <ol className="mt-3 space-y-2 text-sm">{CLAUSES.map(([a, b], i) => <li key={a}><b>{i + 1}. {a} :</b> {b}</li>)}</ol>
