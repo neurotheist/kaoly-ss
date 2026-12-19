@@ -246,7 +246,7 @@ for r in eq.itertuples():
 
 # ---------------------------------------------------------------- parts catalog + live schedule
 cat = pd.read_csv(D / "stock/catalogue_pieces.csv")
-parts = cat.rename(columns={"ref": "ref", "libelle": "label", "famille": "family", "marque": "brand", "prix_vente_ht": "price"})[["ref", "label", "family", "brand", "price"]].to_dict("records")
+parts = cat.rename(columns={"ref": "ref", "libelle": "label", "famille": "family", "marque": "brand", "prix_vente_ht": "price", "prix_achat_ht": "cost"})[["ref", "label", "family", "brand", "price", "cost"]].to_dict("records")
 pl = pd.read_csv(D / "interventions/interventions_planifiees.csv")
 schedule = [{
     "id": r.planif_id, "date": r.date_prevue, "slot": r.creneau_prevu, "branch": "Paris" if r.agence == "Gennevilliers" else "Lyon",
@@ -264,7 +264,8 @@ def dump(name, obj):
 
 
 for name, obj in [("history", last_by_m), ("clients", clients), ("machines", machines), ("contracts", contracts), ("staff", staff_out),
-                  ("parts", parts), ("schedule", schedule), ("merge_report", report)]:
+                  ("parts", parts), ("schedule", schedule), ("merge_report", report),
+                  ("lyon_links", vl.dropna(subset=["equipement_id"]).set_index("N° bon").equipement_id.to_dict())]:
     dump(name, obj)
 
 print(json.dumps(report, indent=2, ensure_ascii=False))

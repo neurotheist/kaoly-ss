@@ -1,4 +1,4 @@
-import { approve, confirmClientRequest } from "@/lib/orchestrator";
+import { approve, confirmClientRequest, DecisionError } from "@/lib/orchestrator";
 import { GateError } from "@/lib/gatekeeper";
 import { getJob } from "@/lib/store";
 
@@ -13,17 +13,19 @@ export async function POST(req: Request, ctx: RouteContext<"/api/jobs/[id]">) {
   const { id } = await ctx.params;
   const job = await getJob(id);
   if (!job) return Response.json({ error: "not found" }, { status: 404 });
-  const { action } = (await req.json()) as { action: "confirm" | "modify" | "approve" | "reject" };
+  const { action, amount, reason } = (await req.json()) as { action: "confirm" | "modify" | "approve" | "reject" | "validate" | "edit" | "refuse"; amount?: number; reason?: string };
   try {
     if (action === "confirm" || action === "modify") {
       if (job.status !== "awaiting_client") return Response.json({ error: "not awaiting client" }, { status: 409 });
       await confirmClientRequest(job, action);
     } else {
       if (job.status !== "awaiting_approval") return Response.json({ error: "not awaiting approval" }, { status: 409 });
-      await approve(job, action);
+      const decision = action === "approve" || action === "validate" ? "validate" : action === "edit" ? "modify" : "refuse";
+      await approve(job, { decision, amount, reason });
     }
   } catch (e) {
     if (e instanceof GateError) return Response.json({ error: e.message }, { status: 403 });
+    if (e instanceof DecisionError) return Response.json({ error: e.message }, { status: 422 });
     throw e;
   }
   return Response.json(job);

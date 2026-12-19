@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bot, Check, CheckCircle2, CircleDashed, Code2, Database, FileText, Loader2, Lock, Phone, RotateCcw, ShieldCheck, Smartphone, Sparkles, User, X, XCircle, Zap } from "lucide-react";
+import { Bot, Check, CheckCircle2, CircleDashed, Code2, Database, FileText, Loader2, Lock, Phone, RotateCcw, ShieldCheck, Smartphone, Sparkles, User, XCircle, Zap } from "lucide-react";
 import { post, usePoll } from "@/lib/useApi";
+import { Decide, sendDecision } from "@/components/Decide";
 import type { AuditEvent, Job, Step } from "@/lib/store";
 import type { InvoiceDraft, Match, Offer, Request, VisitReport } from "@/lib/ontology";
 
@@ -193,8 +194,6 @@ function Outputs({ job }: { job: Job }) {
   const inv = job.objects.InvoiceDraft as InvoiceDraft | undefined;
   const offer = job.objects.Offer as Offer | undefined;
   const report = job.objects.VisitReport as VisitReport | undefined;
-  const [busy, setBusy] = useState(false);
-  const act = async (action: string) => { setBusy(true); await post(`/api/jobs/${job.id}`, { action }); setBusy(false); };
 
   return (
     <>
@@ -223,6 +222,8 @@ function Outputs({ job }: { job: Job }) {
             </tbody>
           </table>
           <div className="mt-2 flex justify-between text-sm"><span className="text-slate-400">Total HT · TTC</span><span className="font-semibold text-white">{eur(inv.total_ht)} · {eur(inv.total_ttc)}</span></div>
+          {inv.warranty?.map((w) => <div key={w.part} className="mt-2 rounded-lg bg-sky-500/10 px-2.5 py-1.5 text-[11px] text-sky-200">Warranty claim ready: {w.label}, {eur(w.claim_eur)} from {w.brand} before {w.deadline}</div>)}
+          {inv.blocked?.map((b) => <div key={b} className="mt-1 text-[11px] font-medium text-red-300">⛔ {b}</div>)}
           {inv.notes.map((n) => <div key={n} className="mt-1 text-[11px] text-amber-200/80">• {n}</div>)}
         </Panel>
       )}
@@ -233,11 +234,11 @@ function Outputs({ job }: { job: Job }) {
           <p className="mt-2 rounded-lg bg-black/25 p-2.5 text-xs italic text-slate-300">{offer.message_fr}</p>
         </Panel>
       )}
-      {job.status === "awaiting_approval" && (
-        <div className="grid grid-cols-2 gap-2">
-          <button disabled={busy} onClick={() => act("reject")} className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 py-2.5 text-sm"><X size={15} /> Reject</button>
-          <button disabled={busy} onClick={() => act("approve")} className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-white"><Check size={15} /> Approve & send</button>
-        </div>
+      {job.status === "awaiting_approval" && inv && (
+        <Panel title="Signature (human)" icon={<Check size={15} />}>
+          <Decide amount={inv.total_ht} decision={null} warn={inv.blocked}
+            onSubmit={(d) => sendDecision(`/api/jobs/${job.id}`, { action: d.decision === "validate" ? "validate" : d.decision === "modify" ? "edit" : "refuse", amount: d.amount, reason: d.reason })} />
+        </Panel>
       )}
       <Panel title="Audit trail" icon={<ShieldCheck size={15} />}>
         <AuditList events={job.audit} />

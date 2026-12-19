@@ -1,0 +1,23 @@
+{
+  "_source": "grille_tarifaire_2026.md, conditions_contrats_2026.md, garanties_fabricants.md, memo_fluides_frigorigenes_2026.md",
+  "today": "2026-12-19",
+  "branches": {
+    "Paris": { "travel": 79, "hour": 92, "leak": 145 },
+    "Lyon": { "travel": 69, "hour": 86, "leak": 135 }
+  },
+  "contracts": {
+    "Essentiel": { "travel": true, "labour": false, "parts": false, "base": 480, "per_machine": 60 },
+    "Confort": { "travel": true, "labour": true, "parts": false, "base": 890, "per_machine": 110 },
+    "Premium": { "travel": true, "labour": true, "parts": true, "base": 1450, "per_machine": 190 }
+  },
+  "saturday_uplift": 0.5,
+  "vat": 0.2,
+  "late_billing_weeks": 6,
+  "anomaly_tolerance": 0.1,
+  "shadow_tolerance": 0.1,
+  "warranty_months": { "Polarys": 24, "Glacéo": 24, "Glaéo": 24, "Vulcane": 24, "Frigonord": 12, "Thermaline": 12, "Inoxa": 12, "Kalda": 12 },
+  "warranty_flat": 65,
+  "warranty_claim_days": 60,
+  "consumable_families": ["FLUID", "FILTR", "JOINT", "SONDE", "THERM", "CONTA", "CONDO"],
+  "gwp": { "R404A": 3922, "R134a": 1430, "R452A": 2140, "R449A": 1397, "R290": 3, "R744": 1 }
+}

@@ -76,3 +76,53 @@ export async function clearJobs() {
 }
 
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+
+// ---------------- Action queue decisions (Valider / Modifier / Refuser) + global journal
+export type Decision = {
+  id: string; tab: string; decision: "validate" | "modify" | "refuse"; amount: number; grid_amount: number;
+  reason?: string; at: string; by: string; label?: string; branch?: string; client?: string;
+};
+export type JournalEntry = { at: string; actor: string; action: string; object: string; id: string; detail?: string; model?: string };
+
+const gm = globalThis as unknown as { __dec?: Map<string, Decision>; __jr?: JournalEntry[] };
+const decMem = (gm.__dec ??= new Map());
+const jrMem = (gm.__jr ??= []);
+
+export async function saveDecision(d: Decision) {
+  if (redis) await redis.hset("decisions", { [d.id]: JSON.stringify(d) });
+  else decMem.set(d.id, d);
+}
+
+export async function listDecisions(): Promise<Decision[]> {
+  if (redis) {
+    const h = await redis.hgetall<Record<string, string | Decision>>("decisions");
+    return Object.values(h ?? {}).map((v) => (typeof v === "string" ? JSON.parse(v) : v));
+  }
+  return [...decMem.values()];
+}
+
+export async function journal(e: JournalEntry) {
+  if (redis) {
+    await redis.lpush("journal", JSON.stringify(e));
+    await redis.ltrim("journal", 0, 499);
+  } else {
+    jrMem.unshift(e);
+    jrMem.length = Math.min(jrMem.length, 500);
+  }
+}
+
+export async function readJournal(limit = 100): Promise<JournalEntry[]> {
+  if (redis) {
+    const v = await redis.lrange<string | JournalEntry>("journal", 0, limit - 1);
+    return v.map((x) => (typeof x === "string" ? JSON.parse(x) : x));
+  }
+  return jrMem.slice(0, limit);
+}
+
+export async function clearDecisions() {
+  if (redis) await redis.del("decisions", "journal");
+  else {
+    decMem.clear();
+    jrMem.length = 0;
+  }
+}

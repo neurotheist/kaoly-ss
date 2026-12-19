@@ -22,7 +22,7 @@ export type Contract = {
 };
 
 export type Staff = { id: string; first: string; last: string; initials: string; role: string; site: string; branch: Branch; active: boolean };
-export type Part = { ref: string; label: string; family: string; brand: string; price: number };
+export type Part = { ref: string; label: string; family: string; brand: string; price: number; cost?: number };
 export type ScheduledJob = {
   id: string; date: string; slot: string; branch: Branch; client_id: string; client_name: string; machine_id: string;
   type: string; priority: string; tech_id: string; status: string; awaiting_part: string | null; note: string | null;
@@ -44,7 +44,11 @@ export type VisitReport = {
 export type Match = { client_id: string | null; machine_id: string | null; confidence: number; reasoning: string };
 
 export type InvoiceLine = { label: string; qty: number; unit: number; total: number; covered: boolean; rule: string };
-export type InvoiceDraft = { tier: string; lines: InvoiceLine[]; total_ht: number; vat: number; total_ttc: number; notes: string[] };
+export type WarrantyClaim = { part: string; label: string; brand: string; months: number; claim_eur: number; deadline: string; rule: string };
+export type InvoiceDraft = {
+  tier: string; lines: InvoiceLine[]; total_ht: number; vat: number; total_ttc: number; notes: string[];
+  warranty: WarrantyClaim[]; blocked: string[]; rates_version: string;
+};
 
 export type Offer = { risk_score: number; drivers: string[]; offer_type: string; title: string; message_fr: string; est_value_eur: number };
 

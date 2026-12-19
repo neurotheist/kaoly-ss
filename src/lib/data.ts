@@ -77,3 +77,10 @@ export function searchParts(label: string, limit = 3): Part[] {
     .slice(0, limit)
     .map((x) => x.p);
 }
+
+// ---------- back-office outputs (pipeline/backoffice.py, pipeline/forecast.py)
+export type ActionTab = { label: string; count: number; total_eur: number; items: Record<string, unknown>[]; [k: string]: unknown };
+export const actions = () => load<Record<string, ActionTab>>("actions");
+export const shadow = () => load<Record<string, unknown>>("shadow");
+export const losses = () => load<{ as_of: string; total_eur: number; bars: { key: string; label: string; eur: number; source: string; detail?: unknown }[]; cash_stuck: { label: string; eur: number } }>("losses");
+export const forecast = () => load<Record<string, unknown>>("forecast");

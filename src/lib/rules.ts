@@ -8,6 +8,9 @@ import type {
   VisitReport,
 } from "./ontology";
 import { partByRef, searchParts } from "./data";
+import RATES_FILE from "../../rules/rates_2026.json";
+
+export const RULES = RATES_FILE;
 
 // ---------------- Redactor
 export function redact(text: string): {
@@ -50,17 +53,27 @@ export function redact(text: string): {
 }
 
 // ---------------- Billing engine (2026 rate card + 2026 contract terms)
-const RATES = {
-  Paris: { travel: 79, hour: 92, leak: 145 },
-  Lyon: { travel: 69, hour: 86, leak: 135 },
-};
+const RATES = RULES.branches;
+export function coverageText(tier: string | null | undefined, branch: "Paris" | "Lyon") {
+  const r = RATES[branch];
+  if (tier === "Premium") return "travel, labour and parts included";
+  if (tier === "Confort") return "travel and labour included, parts billed";
+  if (tier) return "travel included, labour and parts billed";
+  return `out of contract: €${r.travel} travel + €${r.hour}/h + parts (${branch} 2026 grid)`;
+}
 
 export function bill(
   report: VisitReport,
   branch: "Paris" | "Lyon",
   contract: Contract | null,
   isReturn: boolean,
+  machine?: Machine | null,
+  matchConfidence = 1,
 ): InvoiceDraft {
+  const warranty: InvoiceDraft["warranty"] = [];
+  const blocked: string[] = [];
+  if (!machine) blocked.push("Machine not identified: a person must check before anything is proposed");
+  else if (matchConfidence < 0.6) blocked.push(`Machine match uncertain (${Math.round(matchConfidence * 100)}%): sent to a person`);
   const r = RATES[branch];
   const tier = contract?.tier ?? "Hors contrat";
   const lines: InvoiceLine[] = [];
@@ -100,10 +113,22 @@ export function bill(
       partByRef(p.ref_or_label.toUpperCase()) ??
       searchParts(p.ref_or_label, 1)[0];
     if (!found) {
-      notes.push(
-        `Part "${p.ref_or_label}" not found in catalog: priced manually`,
-      );
+      blocked.push(`Part "${p.ref_or_label}" not found in the catalogue: a person must price it`);
       continue;
+    }
+    // Manufacturer warranty (garanties_fabricants.md): non-consumable part on a machine still under warranty
+    const months = machine ? (RULES.warranty_months as Record<string, number>)[machine.brand] : undefined;
+    if (machine?.installed && months && !RULES.consumable_families.includes(found.family)) {
+      const end = new Date(machine.installed);
+      end.setMonth(end.getMonth() + months);
+      if (end.getTime() >= Date.now()) {
+        const deadline = new Date(Date.now() + RULES.warranty_claim_days * 864e5).toISOString().slice(0, 10);
+        warranty.push({
+          part: found.ref, label: found.label, brand: machine.brand, months,
+          claim_eur: +((found.cost ?? 0) * (p.qty || 1) + RULES.warranty_flat).toFixed(2), deadline,
+          rule: `${machine.brand} ${months}-month warranty (installed ${machine.installed}); purchase price + €${RULES.warranty_flat}, claim before ${deadline}`,
+        });
+      }
     }
     lines.push({
       label: `${found.label} (${found.ref})`,
@@ -125,8 +150,11 @@ export function bill(
       "Out-of-contract client: Confort contract offer suggested by Forecast agent.",
     );
 
+  if (new Date().getDay() === 6)
+    notes.push("Saturday: +50% labour surcharge possible (shown as a hypothesis, not applied).");
+  notes.push(`Late-billing rule: must be invoiced within ${RULES.late_billing_weeks} weeks, so it is prepared today.`);
   const total_ht = +lines.reduce((a, l) => a + l.total, 0).toFixed(2);
-  const vat = +(total_ht * 0.2).toFixed(2);
+  const vat = +(total_ht * RULES.vat).toFixed(2);
   return {
     tier,
     lines,
@@ -134,6 +162,9 @@ export function bill(
     vat,
     total_ttc: +(total_ht + vat).toFixed(2),
     notes,
+    warranty,
+    blocked,
+    rates_version: "rules/rates_2026.json",
   };
 }
 

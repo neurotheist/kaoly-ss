@@ -3,9 +3,11 @@
 import { commit } from "./gatekeeper";
 import { activeContract, clientById, history, machineById, machinesOf, schedule, searchClients } from "./data";
 import { fieldAgent, forecastAgent, intakeAgent, matcherAgent } from "./agents";
-import { bill, machineRisk, redact, weather } from "./rules";
-import { newId, saveJob, type Job, type Step } from "./store";
-import type { Match, Request, VisitReport } from "./ontology";
+import { bill, coverageText, machineRisk, redact, weather } from "./rules";
+import { journal, newId, saveDecision, saveJob, type Job, type Step } from "./store";
+import type { InvoiceDraft, Match, Request, VisitReport } from "./ontology";
+import { checkDecision, type DecisionInput } from "./decide";
+import { MODEL } from "./agents/llm";
 
 const STEPS = {
   client_request: [
@@ -110,7 +112,8 @@ export async function runClientRequest(job: Job) {
     const mach = job.machineId ? machineById(job.machineId) : null;
     const c = job.clientId ? activeContract(job.clientId, mach) : null;
     const promise = c?.tier === "Premium" ? (req.priority === "P1" ? "4 h" : "24 h") : c?.tier === "Confort" ? "24 business hours" : c ? "48 business hours" : "best effort";
-    const covered = c?.tier === "Premium" ? "travel, labour and parts included" : c?.tier === "Confort" ? "travel and labour included, parts billed" : c ? "travel included, labour and parts billed" : "out of contract: €79 travel + €92/h + parts";
+    const br = ((mach?.branch ?? (job.clientId ? clientById(job.clientId)?.branches[0] : undefined) ?? job.branch ?? "Paris") as "Paris" | "Lyon");
+    const covered = coverageText(c?.tier, br);
     const slot = req.priority === "P1" ? "aujourd'hui 14h–16h" : req.priority === "P2" ? "demain 10h–12h" : "sous 3 jours ouvrés";
     const out = { tier: c?.tier ?? null, contract_id: c?.id ?? null, response_promise: promise, coverage: covered, proposed_slot: slot };
     job.objects["Coverage"] = out;
@@ -157,7 +160,8 @@ export async function runTechReport(job: Job) {
   const mach = job.machineId ? machineById(job.machineId) : null;
   await step(job, "bill", () => {
     const c = job.clientId ? activeContract(job.clientId, mach) : null;
-    const inv = bill(rep, (job.branch as "Paris" | "Lyon") || "Paris", c, sched?.type === "return");
+    const conf = sched ? 1 : ((job.objects["Match"] as { confidence?: number } | undefined)?.confidence ?? 0);
+    const inv = bill(rep, (job.branch as "Paris" | "Lyon") || "Paris", c, sched?.type === "return", mach, conf);
     commit(job, "Billing engine (code)", "InvoiceDraft", inv);
     return inv;
   });
@@ -176,11 +180,23 @@ export async function runTechReport(job: Job) {
   await saveJob(job);
 }
 
-export async function approve(job: Job, decision: "approve" | "reject") {
-  commit(job, "DG / Admin (human)", "Approval", { decision, at: new Date().toISOString() });
+export async function approve(job: Job, input: DecisionInput, by = "Administration") {
+  const inv = job.objects["InvoiceDraft"] as InvoiceDraft | undefined;
+  const grid = inv?.total_ht ?? 0;
+  const err = checkDecision(input, grid, inv?.blocked ?? []);
+  if (err) throw new DecisionError(err);
+  commit(job, "DG / Admin (human)", "Approval", { ...input, grid_amount: grid, at: new Date().toISOString() });
   const s = job.steps.find((x) => x.key === "approve")!;
-  s.status = decision === "approve" ? "done" : "blocked";
-  s.output = { decision };
-  job.status = decision === "approve" ? "approved" : "rejected";
+  const ok = input.decision !== "refuse";
+  s.status = ok ? "done" : "blocked";
+  s.output = { decision: input.decision, amount: input.amount ?? grid, reason: input.reason };
+  job.status = ok ? "approved" : "rejected";
+  const amount = input.decision === "modify" ? input.amount! : grid;
+  const at = new Date().toISOString();
+  await saveDecision({ id: job.id, tab: "live", decision: input.decision, amount: ok ? amount : 0, grid_amount: grid, reason: input.reason,
+    at, by, label: `Visite ${job.clientName ?? ""}`, branch: job.branch, client: job.clientId ?? undefined });
+  await journal({ at, actor: by, action: input.decision, object: "InvoiceDraft", id: job.id, detail: `${amount} € HT${input.reason ? ` · ${input.reason}` : ""}`, model: MODEL });
   await saveJob(job);
 }
+
+export class DecisionError extends Error {}

@@ -1,0 +1,158 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Download, FileCheck2, ScrollText, ShieldCheck, Zap } from "lucide-react";
+import { usePoll } from "@/lib/useApi";
+import { Decide, sendDecision, type DecisionView } from "@/components/Decide";
+import type { InvoiceDraft, VisitReport } from "@/lib/ontology";
+
+type Item = Record<string, unknown> & { id: string; amount?: number; decision: DecisionView };
+type Tab = { label: string; count: number; total_eur: number; items: Item[]; note?: string; [k: string]: unknown };
+type Live = { id: string; status: string; client?: string; branch?: string; createdAt: string; invoice: InvoiceDraft | null; report: VisitReport | null; decision: DecisionView };
+type Data = { tabs: Record<string, Tab>; live: Live[]; journal: { at: string; actor: string; action: string; object: string; id: string; detail?: string; model?: string }[]; recovered_eur: number; validated: number; refused: number };
+
+const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const eur2 = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+const KIND: Record<string, string> = { breakdown: "Dépannage", return: "Revisite", leak_check: "Contrôle étanchéité", absent: "Client absent", preventive: "Préventive" };
+const ACT: Record<string, string> = { validate: "a validé", modify: "a modifié", refuse: "a refusé" };
+
+const COLS: Record<string, [string, (i: Item) => React.ReactNode][]> = {
+  invoices: [["Bon", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Date", (i) => String(i.date ?? "")], ["Type", (i) => KIND[String(i.kind)] ?? String(i.kind)],
+    ["Formule", (i) => String(i.tier)], ["Durée", (i) => `${i.hours} h`], ["Pièces", (i) => eur2(Number(i.parts_eur))]],
+  reminders: [["Facture", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Client", (i) => String(i.client)], ["Retard", (i) => `${i.days_late} j`], ["Relances", (i) => String(i.reminders)]],
+  warranties: [["Visite", (i) => String(i.visit)], ["Machine", (i) => String(i.machine ?? "")], ["Marque", (i) => String(i.brand)], ["Pièce", (i) => String(i.part)], ["Posée le", (i) => String(i.date)]],
+  contracts: [["Contrat", (i) => i.id], ["Client", (i) => String(i.client)], ["Formule", (i) => String(i.tier)], ["Échéance", (i) => String(i.end ?? "")], ["Action", (i) => String(i.action)]],
+  leak_checks: [["Machine", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Fluide", (i) => String(i.fluid)], ["t éq. CO2", (i) => String(i.t_co2e)], ["Dernier contrôle", (i) => String(i.last ?? "jamais")], ["Nature", (i) => String(i.action)]],
+  duplicates: [["Client unifié", (i) => i.id], ["Nom", (i) => String(i.name)], ["Agences", (i) => (i.branches as string[]).join(" + ")], ["Fiches sources", (i) => (i.source_ids as string[]).join(", ")], ["Lien", (i) => String(i.match)]],
+};
+
+function warnings(tab: string, i: Item): string[] {
+  if (tab === "invoices" && i.within_6w === false) return [`${i.age_days} jours : au-delà de la règle des 6 semaines`];
+  if (tab === "warranties" && i.in_time === false) return ["Hors délai de 60 jours"];
+  return [];
+}
+
+export default function Admin() {
+  const data = usePoll<Data>("/api/actions", 1500);
+  const [tab, setTab] = useState("invoices");
+  const pending = data?.live.filter((l) => l.status === "awaiting_approval") ?? [];
+  const t = data?.tabs[tab];
+
+  return (
+    <div className="min-h-dvh bg-[#0b1020] text-slate-200">
+      <header className="flex flex-wrap items-center gap-4 border-b border-white/10 px-6 py-3">
+        <Link href="/" className="flex items-center gap-2.5">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Zap size={16} className="text-white" /></span>
+          <div>
+            <div className="text-sm font-semibold text-white">File d&apos;actions · Administration</div>
+            <div className="text-[11px] text-slate-400">L&apos;IA et le moteur de règles proposent. Une personne signe. Tout est journalisé.</div>
+          </div>
+        </Link>
+        <div className="ml-auto flex items-center gap-5">
+          <div className="text-right">
+            <div className="text-[11px] uppercase tracking-wide text-slate-400">Euros récupérés (validés)</div>
+            <div className="text-2xl font-semibold tabular-nums text-emerald-400">{eur2(data?.recovered_eur ?? 0)}</div>
+          </div>
+          <a href="/api/export" className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm"><Download size={15} /> Export Sage / EBP</a>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-12 gap-4 p-4">
+        <main className="col-span-12 space-y-4 xl:col-span-9">
+          {/* live signatures from the technicians' voice reports */}
+          <section className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.04] p-4">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><FileCheck2 size={16} className="text-amber-300" /> À signer maintenant · rapports dictés du jour</h2>
+            {pending.length === 0 && <p className="mt-2 text-sm text-slate-400">Aucun rapport en attente. Dès qu&apos;un technicien dicte sa clôture, la facture préparée arrive ici.</p>}
+            <div className="mt-3 space-y-3">
+              {pending.map((l) => (
+                <div key={l.id} className="rounded-xl border border-white/10 bg-black/20 p-4">
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <span className="font-semibold text-white">{l.client}</span>
+                    <span className="text-xs text-slate-400">{l.branch} · {l.invoice?.tier} · {new Date(l.createdAt).toLocaleTimeString("fr-FR")}</span>
+                    <span className="ml-auto text-lg font-semibold tabular-nums text-white">{eur2(l.invoice?.total_ht ?? 0)} HT</span>
+                  </div>
+                  {l.report && <p className="mt-1 text-sm text-slate-300">{l.report.report_fr}</p>}
+                  <table className="mt-2 w-full text-xs">
+                    <tbody>
+                      {l.invoice?.lines.map((x, k) => (
+                        <tr key={k} className="border-t border-white/5">
+                          <td className="py-1">{x.label}</td>
+                          <td className="py-1 text-slate-400">{x.rule}</td>
+                          <td className={`py-1 text-right tabular-nums ${x.covered ? "text-slate-500 line-through" : ""}`}>{eur2(x.qty * x.unit)}</td>
+                          <td className="py-1 text-right tabular-nums">{eur2(x.total)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {l.invoice?.warranty?.map((w) => (
+                    <div key={w.part} className="mt-2 rounded-lg bg-sky-500/10 px-3 py-2 text-xs text-sky-200"><ShieldCheck size={13} className="mr-1 inline" /> Réclamation garantie prête : {w.label}, {eur2(w.claim_eur)} à réclamer à {w.brand} avant le {w.deadline}</div>
+                  ))}
+                  <div className="mt-3">
+                    <Decide amount={l.invoice?.total_ht ?? 0} decision={l.decision} warn={l.invoice?.blocked}
+                      onSubmit={(d) => sendDecision(`/api/jobs/${l.id}`, { action: d.decision === "validate" ? "validate" : d.decision === "modify" ? "edit" : "refuse", amount: d.amount, reason: d.reason })} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* back-office backlog */}
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03]">
+            <nav className="flex flex-wrap gap-1 border-b border-white/10 p-2">
+              {Object.entries(data?.tabs ?? {}).map(([k, v]) => (
+                <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-3 py-2 text-left text-sm ${tab === k ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"}`}>
+                  {v.label}
+                  <span className="ml-2 text-xs text-slate-400">{v.count.toLocaleString("fr-FR")}{v.total_eur ? ` · ${eur(v.total_eur)}` : ""}</span>
+                </button>
+              ))}
+            </nav>
+            {t && (
+              <div className="p-3">
+                {t.note && <p className="mb-2 text-xs text-slate-400">{t.note}</p>}
+                <div className="max-h-[60vh] overflow-auto">
+                  <table className="w-full text-xs">
+                    <thead className="sticky top-0 bg-[#121830] text-left text-slate-400">
+                      <tr>{COLS[tab]?.map(([h]) => <th key={h} className="px-2 py-2 font-medium">{h}</th>)}<th className="px-2 py-2 text-right font-medium">Montant</th><th className="px-2 py-2 font-medium">Décision</th></tr>
+                    </thead>
+                    <tbody>
+                      {t.items.slice(0, 60).map((i) => (
+                        <tr key={i.id} className="border-t border-white/5 align-top">
+                          {COLS[tab]?.map(([h, f]) => <td key={h} className="px-2 py-2">{f(i)}</td>)}
+                          <td className="px-2 py-2 text-right tabular-nums text-white">{i.amount ? eur2(Number(i.amount)) : "—"}</td>
+                          <td className="px-2 py-2">
+                            <Decide compact amount={Number(i.amount ?? 0)} decision={i.decision} warn={warnings(tab, i)}
+                              onSubmit={(d) => sendDecision("/api/actions", { ...d, id: i.id, tab })} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-2 text-[11px] text-slate-500">Montants calculés par le moteur de règles (grille 2026, conditions des contrats 2026, catalogue pièces), jamais par l&apos;IA. Les 60 premières lignes sont affichées, triées par montant.</p>
+              </div>
+            )}
+          </section>
+        </main>
+
+        <aside className="col-span-12 xl:col-span-3">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ScrollText size={15} /> Journal</h2>
+            <p className="mt-1 text-[11px] text-slate-400">{data?.validated ?? 0} validées · {data?.refused ?? 0} refusées</p>
+            <ol className="mt-3 max-h-[75vh] space-y-2 overflow-auto text-xs">
+              {data?.journal.length === 0 && <li className="text-slate-500">Rien de signé pour l&apos;instant.</li>}
+              {data?.journal.map((e, k) => (
+                <li key={k} className="rounded-lg bg-black/20 p-2">
+                  <div className="text-slate-400">{new Date(e.at).toLocaleTimeString("fr-FR")} · {e.object}</div>
+                  <div><span className="text-white">{e.actor}</span> {ACT[e.action] ?? e.action} <span className="font-mono">{e.id}</span></div>
+                  {e.detail && <div className="text-slate-300">{e.detail}</div>}
+                  {e.model && <div className="text-[10px] text-slate-500">{e.model}</div>}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
