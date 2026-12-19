@@ -93,4 +93,4 @@ The court's target is **+1 M€ of net result per year**; the levers found in th
 | Receivables by customer (Paris + Lyon merged), aging, DSO computed with open invoices, collections plan | `pipeline/receivables.py`, `src/components/direction/Receivables.tsx` |
 | Paris vs Lyon side by side, **no profit per branch** (no cost accounting), claims vs data | `src/components/direction/Branches.tsx` |
 
-Cash (receivables) is never added to the result. 14 checks of this screen run live in the Confidence panel (`src/lib/selftest.ts`).
+The five levers and their measured margins (`src/lib/cockpit/bridge.ts`: hour cost 76,32 €/h from the 2026 accounts, 12,5 % average contract margin, contracts below cost re-priced) feed the cascade; the CFO signs the table. Cash (receivables) is never added to the result. 15 checks of this screen run live in the Confidence panel (`src/lib/selftest.ts`).

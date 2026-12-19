@@ -12,7 +12,7 @@ export const DEFS: Record<string, Def> = {
   result_effect: {
     title: "Effet sur le résultat",
     definition: "L'objectif du tribunal est un résultat, pas un chiffre d'affaires. Chaque levier est donc converti : montant brut × part qui arrive au résultat (la marge) × part réellement obtenue (le taux de réalisation).",
-    formula: "Facturer des visites déjà faites et réclamer des garanties : marge de 100 % (le coût est déjà payé). Vendre des contrats et des contrôles : marge de 60 % (achats consommés ≈ 37 % du chiffre d'affaires). Réalisation : 80 % ou 50 % selon le levier.",
+    formula: "Facturer des visites déjà faites, réclamer des garanties, remettre des contrats à perte au juste prix : marge de 100 % (le coût est déjà payé). Reconquérir des contrats : marge mesurée sur les contrats actifs de Paris au coût complet (12,5 %). Vendre des contrôles : prix de 145 € moins une heure de technicien au coût complet. Réalisation : de 30 % à 100 % selon le levier.",
     source: "Hypothèses signées par la DAF (table « Hypothèses de résultat »), comptes simplifiés 2024-2026. Tant qu'elles ne sont pas signées, l'écran l'affiche.",
   },
   target: {

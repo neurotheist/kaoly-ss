@@ -43,7 +43,7 @@ export function Verdict({ r, onAssumptions }: { r: Result; onAssumptions: () => 
         Objectif : résultat net 2026 de {sgn(r.start)} → {sgn(r.target)} (+{keur(r.baseline.target_gain)} par an).{" "}
         {r.assumptions.signed
           ? <>Hypothèses de marge signées par {r.assumptions.by} (version {r.assumptions.version}). <button onClick={onAssumptions} className="font-medium text-sky-300 underline-offset-2 hover:underline">Voir</button></>
-          : <><b className="text-amber-300">Hypothèses de marge non signées</b> : valeurs prudentes par défaut, à faire valider par la DAF. <button onClick={onAssumptions} className="font-medium text-sky-300 underline-offset-2 hover:underline">Les voir et les signer</button></>}
+          : <><b className="text-amber-300">Hypothèses non signées</b> : marges mesurées sur les données, taux de réalisation prudents, à faire valider par la DAF. <button onClick={onAssumptions} className="font-medium text-sky-300 underline-offset-2 hover:underline">Les voir et les signer</button></>}
       </div>
     </Card>
   );
@@ -63,7 +63,7 @@ function Row({ sc, label, sub, from, to, tone, onClick, valueLabel, hatched }: R
         <div className="absolute inset-y-0 w-px bg-white/70" style={{ left: `${x(0)}%` }} />
         <div className="absolute inset-y-[-2px] w-0 border-l border-dashed border-emerald-400" style={{ left: `${x(sc.target)}%` }} />
         <div className={`absolute inset-y-1 rounded ${tone}`} style={{ left: `${left}%`, width: `${width}%`, ...(hatched ? { backgroundImage: "repeating-linear-gradient(45deg,#64748b 0 4px,#1e293b 4px 8px)" } : {}) }} />
-        <div className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap text-sm font-semibold tabular-nums" style={left + width > 80 ? { left: `calc(${left}% - 6px)`, transform: "translate(-100%,-50%)" } : { left: `calc(${left + width}% + 6px)` }}>{valueLabel}</div>
+        <div className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-[#0b1020]/80 px-1 text-sm font-semibold tabular-nums" style={left + width > 80 ? { left: `calc(${left}% - 6px)`, transform: "translate(-100%,-50%)" } : { left: `calc(${left + width}% + 6px)` }}>{valueLabel}</div>
       </div>
     </>
   );
