@@ -13,7 +13,7 @@ export async function GET(req: Request) {
       threshold: HOT, simulated: replay, live: { Paris: paris, Lyon: lyon }, evidence: h.evidence, monthly: h.monthly,
       campaign: { ...c, targets: c.targets.slice(0, 25), total_targets: c.targets.length,
         status: paris.hot_days_ahead + lyon.hot_days_ahead > 0 ? "active" : "ready" },
-      source: "Open-Meteo (prévision 16 jours + archives) · interventions_idf.csv · interventions_lyon.csv · appels_aircall.csv · parc + contrats",
+      source: "Open-Meteo (16-day forecast + archive) · interventions_idf.csv · interventions_lyon.csv · appels_aircall.csv · parc + contrats",
     },
     { headers: { "Cache-Control": "no-store" } },
   );

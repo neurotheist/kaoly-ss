@@ -118,7 +118,7 @@ export function HeatSection() {
           <div className="text-xs font-medium text-slate-300">The campaign, without hiring</div>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Kpi v={num(C.by_branch[branch].machines)} l={`high-risk cold machines (${C.by_branch[branch].clients} clients)`} />
-            <Kpi v={eur(C.by_branch[branch].value)} l="de contrats par an si tous signent" />
+            <Kpi v={eur(C.by_branch[branch].value)} l="in contracts per year if all sign" />
             <Kpi v={num(C.free_slots_week[branch])} l="free slots / week (real schedule)" />
             <Kpi v={`${num(weeks)} wks`} l="to see them all before summer" />
           </div>
@@ -139,7 +139,7 @@ export function HeatSection() {
                     <td className="py-1.5">{t.client}</td>
                     <td>{t.worst}{t.r404a ? <span className="ml-1 text-amber-300">R404A</span> : null}</td>
                     <td>{Math.round(t.max_risk * 100)} %</td>
-                    <td>{t.tier ?? "aucun"}</td>
+                    <td>{t.tier ?? "none"}</td>
                     <td>{t.offer}</td>
                     <td className="text-right">{t.value ? eur(t.value) : "inclus"}</td>
                     <td className="pl-2 text-right">

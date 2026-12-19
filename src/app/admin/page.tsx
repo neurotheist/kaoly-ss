@@ -28,7 +28,7 @@ const ACT: Record<string, string> = { archive: "archived", validate: "approved",
 
 const COLS: Record<string, [string, (i: Item) => React.ReactNode][]> = {
   invoices: [["Job", (i) => i.id], ["Branch", (i) => String(i.branch)], ["Date", (i) => String(i.date ?? "")], ["Type", (i) => KIND[String(i.kind)] ?? String(i.kind)],
-    ["Plan", (i) => String(i.tier)], ["Duration", (i) => `${i.hours} h`], ["Parts", (i) => eur2(Number(i.parts_eur))]],
+    ["Plan", (i) => (i.tier === "Hors contrat" ? "No contract" : String(i.tier))], ["Duration", (i) => `${i.hours} h`], ["Parts", (i) => eur2(Number(i.parts_eur))]],
   reminders: [["Invoice", (i) => i.id], ["Branch", (i) => String(i.branch)], ["Client", (i) => String(i.client_name ?? i.client)], ["Payer", (i) => <Grade g={String(i.grade ?? "?")} />], ["Late", (i) => `${i.days_late} d`], ["Reminders", (i) => String(i.reminders)]],
   profitability: [["Contract", (i) => i.id], ["Client", (i) => String(i.client_name ?? i.client)], ["Plan", (i) => `${i.tier} · ${i.machines} mach.`], ["Price / yr", (i) => eur(Number(i.fee))], ["Real cost / yr", (i) => eur(Number(i.cost_y))], ["Margin / yr", (i) => <span className="text-red-300">{eur(Number(i.margin_y))}</span>], ["Proposed price", (i) => eur(Number(i.proposed))]],
   payers: [["Client", (i) => String(i.client_name ?? i.client)], ["Score", (i) => <Grade g={String(i.grade)} />], ["Invoices", (i) => String(i.invoices)], ["Late", (i) => `${i.late_pct}%`], ["Avg delay", (i) => `${i.avg_late_d} d`], ["1st reminder", (i) => (Number(i.chase) < 0 ? `${-Number(i.chase)} d before due` : `D+${i.chase}`)]],
