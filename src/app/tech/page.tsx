@@ -29,6 +29,14 @@ export default function TechPage() {
   const [selDay, setSelDay] = useState<string | null>(null);
   const [doneIds, setDoneIds] = useState<string[]>([]);
   const [van, setVan] = useState(false);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   const liveJobs = usePoll<Job[]>(van ? "/api/jobs" : null, 3000);
 
   const techs = meta?.techs ?? [];
@@ -56,12 +64,13 @@ export default function TechPage() {
 
   if (!meta) return <Shell><Loader2 className="mx-auto mt-24 animate-spin text-sky-600" /></Shell>;
 
+  let panel: React.ReactNode = null;
   // ---- after sending
   if (sent) {
     const done = live?.steps.filter((s) => s.status === "done").length ?? 0;
     const total = live?.steps.length ?? 7;
-    return (
-      <Shell>
+    panel = (
+      <>
         <div className="mt-10 text-center">
           <div className={`mx-auto grid h-20 w-20 place-items-center rounded-full ${live?.status === "awaiting_approval" || live?.status === "approved" ? "bg-emerald-500" : "bg-sky-600"} text-white`}>
             {live?.status === "awaiting_approval" || live?.status === "approved" ? <Check size={40} /> : <Loader2 size={36} className="animate-spin" />}
@@ -81,15 +90,15 @@ export default function TechPage() {
             Intervention suivante
           </button>
         </div>
-      </Shell>
+      </>
     );
   }
 
   // ---- job detail + voice
-  if (job) {
+  else if (job) {
     const m = job.machine;
-    return (
-      <Shell>
+    panel = (
+      <>
         <button onClick={() => setJobId(null)} className="mb-3 flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={16} /> Mon planning</button>
         <div className="rounded-2xl bg-slate-900 p-4 text-white">
           <div className="flex items-center gap-2 text-xs text-sky-300"><Clock size={13} /> {job.date} · {job.slot} · {TYPE_FR[job.type] ?? job.type} · {job.priority}</div>
@@ -113,16 +122,16 @@ export default function TechPage() {
           <div className="mb-2 text-center text-sm font-medium">Fin d&apos;intervention ? Dictez votre compte-rendu</div>
           <Voice onSend={send} examples={EXAMPLES} label="Dites ce que vous avez fait, les pièces, et le temps passé" />
         </div>
-      </Shell>
+      </>
     );
   }
 
   // ---- my van: what to load (parts awaited by my jobs + parts I asked for by voice) + the new kit
-  if (van) {
+  else if (van) {
     const awaited = jobs.filter((j) => j.awaiting_part);
     const asked = (liveJobs ?? []).filter((j) => j.techId === tech?.id && j.objects?.VanPick).map((j) => ({ id: j.id, p: j.objects.VanPick as { ref: string; label: string; reason: string }, client: j.clientName }));
-    return (
-      <Shell>
+    panel = (
+      <>
         <button onClick={() => setVan(false)} className="mb-3 flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={16} /> Mon planning</button>
         <h1 className="text-lg font-semibold">Ma camionnette</h1>
         <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
@@ -141,9 +150,11 @@ export default function TechPage() {
           </ul>
           <p className="mt-2 text-xs text-slate-500">Et {meta.vanKit.remove_count} des {meta.vanKit.kit_refs} références du kit actuel servent moins d&apos;une fois par mois : à rendre au magasin.</p>
         </div>
-      </Shell>
+      </>
     );
   }
+
+  if (panel && !wide) return <Shell>{panel}</Shell>;
 
   // ---- agenda (Google-Calendar-like day view)
   // the working week (Mon to Fri) around the scheduled jobs, empty days included
@@ -159,6 +170,82 @@ export default function TechPage() {
   const placed = todays.map((j) => { const [a, b] = j.slot.split("-"); return { j, a: toH(a), b: toH(b) }; });
   const cols = placed.map((x, i) => placed.slice(0, i).filter((y) => y.a < x.b && x.a < y.b).length);
   const widths = placed.map((x) => placed.filter((y) => y.a < x.b && x.a < y.b).length);
+  // ---- desktop: the whole week as a calendar, the selected job in a side panel
+  if (wide) {
+    const layout = (list: Sched[]) => {
+      const pl = list.map((j) => { const [a, b] = j.slot.split("-"); return { j, a: toH(a), b: toH(b) }; });
+      return pl.map((x, i) => ({ ...x, col: pl.slice(0, i).filter((y) => y.a < x.b && x.a < y.b).length, w: pl.filter((y) => y.a < x.b && x.a < y.b).length }));
+    };
+    return (
+      <div className="min-h-dvh bg-slate-100">
+        <div className="mx-auto flex max-w-[1500px] gap-5 px-6 py-5">
+          <main className="min-w-0 flex-1">
+            <div className="mb-4 flex items-center gap-4">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-600 text-white"><Snowflake size={18} /></span>
+              <div>
+                <div className="text-xs text-slate-500">Brévane · Planning technicien</div>
+                <select value={tech?.id} onChange={(e) => { setTechId(e.target.value); localStorage.setItem("tech", e.target.value); setJobId(null); }} className="-ml-1 bg-transparent text-xl font-semibold outline-none">
+                  {techs.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.branch})</option>)}
+                </select>
+              </div>
+              <span className="ml-4 text-sm text-slate-500">Semaine du {new Date(days[0] + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} · {jobs.length} interventions</span>
+              <button onClick={() => { setVan(true); setJobId(null); setSent(null); }} className="ml-auto flex items-center gap-1.5 rounded-full bg-sky-600 px-4 py-2 text-sm font-medium text-white"><Package size={15} /> Ma camionnette</button>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white">
+              <div className="grid grid-cols-[56px_repeat(5,1fr)] border-b border-slate-200">
+                <div />
+                {days.map((d) => {
+                  const dt = new Date(d + "T12:00:00");
+                  return (
+                    <div key={d} className="border-l border-slate-100 py-2 text-center">
+                      <div className="text-[11px] uppercase text-slate-500">{dt.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}</div>
+                      <div className="text-xl font-semibold text-slate-800">{dt.getDate()}</div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="relative grid grid-cols-[56px_repeat(5,1fr)]" style={{ height: (H1 - H0) * PX + 16 }}>
+                <div className="relative">
+                  {Array.from({ length: H1 - H0 + 1 }, (_, i) => <span key={i} className="absolute right-2 -mt-2 text-[11px] text-slate-400" style={{ top: 8 + i * PX }}>{String(H0 + i).padStart(2, "0")}:00</span>)}
+                </div>
+                {days.map((d) => (
+                  <div key={d} className="relative border-l border-slate-100">
+                    {Array.from({ length: H1 - H0 + 1 }, (_, i) => <span key={i} className="absolute left-0 right-0 border-t border-slate-100" style={{ top: 8 + i * PX }} />)}
+                    {layout(jobs.filter((j) => j.date === d)).map(({ j, a, b, col, w }) => {
+                      const st = TASK[j.type] ?? TASK.breakdown;
+                      const finished = doneIds.includes(j.id);
+                      return (
+                        <button key={j.id} onClick={() => { setJobId(j.id); setVan(false); setSent(null); }}
+                          className={`absolute overflow-hidden rounded-lg border-l-4 p-1.5 text-left shadow-sm transition hover:shadow-md ${finished ? "border-emerald-500 bg-emerald-50 opacity-70" : st.cls} ${jobId === j.id ? "ring-2 ring-sky-500" : ""}`}
+                          style={{ top: 8 + (a - H0) * PX + 2, height: (b - a) * PX - 4, left: `calc(${(col / w) * 100}% + 3px)`, width: `calc(${100 / w}% - 6px)` }}>
+                          <div className="flex items-center gap-1 text-[10px] font-medium opacity-80">{j.slot.replace("-", "–")}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[9px] font-bold text-white">URGENT</span>}{finished && <Check size={11} className="text-emerald-600" />}</div>
+                          <div className="text-[12px] font-semibold leading-tight">{st.verb(j)}</div>
+                          <div className="truncate text-[11px] opacity-80">{j.client_name}</div>
+                          {j.awaiting_part && <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-medium"><Package size={10} className="shrink-0" /> {j.awaiting_part}</div>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
+              {Object.entries(TASK).map(([k, v]) => <span key={k} className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-sm ${v.dot}`} />{v.label}</span>)}
+            </div>
+          </main>
+          <aside className="sticky top-5 h-fit max-h-[calc(100dvh-40px)] w-[420px] shrink-0 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            {panel ?? (
+              <div className="py-16 text-center text-sm text-slate-500">
+                <Snowflake className="mx-auto mb-3 text-sky-500" />
+                Cliquez sur une intervention pour voir la fiche machine et dicter votre compte-rendu.
+              </div>
+            )}
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Shell>
       <div className="mb-3 flex items-center justify-between">

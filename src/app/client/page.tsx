@@ -47,8 +47,9 @@ export default function ClientPage() {
   const cov = job?.objects?.Coverage as Coverage | undefined;
 
   return (
-    <div className="min-h-dvh bg-[#ece5dd]">
-      <div className="mx-auto max-w-md">
+    <div className="min-h-dvh bg-[#ece5dd] lg:bg-slate-100 lg:py-8">
+      <div className="mx-auto max-w-md lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6 lg:px-6">
+      <div className="lg:overflow-hidden lg:rounded-2xl lg:bg-[#ece5dd] lg:shadow-xl">
         <div className="flex items-center gap-3 bg-[#075e54] px-4 py-3 text-white">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Snowflake size={18} /></span>
           <div>
@@ -114,14 +115,47 @@ export default function ClientPage() {
           </div>
         )}
       </div>
+      <Side job={job} />
+      </div>
     </div>
+  );
+}
+
+/** Desktop only: what happens to the request, step by step, live. */
+function Side({ job }: { job: Job | null }) {
+  const st = (k: string) => job?.steps.find((s) => s.key === k)?.status;
+  const steps: [string, string, boolean][] = [
+    ["Vous décrivez la panne", "À la voix, par appel ou par message", !!job],
+    ["Vos données sont protégées", "Noms et téléphones masqués avant toute IA", st("redact") === "done"],
+    ["Votre demande est comprise", "Équipement, symptôme, urgence", st("understand") === "done"],
+    ["Votre contrat est vérifié", "Couverture, délai garanti, créneau", st("contract") === "done"],
+    ["Vous confirmez", "Aucun technicien n'est envoyé avant", job?.status === "dispatched"],
+  ];
+  return (
+    <aside className="hidden lg:block">
+      <div className="rounded-2xl bg-white p-5 shadow-sm">
+        <div className="text-sm font-semibold text-slate-800">Votre demande, étape par étape</div>
+        <ol className="mt-4 space-y-3">
+          {steps.map(([t, d, ok], i) => (
+            <li key={t} className="flex gap-3">
+              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${ok ? "bg-[#25d366] text-white" : "bg-slate-100 text-slate-500"}`}>{ok ? <Check size={14} /> : i + 1}</span>
+              <span><span className={`block text-sm ${ok ? "font-medium text-slate-800" : "text-slate-600"}`}>{t}</span><span className="block text-xs text-slate-400">{d}</span></span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="mt-4 rounded-2xl bg-white p-5 text-xs text-slate-500 shadow-sm">
+        <div className="mb-1 text-sm font-semibold text-slate-800">Urgence froid ?</div>
+        Si la marchandise est en danger, dites-le : la demande passe en priorité P1. Les clients Premium ont un délai garanti de 4 h.
+      </div>
+    </aside>
   );
 }
 
 function Bubble({ children, me = false }: { children: React.ReactNode; me?: boolean }) {
   return (
     <div className={`flex ${me ? "justify-end" : ""}`}>
-      <div className={`max-w-[88%] rounded-xl px-3 py-2 text-sm shadow-sm ${me ? "rounded-tr-none bg-[#dcf8c6]" : "rounded-tl-none bg-white"}`}>{children}</div>
+      <div className={`max-w-[88%] rounded-xl px-3 py-2 lg:max-w-[75%] text-sm shadow-sm ${me ? "rounded-tr-none bg-[#dcf8c6]" : "rounded-tl-none bg-white"}`}>{children}</div>
     </div>
   );
 }
