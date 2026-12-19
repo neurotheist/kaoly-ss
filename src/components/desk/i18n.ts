@@ -5,7 +5,7 @@ type Dict = Record<string, string>;
 
 const EN: Dict = {
   title: "Administration desk", subtitle: "The tool prepares. You sign.", skip: "Skip to the work queue", explore: "All data tables", direction: "Direction", help: "Keyboard help",
-  "desk.collections": "Collections", "desk.billing": "Billing", "desk.quotes": "Quotes", "desk.service": "Customer service", "desk.warranties": "Warranties",
+  "tile_todo": "{n} to treat", "tile_blocked": "{n} blocked", "desk.collections": "Collections", "desk.billing": "Billing", "desk.quotes": "Quotes", "desk.service": "Customer service", "desk.warranties": "Warranties",
   "q.collections": "Who do I write to or call today?", "q.billing": "What do I invoice today, and what is slipping away?", "q.quotes": "Which quote do I send, which do I chase?",
   "q.service": "Who did we miss, who is waiting, what do I say?", "q.warranties": "What do I claim before the deadline?",
   "state.ready": "Ready to sign", "state.todo": "Needs you", "state.blocked": "Blocked", "state.wait": "Not yet", "state.closed": "Closed", "state.done": "Done",
@@ -69,7 +69,7 @@ const EN: Dict = {
 
 const FR: Dict = {
   title: "Poste administration", subtitle: "L'outil prépare. Vous signez.", skip: "Aller à la file de travail", explore: "Toutes les données", direction: "Direction", help: "Aide clavier",
-  "desk.collections": "Recouvrement", "desk.billing": "Facturation", "desk.quotes": "Devis", "desk.service": "Service client", "desk.warranties": "Garanties",
+  "tile_todo": "{n} à traiter", "tile_blocked": "{n} bloqués", "desk.collections": "Recouvrement", "desk.billing": "Facturation", "desk.quotes": "Devis", "desk.service": "Service client", "desk.warranties": "Garanties",
   "q.collections": "À qui j'écris ou je téléphone aujourd'hui ?", "q.billing": "Que dois-je facturer aujourd'hui, et qu'est-ce qui m'échappe ?", "q.quotes": "Quel devis j'envoie, lequel je relance ?",
   "q.service": "Qui a-t-on raté, qui attend, que dire ?", "q.warranties": "Que dois-je réclamer avant la date limite ?",
   "state.ready": "Prêt à signer", "state.todo": "À traiter", "state.blocked": "Bloqué", "state.wait": "Pas encore", "state.closed": "Clos", "state.done": "Fait",

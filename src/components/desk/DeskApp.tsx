@@ -150,12 +150,14 @@ export default function DeskApp({ initialDesk = "collections", initialState }: {
       </PageHeader>
       {help && <div id="kb-help" className="mx-auto mt-1 max-w-[1500px] px-3 sm:px-6"><div className="rounded-xl bg-white p-3 text-base ring-1 ring-slate-200"><p className="font-semibold text-slate-900">{t("kb_title")}</p><ul className="mt-1 space-y-0.5 text-slate-800"><li>{t("kb_move")}</li><li>{t("kb_open")}</li><li>{t("kb_validate")}</li><li>{t("kb_esc")}</li></ul></div></div>}
 
-      <nav aria-label="Desks" className="mx-auto max-w-[1500px] border-b border-slate-200 px-3 sm:px-6">
-        <div role="tablist" aria-label="Desks" className="flex gap-1 overflow-x-auto py-2">
-          {DESKS.map((d, i) => { const s = sum(d); const n = (s?.counts.ready ?? 0) + (s?.counts.todo ?? 0); return (
-            <button key={d} id={`tab-${d}`} role="tab" aria-selected={desk === d} aria-controls="queue-panel" tabIndex={desk === d ? 0 : -1} onKeyDown={(e) => tabKey(e, i)} onClick={() => switchDesk(d)}
-              className={`flex min-h-12 shrink-0 items-center gap-2 rounded-xl px-4 text-lg font-semibold ${desk === d ? "bg-sky-700 text-white" : "bg-white text-slate-900 ring-1 ring-slate-300 hover:bg-slate-100"}`}>
-              {t(`desk.${d}`)} <span className={`rounded-full px-2 text-base tabular-nums ${desk === d ? "bg-white/25" : "bg-slate-100"}`}>{fmtN(lang, n)}</span>
+      <nav aria-label="Desks" className="mx-auto max-w-[1500px] px-3 pt-2 sm:px-6">
+        <div role="tablist" aria-label="Desks" className="grid grid-cols-2 gap-2 md:grid-cols-5">
+          {DESKS.map((d, i) => { const s = sum(d); const n = (s?.counts.ready ?? 0) + (s?.counts.todo ?? 0); const bl = s?.counts.blocked ?? 0; const eur = (s?.eur.ready ?? 0) + (s?.eur.todo ?? 0) + (s?.eur.blocked ?? 0); const on = desk === d; return (
+            <button key={d} id={`tab-${d}`} role="tab" aria-selected={on} aria-controls="queue-panel" tabIndex={on ? 0 : -1} onKeyDown={(e) => tabKey(e, i)} onClick={() => switchDesk(d)}
+              className={`flex min-h-24 flex-col items-start justify-between rounded-2xl p-3 text-left ring-1 ${on ? "bg-sky-700 text-white ring-sky-700" : "bg-white text-slate-900 ring-slate-300 hover:bg-slate-50"}`}>
+              <span className="text-lg font-semibold">{t(`desk.${d}`)}</span>
+              <span className="text-2xl font-semibold tabular-nums">{eur > 0 ? fmtEur(lang, eur) : fmtN(lang, n + bl)}</span>
+              <span className={`text-base ${on ? "text-white" : "text-slate-600"}`}>{t("tile_todo", { n: fmtN(lang, n) })}{bl > 0 ? ` · ${t("tile_blocked", { n: fmtN(lang, bl) })}` : ""}</span>
             </button>); })}
         </div>
       </nav>
