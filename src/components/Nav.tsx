@@ -3,22 +3,25 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BookUser, HandCoins, ClipboardCheck, Handshake, Home, Inbox, LayoutGrid, MonitorPlay, Phone, RotateCcw, Users, Wrench, X, Sprout, Network } from "lucide-react";
+import { BarChart3, BookUser, ChevronDown, HandCoins, ClipboardCheck, Handshake, Home, Inbox, LayoutGrid, MonitorPlay, Phone, RotateCcw, Users, Wrench, X, Sprout, Network } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ROLE_UI, useRole, type RoleKey } from "@/components/Role";
 
+// The pages used in the demo, in the order they are shown; everything else sits under "More".
 const PAGES = [
-  { h: "/", l: "Home", icon: Home, step: "" },
   { h: "/client", l: "Client app", icon: Phone, step: "1 · Capture" },
   { h: "/boite", l: "Emails", icon: Inbox, step: "1 · Capture" },
-  { h: "/techniciens", l: "Team", icon: Users, step: "2 · Dispatch" },
+  { h: "/techniciens", l: "Dispatcher", icon: Users, step: "2 · Dispatch" },
   { h: "/tech", l: "Technician", icon: Wrench, step: "2-3 · Schedule" },
-  { h: "/console", l: "Big screen", icon: MonitorPlay, step: "3 · Close" },
-  { h: "/admin", l: "Back office", icon: ClipboardCheck, step: "4 · Collect" },
-  { h: "/clients", l: "Clients", icon: BookUser, step: "Files" },
+  { h: "/admin", l: "Back office", icon: ClipboardCheck, step: "3 · Sign" },
   { h: "/collect", l: "Collections", icon: HandCoins, step: "4 · Collect" },
   { h: "/growth", l: "Growth", icon: Sprout, step: "5 · Grow" },
+  { h: "/clients", l: "Profitability", icon: BookUser, step: "5 · Grow" },
   { h: "/direction", l: "Management", icon: BarChart3, step: "5 · Grow" },
+];
+const MORE = [
+  { h: "/", l: "Home", icon: Home, step: "" },
+  { h: "/console", l: "Big screen", icon: MonitorPlay, step: "" },
   { h: "/ontology", l: "How it fits", icon: Network, step: "" },
   { h: "/contrat", l: "Our offer", icon: Handshake, step: "" },
 ];
@@ -46,7 +49,7 @@ export function Nav() {
       <div className="fixed bottom-3 left-3 z-50 print:hidden">
         {open && (
           <div className="mb-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white/95 py-1 text-sm text-slate-700 shadow-xl backdrop-blur">
-            {PAGES.map(({ h, l, icon: Icon, step }) => (
+            {[...PAGES, ...MORE].map(({ h, l, icon: Icon, step }) => (
               <Link key={h} href={h} onClick={() => setOpen(false)} className={`flex items-center gap-2 px-3 py-2 ${isActive(h) ? "bg-canvas font-semibold text-ink" : "hover:bg-canvas"}`}><Icon size={15} />{l}<span className="ml-auto text-[11px] font-normal text-slate-400">{step}</span></Link>
             ))}
           </div>
@@ -64,10 +67,11 @@ export function Nav() {
         <nav className="order-last flex min-w-0 basis-full gap-1 overflow-x-auto md:order-none md:flex-1 md:basis-auto [scrollbar-width:none]">
           {PAGES.map(({ h, l, icon: Icon }) => (
             <Link key={h} href={h} title={l} className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${isActive(h) ? "bg-sky-50 font-medium text-sky-700" : "text-mute hover:bg-slate-50 hover:text-ink"}`}>
-              <Icon size={15} /><span className={isActive(h) ? "hidden lg:inline" : "hidden 2xl:inline"}>{l}</span>
+              <Icon size={15} /><span className={isActive(h) ? "hidden lg:inline" : "hidden xl:inline"}>{l}</span>
             </Link>
           ))}
         </nav>
+        <More isActive={isActive} />
         <RolePicker />
         <button onClick={click} title="Archives everything, deletes nothing" className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs ${reset === "confirm" ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-200 text-slate-500 hover:bg-slate-50"}`}>
           <RotateCcw size={13} /> <span className={reset === "idle" ? "hidden 2xl:inline" : ""}>{reset === "idle" ? "New demo" : reset === "confirm" ? "Click to confirm" : "Archived ✓"}</span>
@@ -88,5 +92,21 @@ function RolePicker() {
         {Object.entries(ROLE_UI).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
       </select>
     </label>
+  );
+}
+
+/** The pages that are not part of the demo path, kept out of the way. */
+function More({ isActive }: { isActive: (h: string) => boolean }) {
+  const [on, setOn] = useState(false);
+  const here = MORE.some((m) => isActive(m.h));
+  return (
+    <div className="relative shrink-0">
+      <button onClick={() => setOn(!on)} onBlur={() => setTimeout(() => setOn(false), 150)} className={`flex items-center gap-1 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${here ? "bg-sky-50 font-medium text-sky-700" : "text-mute hover:bg-slate-50 hover:text-ink"}`}>More <ChevronDown size={14} className={`transition-transform ${on ? "rotate-180" : ""}`} /></button>
+      {on && (
+        <div className="dk-in absolute right-0 top-full z-50 mt-1 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+          {MORE.map(({ h, l, icon: Icon }) => <Link key={h} href={h} className={`flex items-center gap-2 px-3 py-2 text-sm ${isActive(h) ? "bg-sky-50 font-medium text-sky-700" : "text-slate-700 hover:bg-slate-50"}`}><Icon size={15} />{l}</Link>)}
+        </div>
+      )}
+    </div>
   );
 }

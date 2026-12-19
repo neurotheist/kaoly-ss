@@ -6,6 +6,7 @@ import { Voice } from "@/components/Voice";
 import { post, usePoll } from "@/lib/useApi";
 import type { Job } from "@/lib/store";
 import { en } from "@/lib/en";
+import { TechPicker } from "@/components/TechPicker";
 import { MachineIcon } from "@/components/MachineIcon";
 import { NeedRole } from "@/components/Role";
 
@@ -220,9 +221,7 @@ export default function TechPage() {
               <span className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#45a6f2] to-[#5a4ee6] text-sm font-semibold text-white shadow-lg shadow-sky-600/25">{tech?.name.split(" ").map((w) => w[0]).join("")}</span>
               <div>
                 <div className="text-xs text-slate-500">Technician schedule</div>
-                <select value={tech?.id} onChange={(e) => { setTechId(e.target.value); localStorage.setItem("tech", e.target.value); setJobId(null); }} className="-ml-1 bg-transparent text-xl font-semibold outline-none">
-                  {techs.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.branch})</option>)}
-                </select>
+                <TechPicker techs={techs} value={tech?.id} onPick={(id) => { setTechId(id); localStorage.setItem("tech", id); setJobId(null); }} />
               </div>
               <span className="ml-4 text-sm text-slate-500">Week of {new Date(days[0] + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" })} · {jobs.length} jobs</span>
               <button onClick={() => { setVan(true); setJobId(null); setSent(null); }} className="ml-auto flex items-center gap-1.5 rounded-full bg-sky-600 px-4 py-2 text-sm font-medium text-white"><Package size={15} /> My van</button>
@@ -287,9 +286,7 @@ export default function TechPage() {
       <div className="mb-3 flex items-center justify-between">
         <div>
           <div className="text-xs text-slate-500">Hello</div>
-          <select value={tech?.id} onChange={(e) => { setTechId(e.target.value); localStorage.setItem("tech", e.target.value); }} className="-ml-1 bg-transparent text-lg font-semibold outline-none">
-            {techs.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.branch})</option>)}
-          </select>
+          <TechPicker size="md" techs={techs} value={tech?.id} onPick={(id) => { setTechId(id); localStorage.setItem("tech", id); }} />
         </div>
         <button onClick={() => setVan(true)} className="flex items-center gap-1 rounded-full bg-sky-600 px-3 py-1.5 text-xs font-medium text-white"><Package size={13} /> My van</button>
       </div>

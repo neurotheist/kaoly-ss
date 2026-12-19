@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Bot, CheckCircle2, FileWarning, HandCoins, Mail, Phone, ShieldCheck, X } from "lucide-react";
+import { Bot, CheckCircle2, FileWarning, HandCoins, Mail, Phone, Search, ShieldCheck, X } from "lucide-react";
+import { CountUp } from "@/components/fx";
 import { PageHeader } from "@/components/PageHeader";
 import { NeedRole } from "@/components/Role";
 
@@ -42,80 +43,101 @@ export default function CollectPage() {
     load();
   };
 
+  const [q, setQ] = useState("");
+  const rows = (d?.rows ?? []).filter((r) => !q || r.name.toLowerCase().includes(q.toLowerCase()));
+  const cur = open ?? rows[0]?.client_id ?? null;
+  const totalEur = d ? Object.values(d.byGrade).reduce((a, g) => a + g.eur, 0) : 0;
+  const totalClients = d ? Object.values(d.byGrade).reduce((a, g) => a + g.clients, 0) : 0;
+  const FOLDERS: [string, string, string][] = [["", "All due now", "Everyone with an overdue invoice"], ["D", "Pays very late", "Grade D"], ["C", "Often late", "Grade C"], ["B", "Pays almost on time", "Grade B"], ["A", "Pays on time", "Grade A"], ["?", "Not scored yet", "No payment history"]];
+  const next = () => { const i = rows.findIndex((r) => r.client_id === cur); return rows[i + 1]?.client_id ?? rows[i - 1]?.client_id ?? null; };
+
   return (
-    <main className="pb-16">
-      <PageHeader icon={HandCoins} title="Collections" sub="Each client gets the treatment its payer score calls for. Code picks the step, the AI adapts the tone, a person signs." />
+    <main className="pb-10">
+      <PageHeader icon={HandCoins} title="Collections" sub="Chase the invoices clients have not paid. Pick a client, check the message, sign: nothing is sent without a person." />
       <NeedRole role={["backoffice", "management"]} does="sign reminders" />
       {err && !d && <p className="mx-auto mt-6 max-w-[1500px] px-6 text-slate-600">{err}</p>}
       {d && (
-        <div className="mx-auto mt-4 max-w-[1500px] space-y-6 px-4 sm:px-6">
-          {/* the policy, drawn as one timeline per score */}
-          <section className="rounded-3xl bg-white p-5 ring-1 ring-slate-200">
-            <h2 className="text-lg font-semibold text-slate-900">The plan for each payer score</h2>
-            <p className="text-sm text-slate-500">Days before and after the due date. Steps run in order; an invoice never reminded starts at the first step after the due date.</p>
+        <div className="mx-auto mt-3 max-w-[1700px] space-y-4 px-4 sm:px-6">
+          {/* what this is, in three numbers */}
+          <section className="grid gap-3 md:grid-cols-3">
+            <div className="card-x card-hatch p-5"><div className="text-sm text-slate-500">Overdue invoices, all clients</div><div className="mt-1 text-4xl font-medium tracking-tight text-slate-900"><CountUp to={Math.round(totalEur / 1000)} suffix=" k€" /></div><div className="text-sm text-slate-500">{totalClients.toLocaleString("en-GB")} clients owe us money</div></div>
+            <div className="card-x card-hatch p-5"><div className="text-sm text-slate-500">To chase now</div><div className="mt-1 text-4xl font-medium tracking-tight text-slate-900"><CountUp to={d.total_due} /></div><div className="text-sm text-slate-500">clients whose next reminder is due</div></div>
+            <div className="card-x card-hatch p-5"><div className="text-sm text-slate-500">Typical wait for payment</div><div className="mt-1 text-4xl font-medium tracking-tight text-slate-900"><CountUp to={d.tracking.dso_days} suffix=" days" /></div><div className="text-sm text-slate-500">the plan below aims to cut it · median client pays in {d.tracking.median_days_to_pay} days</div></div>
+          </section>
+
+          {/* mailbox: folders | list | detail */}
+          <section className="card-x !transform-none overflow-hidden !rounded-2xl">
+            <div className="grid min-h-[620px] lg:h-[calc(100dvh-240px)] lg:grid-cols-[210px_minmax(340px,430px)_minmax(0,1fr)]">
+              <nav aria-label="Payer score" className="border-b border-hair bg-gradient-to-b from-sky-50/60 to-white p-3 lg:border-b-0 lg:border-r">
+                <div className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Folders</div>
+                {FOLDERS.map(([g, label, hint]) => {
+                  const n = g === "" ? d.total_due : d.byGrade[g]?.due_now ?? 0;
+                  const on = grade === g;
+                  return (
+                    <button key={g} onClick={() => { setGrade(g); setSel(new Set()); setOpen(null); }} title={hint} aria-pressed={on}
+                      className={`mb-0.5 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${on ? "bg-gradient-to-r from-[#2b86d4] to-[#5a4ee6] font-medium text-white shadow-md shadow-sky-600/25" : "text-slate-700 hover:bg-sky-50"}`}>
+                      {g && <span className={`grid h-5 w-5 place-items-center rounded text-[10px] font-bold ${on ? "bg-white/25 text-white" : GRADE_CLS[g]}`}>{g}</span>}
+                      <span className="flex-1 truncate">{label}</span><span className={`tabular-nums ${on ? "text-white/80" : "text-slate-400"}`}>{n}</span>
+                    </button>
+                  );
+                })}
+                <div className="mt-4 border-t border-slate-100 px-2 pt-3 text-xs leading-relaxed text-slate-500">The score says how a client usually pays. The worse the score, the earlier and firmer the reminders.</div>
+              </nav>
+
+              <div className="flex min-h-0 flex-col border-b border-hair lg:border-b-0 lg:border-r">
+                <div className="space-y-2 border-b border-hair p-3">
+                  <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 focus-within:border-sky-400 focus-within:ring-4 focus-within:ring-sky-100"><Search size={15} className="text-slate-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a client…" className="w-full bg-transparent py-2 text-sm outline-none" /></div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <button onClick={() => setSel(new Set(rows.filter((r) => r.next?.step.batch).map((r) => r.client_id)))} className="rounded-md px-2 py-1 font-medium text-sky-700 hover:bg-sky-50">Select all reminders ({rows.filter((r) => r.next?.step.batch).length})</button>
+                    <button disabled={!sel.size} onClick={signBatch} className="rounded-md bg-gradient-to-r from-[#2b86d4] to-[#5a4ee6] px-3 py-1.5 font-medium text-white shadow-sm disabled:opacity-40">Sign {sel.size || ""} selected</button>
+                    {msg && <span className="text-sky-700">{msg}</span>}
+                  </div>
+                </div>
+                <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
+                  {rows.map((r, i) => {
+                    const st = r.next!.step; const K = KIND[st.kind]; const on = r.client_id === cur;
+                    return (
+                      <li key={r.client_id} className={`dk-in flex items-start gap-2.5 px-3 py-3 transition ${on ? "bg-sky-50/70 shadow-[inset_3px_0_0_#5a4ee6]" : "hover:bg-slate-50"}`} style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}>
+                        <input type="checkbox" aria-label={`Select ${r.name}`} disabled={!st.batch} checked={sel.has(r.client_id)} onChange={(e) => { const n = new Set(sel); if (e.target.checked) n.add(r.client_id); else n.delete(r.client_id); setSel(n); }} className="mt-1 h-4 w-4 accent-sky-600 disabled:opacity-25" />
+                        <button onClick={() => setOpen(r.client_id)} className="min-w-0 flex-1 text-left">
+                          <span className="flex items-center gap-2"><span className={`grid h-5 w-5 shrink-0 place-items-center rounded text-[10px] font-bold ${GRADE_CLS[r.grade]}`}>{r.grade}</span><span className="truncate text-[15px] font-semibold text-slate-900">{r.name}</span><span className="ml-auto shrink-0 font-semibold tabular-nums text-slate-900">{eur(r.eur)}</span></span>
+                          <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-sky-800"><K.icon size={13} /> {st.label}{r.paymentFirst && <span className="ml-1 rounded bg-violet-100 px-1.5 text-[10px] font-medium text-violet-700">Payment first</span>}</span>
+                          <span className="block truncate text-xs text-slate-500">{r.branch} · {r.n_invoices} invoice{r.n_invoices > 1 ? "s" : ""} · {r.oldest} days late · {r.reminded + r.done.length ? `${r.reminded + r.done.length} reminder(s) so far` : "never reminded"}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {!rows.length && <li className="px-5 py-10 text-center text-slate-500">Nothing due in this folder.</li>}
+                </ul>
+                <div className="border-t border-hair px-3 py-2 text-[11px] text-slate-400">{d.matched > d.rows.length ? `The 60 largest of ${d.matched.toLocaleString("en-GB")}, by amount overdue. ` : ""}Source: Sage (Paris) and EBP (Lyon), up to {d.as_of}.</div>
+              </div>
+
+              <div className="min-h-0 overflow-y-auto bg-slate-50/50">
+                {cur ? <Account key={cur} id={cur} inline onClose={() => setOpen(null)} onDone={() => { setOpen(next()); load(); }} /> : (
+                  <div className="grid h-full place-items-center p-10 text-center text-slate-500"><div><HandCoins className="mx-auto mb-3 text-sky-500" />Pick a client on the left to see the message and sign.</div></div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* how the plan works, one timeline per score: open it when you want the detail */}
+          <details className="card-x !transform-none !rounded-2xl p-5 open:pb-6">
+            <summary className="cursor-pointer text-lg font-medium text-slate-900">How the plan works <span className="text-sm font-normal text-slate-500">· one sequence of reminders per payer score</span></summary>
+            <p className="mt-2 text-sm text-slate-500">Days before and after the due date. Steps run in order; an invoice never reminded starts at the first step after the due date.</p>
             <div className="mt-4 space-y-4">
               {(["A", "C", "D"] as const).map((g) => <PolicyLine key={g} g={g} p={d.policy[g]} n={d.byGrade[g]} extra={g === "A" ? d.byGrade.B : undefined} />)}
             </div>
-            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-violet-50 px-4 py-3 text-sm text-violet-950">
-              <ShieldCheck size={16} className="mt-0.5 shrink-0" /> <span><b>Next visit for grade D clients:</b> urgent breakdowns are still served (food safety). Non-urgent visits and quotes need payment or a deposit first. The technician&apos;s schedule and the client file show a &quot;Payment first&quot; flag.</span>
-            </p>
-          </section>
-
-          {/* tracking */}
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Tile label="Steps signed (this demo)" value={String(d.tracking.signed_steps)} />
-            <Tile label="Amount chased" value={eur(d.tracking.chased_eur)} />
-            <Tile label="Calls logged" value={String(d.tracking.calls)} />
-            <Tile label="Instalment offers" value={String(d.tracking.instalment_offers)} />
-            <Tile label="Formal notices" value={String(d.tracking.notices)} />
-            <Tile label="DSO today" value={`${d.tracking.dso_days} days`} sub={`${d.tracking.dso_claimed} days claimed · median payment ${d.tracking.median_days_to_pay} days`} />
-          </section>
-
-          {/* queue */}
-          <section>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="mr-2 text-lg font-semibold text-slate-900">Due now · {d.total_due.toLocaleString("en-GB")} clients</h2>
-              {["", "A", "B", "C", "D", "?"].map((g) => (
-                <button key={g} onClick={() => { setGrade(g); setSel(new Set()); }} aria-pressed={grade === g}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${grade === g ? "bg-sky-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"}`}>
-                  {g === "" ? "All" : `${g} · ${d.byGrade[g].due_now}`}
-                </button>
-              ))}
-              <span className="ml-auto text-sm text-slate-500">{Object.entries(d.byKind).map(([k, n]) => `${n} ${KIND[k].label.toLowerCase()}${n > 1 ? "s" : ""}`).join(" · ")}</span>
+            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-violet-50 px-4 py-3 text-sm text-violet-950"><ShieldCheck size={16} className="mt-0.5 shrink-0" /> <span><b>Next visit for grade D clients:</b> urgent breakdowns are still served (food safety). Non-urgent visits and quotes need payment or a deposit first.</span></p>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <Tile label="Steps signed (this demo)" value={String(d.tracking.signed_steps)} />
+              <Tile label="Amount chased" value={eur(d.tracking.chased_eur)} />
+              <Tile label="Calls logged" value={String(d.tracking.calls)} />
+              <Tile label="Instalment offers" value={String(d.tracking.instalment_offers)} />
+              <Tile label="Formal notices" value={String(d.tracking.notices)} />
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <button onClick={() => setSel(new Set(batchable.map((r) => r.client_id)))} className="rounded-full bg-white px-3.5 py-1.5 text-sm ring-1 ring-slate-200">Select all reminders on this page ({batchable.length})</button>
-              <button disabled={!sel.size} onClick={signBatch} className="rounded-full bg-sky-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">Sign {sel.size || ""} selected reminder{sel.size > 1 ? "s" : ""}</button>
-              <span className="text-xs text-slate-500">Calls and formal notices are signed one by one.</span>
-              {msg && <span className="text-sm text-emerald-700">{msg}</span>}
-            </div>
-            <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-3xl bg-white ring-1 ring-slate-200">
-              {d.rows.map((r) => {
-                const s = r.next!.step; const K = KIND[s.kind];
-                return (
-                  <li key={r.client_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
-                    <input type="checkbox" aria-label={`Select ${r.name}`} disabled={!s.batch} checked={sel.has(r.client_id)}
-                      onChange={(e) => { const n = new Set(sel); if (e.target.checked) n.add(r.client_id); else n.delete(r.client_id); setSel(n); }} className="h-5 w-5 accent-sky-600 disabled:opacity-30" />
-                    <button onClick={() => setOpen(r.client_id)} className="min-w-0 flex-1 text-left">
-                      <span className="block truncate text-base font-semibold text-slate-900">{r.name}</span>
-                      <span className="block text-sm text-slate-500">{r.branch} · {r.n_invoices} invoice{r.n_invoices > 1 ? "s" : ""} · oldest {r.oldest} days late · {r.reminded + r.done.length ? `${r.reminded + r.done.length} reminder(s) so far` : "never reminded"}</span>
-                    </button>
-                    <span className={`rounded-full px-3 py-1 text-sm font-semibold ${GRADE_CLS[r.grade]}`}>{r.grade}</span>
-                    {r.paymentFirst && <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700 ring-1 ring-violet-200">Payment first</span>}
-                    <span className="flex items-center gap-1.5 text-sm text-slate-700"><K.icon size={15} /> {s.label}</span>
-                    <span className="w-24 text-right font-semibold tabular-nums text-slate-900">{eur(r.eur)}</span>
-                    <button onClick={() => setOpen(r.client_id)} className="rounded-full bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-800 hover:bg-sky-100">Open</button>
-                  </li>
-                );
-              })}
-              {!d.rows.length && <li className="px-5 py-8 text-center text-slate-500">Nothing due now.</li>}
-            </ul>
-            {d.matched > d.rows.length && <p className="mt-2 text-sm text-slate-500">The 60 largest of {d.matched.toLocaleString("en-GB")}, by amount overdue.</p>}
-            <p className="mt-4 text-xs text-slate-400">Source: Sage (Paris) and EBP (Lyon) overdue invoices up to {d.as_of}; payer score from every invoice due. Demo: signing writes to the journal, no email or letter is sent.</p>
-          </section>
+          </details>
         </div>
       )}
-      {open && <Account id={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load(); }} />}
     </main>
   );
 }
@@ -156,7 +178,7 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-function Account({ id, onClose, onDone }: { id: string; onClose: () => void; onDone: () => void }) {
+function Account({ id, onClose, onDone, inline = false }: { id: string; onClose: () => void; onDone: () => void; inline?: boolean }) {
   const [got, setGot] = useState<{ id: string; a: any } | null>(null);
   const [split, setSplit] = useState<2 | 3>(3);
   const [note, setNote] = useState("");
@@ -181,14 +203,14 @@ function Account({ id, onClose, onDone }: { id: string; onClose: () => void; onD
     if (r.ok) setAi(j); else setErr(j.error);
   };
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30" onClick={onClose}>
-      <aside role="dialog" aria-label="Collection step" onClick={(e) => e.stopPropagation()} className="h-full w-full max-w-2xl overflow-y-auto bg-slate-50 shadow-2xl">
-        <div className="sticky top-0 flex items-center gap-3 border-b border-slate-200 bg-white px-6 py-4">
+    <div className={inline ? "contents" : "fixed inset-0 z-50 flex justify-end bg-slate-900/30"} onClick={inline ? undefined : onClose}>
+      <aside role={inline ? undefined : "dialog"} aria-label="Collection step" onClick={(e) => e.stopPropagation()} className={inline ? "dk-slide" : "h-full w-full max-w-2xl overflow-y-auto bg-slate-50 shadow-2xl"}>
+        <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-white px-6 py-4">
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-xl font-semibold text-slate-900">{a?.name ?? "Loading…"}</h2>
             {a && <p className="text-sm text-slate-500">Payer score {a.grade} · {a.invoices.length} overdue invoice{a.invoices.length > 1 ? "s" : ""} · {eur(a.eur)} incl. VAT</p>}
           </div>
-          <button onClick={onClose} aria-label="Close (Esc)" className="rounded-full p-2 hover:bg-slate-100"><X size={20} /></button>
+          {!inline && <button onClick={onClose} aria-label="Close (Esc)" className="rounded-full p-2 hover:bg-slate-100"><X size={20} /></button>}
         </div>
         {a && (
           <div className="space-y-4 p-6">

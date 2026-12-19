@@ -52,15 +52,16 @@ const num = (n: number) => n.toLocaleString("en-GB");
 const pct = (n: number) => `${(n * 100).toLocaleString("en-GB", { maximumFractionDigits: 1 })} %`;
 const time = (s: string) => new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+// Priority order for the CEO: where we stand, what needs a decision, where the money is, who owes us. The rest sits under "More".
 const VIEWS = [
-  { key: "plan", label: "The plan", icon: LayoutDashboard },
-  { key: "money", label: "The money", icon: Euro },
-  { key: "receivables", label: "Receivables", icon: Wallet },
-  { key: "flow", label: "Paris and Lyon", icon: Workflow },
-  { key: "decisions", label: "Your decisions", icon: Gavel },
-  { key: "activity", label: "Who does what", icon: Activity },
-  { key: "growth", label: "Growth", icon: TrendingUp },
-  { key: "explore", label: "Explore", icon: Search },
+  { key: "plan", label: "The plan", icon: LayoutDashboard, more: false, what: "Where we stand against the court target: how much profit the product brings back, and what is still missing." },
+  { key: "decisions", label: "Your decisions", icon: Gavel, more: false, what: "What the AI cannot decide for you. One card per decision: why, the deadline, the options, your choice." },
+  { key: "money", label: "The money", icon: Euro, more: false, what: "Where money is lost, what can be recovered this week, what can be earned every year. Click any line to see the invoices behind it." },
+  { key: "receivables", label: "Receivables", icon: Wallet, more: false, what: "Who owes us money, how old the debt is, and who pays late." },
+  { key: "flow", label: "Paris and Lyon", icon: Workflow, more: true, what: "How a job moves from the call to the payment in each branch, and where it gets stuck." },
+  { key: "growth", label: "Growth", icon: TrendingUp, more: true, what: "Extra revenue: heatwave campaign, offers, contracts to win back." },
+  { key: "activity", label: "Who does what", icon: Activity, more: true, what: "People, AI and code: every action, who did it, and what waits for a signature." },
+  { key: "explore", label: "Explore", icon: Search, more: true, what: "Browse the raw data behind every number." },
 ] as const;
 type View = (typeof VIEWS)[number]["key"] | "trust";
 type Panel = { kind: "journal" } | { kind: "map" } | { kind: "lever"; key: string } | { kind: "assumptions" } | { kind: "def"; id: string } | { kind: "lines"; title: string; tab: string } | null;
@@ -96,9 +97,14 @@ export default function Cockpit() {
           <div className="text-sm text-slate-500">Management cockpit</div>
         </Link>
         <nav className="space-y-0.5">
-          {VIEWS.map((v) => (
+          {VIEWS.filter((v) => !v.more).map((v) => (
             <NavItem key={v.key} active={view === v.key} onClick={() => go(v.key)} icon={v.icon} label={v.label}
-              badge={v.key === "decisions" && open ? open : v.key === "activity" && d.waiting ? d.waiting : undefined} />
+              badge={v.key === "decisions" && open ? open : undefined} />
+          ))}
+          <div className="px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">More</div>
+          {VIEWS.filter((v) => v.more).map((v) => (
+            <NavItem key={v.key} active={view === v.key} onClick={() => go(v.key)} icon={v.icon} label={v.label}
+              badge={v.key === "activity" && d.waiting ? d.waiting : undefined} />
           ))}
         </nav>
         <div className="mt-auto space-y-0.5 border-t border-slate-200 pt-3">
@@ -124,6 +130,7 @@ export default function Cockpit() {
         </header>
 
         <div className="mx-auto max-w-6xl space-y-6 px-5 py-6 md:px-8">
+          <p className="dk-in text-[17px] leading-snug text-slate-500">{view === "trust" ? "What protects the numbers: fixed rules, signatures and an unchangeable journal." : VIEWS.find((v) => v.key === view)!.what}</p>
           {view === "plan" && <PlanView d={d} why={why} go={go} openLever={(key) => setPanel({ kind: "lever", key })} openAssumptions={() => setPanel({ kind: "assumptions" })} />}
           {view === "receivables" && <ReceivablesView rec={d.receivables} why={why} />}
           {view === "flow" && (
@@ -326,11 +333,11 @@ function MoneyView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; l
   );
   return (
     <>
-      <p className="text-[17px] text-slate-500">Three kinds of money we never mix: what is lost, what can be recovered today, and what can be earned every year.</p>
+      <p className="text-[15px] text-slate-400">Three kinds of money we never mix. Nearest first: this week, then every year, then what is already lost.</p>
       <div className="grid gap-4 lg:grid-cols-3">
-        {col("Lost", "over 24 months: we stop the leak", "text-red-600", d.money.lost)}
-        {col("Recoverable now", "to invoice or claim this week", "text-emerald-600", d.money.now)}
-        {col("To earn every year", "sales and contracts, at current prices", "text-sky-700", d.money.yearly)}
+        {col("This week", "to invoice or claim now", "text-sky-700", d.money.now)}
+        {col("Every year", "sales and contracts, at current prices", "text-[#5a4ee6]", d.money.yearly)}
+        {col("Already lost", "over 24 months: we stop the leak", "text-slate-500", d.money.lost)}
       </div>
       <Card>
         <div className="flex items-center gap-3">

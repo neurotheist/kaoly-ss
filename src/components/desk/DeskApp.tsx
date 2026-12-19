@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, Database, Inbox, Loader2, RotateCcw, ScrollText, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Database, FileText, HandCoins, Headphones, Inbox, Loader2, Receipt, ScrollText, ShieldCheck, ShieldPlus, Zap } from "lucide-react";
 import { useRole } from "@/components/Role";
 import { DESKS, type Card, type DeskKey, type DeskSummary, type State } from "@/lib/desk/types";
+import { Silk, CountUp } from "@/components/fx";
 import { Detail, type Act } from "./Detail";
 import { Buckets, ClientFinder, DirectionPanel } from "./Extras";
-import { makeT, type Lang } from "./i18n";
+import { makeT, type Lang, type T } from "./i18n";
 import { DESK_CODE, LEVEL_STYLE, STATE_ICON, STATE_STYLE, fmtDur, fmtEur, fmtN } from "./ui";
 
 type PCard = Card & { priority?: { score: number; level: 1 | 2 | 3; rank: number; days?: number } };
@@ -194,32 +195,36 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
           </div>
         </div>
 
-        <nav aria-label="Desks" className="relative mx-auto max-w-[1500px] px-4 sm:px-8">
-          <div role="tablist" aria-label="Desks" className="grid grid-cols-2 border-l border-hair md:grid-cols-6">
-            {VIEWS.map((d, i) => {
-              const on = desk === d;
-              const s = d === "priority" ? null : sum(d);
-              const n = s ? s.counts.ready + s.counts.todo : 0; const bl = s?.counts.blocked ?? 0;
-              const eur = s ? s.eur.ready + s.eur.todo + s.eur.blocked : 0;
-              return (
-                <button key={d} id={`tab-${d}`} role="tab" aria-selected={on} aria-controls="queue-panel" tabIndex={on ? 0 : -1} onKeyDown={(e) => tabKey(e, i)} onClick={() => switchDesk(d)}
-                  className={`group flex min-h-[96px] flex-col justify-between border-r border-t border-hair px-4 py-3 text-left transition-all duration-200 md:border-t-0 ${on ? "bg-gradient-to-b from-sky-50/70 to-white" : "bg-white hover:bg-sky-50/40"}`}>
-                  <span className={`${lab} ${on ? "text-ink" : ""}`}>{d === "priority" ? t("tab_priority") : t(`desk.${d}`)}</span>
-                  <span className={`text-[26px] font-medium tracking-tight leading-none tabular-nums ${d === "priority" ? "text-[#5a4ee6]" : ""}`}>
-                    {d === "priority" ? (lv ? <Num v={lv[1]} fmt={fN} /> : "–") : eur > 0 ? <Num v={eur} fmt={fE} /> : <Num v={n + bl} fmt={fN} />}
-                  </span>
-                  <span className="text-[11px] text-mute">{d === "priority" ? t("p1") : <>{t("tile_todo", { n: fmtN(lang, n) })}{bl > 0 ? ` · ${t("tile_blocked", { n: fmtN(lang, bl) })}` : ""}</>}</span>
-                </button>
-              );
-            })}
-          </div>
-          <span aria-hidden className="grad-bar pointer-events-none absolute bottom-0 left-4 hidden h-[3px] transition-transform duration-300 ease-out sm:left-8 md:block" style={{ width: "calc((100% - 4rem) / 6)", transform: `translateX(${vIdx * 100}%)` }} />
-        </nav>
       </header>
 
       <main id="queue-panel" role="tabpanel" aria-labelledby={`tab-${desk}`} className="mx-auto max-w-[1500px] space-y-4 px-4 py-5 sm:px-8">
-        {isPrio && <DeskChart rows={VIEWS.filter((v) => v !== "priority").map((d) => { const x = sum(d); return { d, label: t(`desk.${d}`), eur: x ? x.eur.ready + x.eur.todo + x.eur.blocked : 0, n: x ? x.counts.ready + x.counts.todo + x.counts.blocked : 0 }; })} fE={fE} fN={fN} onPick={(d) => switchDesk(d as DeskKey)} />}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <SignNext t={t} lang={lang} card={cards[0]} n={isPrio ? (lv ? lv[1] : 0) : (summary ? summary.counts.ready + summary.counts.todo : 0)} eur={isPrio ? (sums.reduce((a2, x) => a2 + x.eur.ready + x.eur.todo, 0)) : (summary ? summary.eur.ready + summary.eur.todo : 0)} minutes={isPrio ? sums.reduce((a2, x) => a2 + x.minutes.ready + x.minutes.todo, 0) : (summary ? summary.minutes.ready + summary.minutes.todo : 0)} fE={fE} fN={fN} onOpen={() => { if (cards[0]) { setSel(cards[0].id); setMobileDetail(true); } }} />
+        {desk === "billing" && state === "blocked" && data && <Buckets t={t} lang={lang} buckets={data.buckets} active={bucket} onPick={(b) => { resetView(); setBucket(b); setPages(1); }} isDirection={mgmt} by={dir[0] ?? ""} onDone={refresh} />}
+
+        <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1.05fr)_minmax(380px,0.95fr)]">
+          <nav aria-label="Desks" className="card-x !transform-none !rounded-2xl p-2 lg:sticky lg:top-16 lg:self-start">
+            <div className="px-3 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Desks</div>
+            <div role="tablist" aria-label="Desks" className="flex gap-1 overflow-x-auto lg:flex-col">
+              {VIEWS.map((d, i) => {
+                const on = desk === d;
+                const x = d === "priority" ? null : sum(d);
+                const n = x ? x.counts.ready + x.counts.todo : 0;
+                const eur = x ? x.eur.ready + x.eur.todo + x.eur.blocked : 0;
+                const Icon = DESK_ICON[d];
+                return (
+                  <button key={d} id={`tab-${d}`} role="tab" aria-selected={on} aria-controls="queue-panel" tabIndex={on ? 0 : -1} onKeyDown={(e) => tabKey(e, i)} onClick={() => switchDesk(d)}
+                    className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-all ${on ? "bg-gradient-to-r from-[#2b86d4] to-[#5a4ee6] text-white shadow-md shadow-sky-600/25" : "text-slate-700 hover:bg-sky-50"}`}>
+                    <Icon size={16} aria-hidden className="shrink-0" />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{d === "priority" ? t("tab_priority") : t(`desk.${d}`)}</span>
+                      <span className={`block truncate text-[11px] ${on ? "text-white/75" : "text-slate-400"}`}>{d === "priority" ? (lv ? `${fmtN(lang, lv[1])} ${t("p1").toLowerCase()}` : "–") : eur > 0 ? fE(eur) : `${fmtN(lang, n)} ${t("tile_todo", { n: "" }).trim()}`}</span></span>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${on ? "bg-white/25 text-white" : "bg-slate-100 text-slate-600"}`}>{d === "priority" ? (lv ? lv[1] + lv[2] : "–") : fmtN(lang, n)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+          <section id="queue" aria-label={isPrio ? t("tab_priority") : t(`state.${state}`)} tabIndex={-1} className={`min-w-0 ${mobileDetail && current ? "hidden lg:block" : ""}`}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           {isPrio ? (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[12px]">
               {([1, 2, 3] as const).map((l) => <span key={l} className="inline-flex items-center gap-2"><span className={`h-2.5 w-2.5 ${LEVEL_STYLE[l].bar} ${l === 1 ? "dk-pulse" : ""}`} aria-hidden /><span className="font-semibold">{t(`p${l}`)}</span><span className="tabular-nums text-mute">{lv ? fmtN(lang, lv[l]) : "–"}</span></span>)}
@@ -238,10 +243,7 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
           </div>
         </div>
 
-        {desk === "billing" && state === "blocked" && data && <Buckets t={t} lang={lang} buckets={data.buckets} active={bucket} onPick={(b) => { resetView(); setBucket(b); setPages(1); }} isDirection={mgmt} by={dir[0] ?? ""} onDone={refresh} />}
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(400px,0.9fr)]">
-          <section id="queue" aria-label={isPrio ? t("tab_priority") : t(`state.${state}`)} tabIndex={-1} className={`min-w-0 ${mobileDetail && current ? "hidden lg:block" : ""}`}>
             {BATCH_ELIGIBLE.length > 0 && (
               <div className="card-x mb-3 flex flex-wrap items-center gap-3 !rounded-xl px-3 py-2 !transform-none">
                 <button type="button" onClick={() => setPicked(BATCH_ELIGIBLE.slice(0, BATCH_MAX).map((c) => c.id))} className="rounded-lg border border-sky-300 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-700 transition hover:bg-sky-600 hover:text-white">{t("select_batch")} · {Math.min(BATCH_MAX, BATCH_ELIGIBLE.length)}</button>
@@ -319,27 +321,32 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
   );
 }
 
-/** Where the money sits, desk by desk: bars grow in, hover to read, click to open the desk. */
-function DeskChart({ rows, fE, fN, onPick }: { rows: { d: string; label: string; eur: number; n: number }[]; fE: (n: number) => string; fN: (n: number) => string; onPick: (d: string) => void }) {
-  const [run, setRun] = useState(0);
-  const max = Math.max(1, ...rows.map((r) => r.eur));
-  const total = rows.reduce((a, r) => a + r.eur, 0);
-  const shades = ["from-[#45a6f2] to-[#7ec8ff]", "from-[#5a4ee6] to-[#8f86fb]", "from-[#2b86d4] to-[#45a6f2]", "from-[#8f5cf0] to-[#c37cf5]", "from-[#3c33a3] to-[#7065f1]"];
+const DESK_ICON: Record<string, typeof Zap> = { priority: Zap, collections: HandCoins, billing: Receipt, quotes: FileText, service: Headphones, warranties: ShieldPlus };
+
+/** The first thing on the screen: what to sign next, how much it is worth, how long it takes. One button. */
+function SignNext({ t, lang, card, n, eur, minutes, fE, fN, onOpen }: { t: T; lang: Lang; card?: PCard; n: number; eur: number; minutes: number; fE: (n: number) => string; fN: (n: number) => string; onOpen: () => void }) {
   return (
-    <section aria-label="Money at stake by desk" className="card-x !rounded-2xl p-5 !transform-none">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h2 className="text-lg font-medium tracking-tight text-[#1c1b4b]">Money at stake by desk</h2><p className="text-[13px] text-mute">Click a bar to open the desk. Bar length is on a square-root scale so small desks stay visible.</p></div>
-        <div className="flex items-center gap-4"><span className="text-3xl font-medium tabular-nums tracking-tight text-slate-900">{fE(total)}</span>
-          <button type="button" onClick={() => setRun((r) => r + 1)} className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50"><RotateCcw size={12} /> Replay</button></div>
-      </div>
-      <div key={run} className="mt-4 space-y-2.5">
-        {rows.map((r, i) => (
-          <button key={r.d} type="button" onClick={() => onPick(r.d)} className="group grid w-full grid-cols-[120px_1fr_auto] items-center gap-3 text-left sm:grid-cols-[160px_1fr_150px]">
-            <span className="truncate text-[13px] font-medium text-slate-700 group-hover:text-sky-700">{r.label}</span>
-            <span className="h-3.5 overflow-hidden rounded-full bg-slate-100"><span className={`dk-bar block h-full rounded-full bg-gradient-to-r ${shades[i % shades.length]} transition-[filter] group-hover:brightness-110`} style={{ width: `${Math.max(2, Math.sqrt(r.eur / max) * 100)}%`, animationDelay: `${i * 90}ms` }} /></span>
-            <span className="text-right text-[13px] tabular-nums"><b className="font-semibold text-slate-900">{fE(r.eur)}</b> <span className="text-mute">· {fN(r.n)}</span></span>
-          </button>
-        ))}
+    <section aria-label="Sign next" className="relative overflow-hidden rounded-3xl border border-hair bg-white">
+      <div aria-hidden className="pointer-events-none absolute inset-0"><Silk /></div>
+      <div className="relative grid gap-6 p-6 md:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <div>
+          <p className="text-sm font-medium text-slate-900">Start here <span className="ml-1.5 text-slate-500">the AI prepared everything, you only check and sign</span></p>
+          {card ? (
+            <>
+              <h2 className="mt-3 max-w-3xl text-[1.7rem] font-medium leading-tight tracking-[-0.03em] text-[#1c1b4b] md:text-[2.3rem]">{card.title}</h2>
+              <p className="mt-2 max-w-2xl text-lg text-slate-500">{t(`why.${card.why.code}`, (card.why.p && "eur" in (card.why.p as object) ? { ...(card.why.p as Record<string, string | number>), eur: fmtEur(lang, Number((card.why.p as Record<string, number>).eur)) } : card.why.p) as Record<string, string | number>)}</p>
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <button type="button" onClick={onOpen} className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2b86d4] to-[#5a4ee6] px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_30px_-12px_rgba(90,78,230,.8)] transition hover:brightness-110 active:scale-[.98]">Review and sign <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" /></button>
+                <span className="text-sm text-slate-500">{card.eur > 0 ? <b className="text-slate-900">{fE(card.eur)}</b> : null}{card.eur > 0 ? " at stake · " : ""}about {card.minutes} min</span>
+              </div>
+            </>
+          ) : <h2 className="mt-3 text-2xl font-medium text-slate-500">Nothing waiting. Well done.</h2>}
+        </div>
+        <dl className="grid grid-cols-3 gap-3 rounded-2xl bg-white/85 p-4 text-center backdrop-blur lg:w-[420px]">
+          <div><dd className="text-2xl font-medium tabular-nums tracking-tight text-slate-900"><CountUp to={n} /></dd><dt className="text-[11px] leading-tight text-slate-500">to do</dt></div>
+          <div><dd className="text-2xl font-medium tabular-nums tracking-tight text-slate-900">{eur >= 1e6 ? `€${(eur / 1e6).toFixed(1)} M` : eur >= 1e3 ? `€${Math.round(eur / 1e3)} k` : fE(eur).replace(/\s?€/, "€")}</dd><dt className="text-[11px] leading-tight text-slate-500">can be secured</dt></div>
+          <div><dd className="text-2xl font-medium tabular-nums tracking-tight text-slate-900"><CountUp to={Math.round(minutes / 60)} suffix=" h" /></dd><dt className="text-[11px] leading-tight text-slate-500">of work for you</dt></div>
+        </dl>
       </div>
     </section>
   );
