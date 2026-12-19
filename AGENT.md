@@ -2,12 +2,6 @@
 
 **Live app:** https://kaoly-ss.vercel.app · **Model in the app:** Claude Opus 5.5 (`claude-opus-5-5`) · **Built with:** Claude Code (Claude Opus 5.5)
 
-## The pitch in three numbers
-
-1. **€1.56M lost every year today**, measured in Brévane's own invoices, contracts and visits.
-2. **+€424k of profit a year brought back**, with conservative assumptions the CFO signs. The 2026 result moves from −€660k to about −€236k.
-3. **About 7× return in year one.** Cost = our offer (€600/month + 10% of what is recovered) plus the €7,805 van kit pilot, about €57k in total. No hiring, no spend over €10,000.
-
 **The rule:** AI listens, reads and drafts. Code computes every euro. A person signs. Everything is logged, nothing is deleted.
 
 ## The AI workflow
@@ -76,9 +70,9 @@ Each actor may create **one kind of object** and nothing else. The gatekeeper ch
 
 - **Client app:** talks to the assistant (natural French voice), confirms before anyone moves, follows the technician.
 - **Technician:** calendar of jobs, dictates the report by voice.
-- **Back office:** opens on 6 cards (unpaid invoices €2.4M, visits to invoice €62,673, quotes, warranties, calls, contracts). Click one to sign, in batches.
-- **Growth:** 5 cards (renewals €18,500, win-back €306k/yr, prospects, high-demand season +57% in summer, van kit pilot €7,805).
-- **Management:** the before-and-after money table, then the result cascade with every assumption signed by the CFO.
+- **Back office:** opens on one card per job (unpaid invoices, visits to invoice, quotes, warranties, calls, contracts). Click one to sign, in batches.
+- **Growth:** 5 cards (renewals due, win-back, prospects, high-demand season from weather and history, van kit pilot).
+- **Management:** the figures behind each decision, with every assumption signed by the CFO.
 - **How it fits:** the live map of objects, links, agents and rules.
 
 ## How we built it with AI (19 December, one day)
