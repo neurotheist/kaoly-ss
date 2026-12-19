@@ -73,7 +73,7 @@ export default function Console() {
               <span>Entrant · en direct</span>
               <span className="flex gap-2">
                 <label className="flex items-center gap-1"><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> follow</label>
-                <button title="Clear demo jobs" onClick={() => post("/api/reset", {})}><RotateCcw size={13} /></button>
+                <button title="Archiver la démo (rien n’est supprimé)" onClick={() => post("/api/reset", {})}><RotateCcw size={13} /></button>
               </span>
             </div>
             {jobs.length === 0 && <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-500">En attente d’un appel ou d’une dictée…</div>}

@@ -17,7 +17,7 @@ type Data = { tabs: Record<string, Tab>; live: Live[]; journal: { at: string; ac
 const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const eur2 = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const KIND: Record<string, string> = { breakdown: "Dépannage", return: "Revisite", leak_check: "Contrôle étanchéité", absent: "Client absent", preventive: "Préventive" };
-const ACT: Record<string, string> = { validate: "a validé", modify: "a modifié", refuse: "a refusé", draft: "a rédigé", send: "a validé l'envoi de" };
+const ACT: Record<string, string> = { archive: "a archivé", validate: "a validé", modify: "a modifié", refuse: "a refusé", draft: "a rédigé", send: "a validé l'envoi de" };
 
 const COLS: Record<string, [string, (i: Item) => React.ReactNode][]> = {
   invoices: [["Bon", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Date", (i) => String(i.date ?? "")], ["Type", (i) => KIND[String(i.kind)] ?? String(i.kind)],

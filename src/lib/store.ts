@@ -33,12 +33,13 @@ const redis = url && token ? new Redis({ url, token }) : null;
 const g = globalThis as unknown as { __mem?: Map<string, Job>; __order?: string[] };
 const mem = (g.__mem ??= new Map());
 const order = (g.__order ??= []);
+const archived: string[] = [];
 
 export const storeKind = redis ? "upstash-redis" : "in-memory";
 
 export async function saveJob(job: Job) {
   if (redis) {
-    await redis.set(`job:${job.id}`, JSON.stringify(job), { ex: 60 * 60 * 48 });
+    await redis.set(`job:${job.id}`, JSON.stringify(job)); // never expires: everything stays traceable
     await redis.zadd("jobs", { score: Date.parse(job.createdAt), member: job.id });
   } else {
     if (!mem.has(job.id)) order.push(job.id);
@@ -65,15 +66,19 @@ export async function listJobs(limit = 30): Promise<Job[]> {
   return order.slice(-limit).reverse().map((i) => mem.get(i)!).filter(Boolean);
 }
 
-export async function clearJobs() {
+/** Demo reset = ARCHIVE, never delete: the live board starts empty, every job stays readable under jobs:archive. */
+export async function clearJobs(): Promise<number> {
   if (redis) {
-    const ids = await redis.zrange<string[]>("jobs", 0, -1);
-    if (ids.length) await redis.del(...ids.map((i) => `job:${i}`));
-    await redis.del("jobs");
-  } else {
-    mem.clear();
-    order.length = 0;
+    const n = await redis.zcard("jobs");
+    if (n) {
+      await redis.zunionstore("jobs:archive", 2, ["jobs", "jobs:archive"]);
+      await redis.del("jobs"); // removes only the live index; each job:{id} record is kept
+    }
+    return n;
   }
+  const n = order.length;
+  archived.push(...order.splice(0));
+  return n;
 }
 
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
@@ -104,11 +109,9 @@ export async function listDecisions(): Promise<Decision[]> {
 
 export async function journal(e: JournalEntry) {
   if (redis) {
-    await redis.lpush("journal", JSON.stringify(e));
-    await redis.ltrim("journal", 0, 499);
+    await redis.lpush("journal", JSON.stringify(e)); // append-only, never trimmed
   } else {
     jrMem.unshift(e);
-    jrMem.length = Math.min(jrMem.length, 500);
   }
 }
 
@@ -120,13 +123,16 @@ export async function readJournal(limit = 100): Promise<JournalEntry[]> {
   return jrMem.slice(0, limit);
 }
 
-export async function clearDecisions() {
-  if (redis) await redis.del("decisions", "journal", "drafts");
-  else {
+/** Demo reset of the queue = ARCHIVE under a timestamped key; the journal itself is never cleared. */
+export async function clearDecisions(): Promise<string> {
+  const tag = new Date().toISOString();
+  if (redis) {
+    for (const k of ["decisions", "drafts"]) if (await redis.exists(k)) await redis.rename(k, `${k}:archive:${tag}`);
+  } else {
     decMem.clear();
     draftMem.clear();
-    jrMem.length = 0;
   }
+  return tag;
 }
 
 // ---------------- Drafted client messages (Relance agent)

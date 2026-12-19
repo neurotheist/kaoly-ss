@@ -117,6 +117,11 @@ eq["charge_kg"] = num(eq.charge_kg)
 
 # ---------------------------------------------------------------- visits (unified)
 vi = pd.read_csv(D / "interventions/interventions_idf.csv")
+dup_rows = vi[vi.duplicated(keep="first")]
+report["paris_export_duplicates"] = {
+    "rows": int(len(dup_rows)), "kind": "exact duplicate rows (same id, every column identical): kept once, listed here",
+    "ids": sorted(dup_rows.intervention_id.unique().tolist()),
+}
 vi = vi.drop_duplicates("intervention_id")
 vl = pd.read_csv(D / "interventions/interventions_lyon.csv", sep=";")
 
@@ -182,7 +187,10 @@ vl["link_conf"] = [x[2] for x in links]
 
 # tech initials -> matricule using who was working at Vénissieux that day
 w = working[working.site == "Vénissieux"][["date", "initials", "id"]]
-vl = vl.merge(w, left_on=["d", "Tech"], right_on=["date", "initials"], how="left").drop_duplicates("N° bon")
+vl = vl.merge(w, left_on=["d", "Tech"], right_on=["date", "initials"], how="left")
+amb = vl[vl.duplicated("N° bon", keep=False)]
+report["lyon_ambiguous_initials"] = {"slips": int(amb["N° bon"].nunique()), "kind": "same initials, two technicians on shift: first match kept, flagged", "ids": sorted(amb["N° bon"].unique().tolist())[:500]}
+vl = vl.drop_duplicates("N° bon")
 init_unique = staff[staff.site == "Vénissieux"].groupby("initials").id.agg(lambda x: x.iloc[0] if len(x) == 1 else None)
 vl["tech_id"] = vl["id"].fillna(vl.Tech.map(init_unique))
 
