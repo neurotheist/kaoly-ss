@@ -20,7 +20,7 @@ export function AssumptionsPanel({ result, onDone }: { result: Result; onDone: (
     setVals(Object.fromEntries(Object.entries(base).map(([k, v]) => [k, { margin: String(Math.round(v.margin * 100)), realization: String(Math.round(v.realization * 100)) }])));
   });
   useEffect(() => { load(); }, []);
-  if (!cur) return <div className="text-slate-500">Chargement…</div>;
+  if (!cur) return <div className="text-slate-500">Loading…</div>;
 
   const sign = async () => {
     setBusy(true); setMsg(null);

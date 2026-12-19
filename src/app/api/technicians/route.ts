@@ -16,7 +16,7 @@ export async function GET() {
       slots: slots.map((s) => {
         const j = sched.find((x) => x.tech_id === p.id && x.date === d && x.slot === s);
         const a = live.find((x) => x.tech_id === p.id && x.date === d && x.slot === s);
-        return { slot: s, busy: !!(j || a), what: a ? `Nouvelle demande · ${a.client_name}` : j ? `${j.type === "return" ? "Retour" : j.type === "preventive" ? "Préventive" : j.type === "leak_check" ? "Étanchéité" : "Dépannage"} · ${j.client_name}` : null, live: !!a };
+        return { slot: s, busy: !!(j || a), what: a ? `New request · ${a.client_name}` : j ? `${j.type === "return" ? "Return visit" : j.type === "preventive" ? "Preventive" : j.type === "leak_check" ? "Leak check" : "Breakdown"} · ${j.client_name}` : null, live: !!a };
       }),
     }));
     return { ...p, week, languages: edits[p.id]?.languages ?? [], languages_by: edits[p.id] ? `${edits[p.id].by}, ${edits[p.id].at.slice(0, 10)}` : null,

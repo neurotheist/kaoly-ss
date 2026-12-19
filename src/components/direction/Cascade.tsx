@@ -30,8 +30,8 @@ export function Verdict({ r, onAssumptions }: { r: Result; onAssumptions: () => 
       <Kicker>1 · Where we stand against the court target</Kicker>
       <div className="mt-2 text-xl leading-snug md:text-2xl">{sentence}</div>
       <div className="mt-5 flex h-4 overflow-hidden rounded-full bg-slate-100" role="img" aria-label="Share of the target secured, planned and still to find">
-        <div className="bg-emerald-400" style={{ width: w(acq), minWidth: acq > 0 ? 3 : 0 }} />
-        <div className="bg-sky-400/60" style={{ width: w(planned) }} />
+        <div className="dk-bar bg-emerald-400" style={{ width: w(acq), minWidth: acq > 0 ? 3 : 0 }} />
+        <div className="dk-bar bg-sky-400/60" style={{ width: w(planned), animationDelay: ".15s" }} />
         <div style={{ width: w(missing), backgroundImage: "repeating-linear-gradient(45deg,#475569 0 4px,transparent 4px 8px)" }} />
       </div>
       <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
@@ -62,7 +62,7 @@ function Row({ sc, label, sub, from, to, tone, onClick, valueLabel, hatched }: R
       <div className="relative mt-1 h-8 w-full md:mt-0 md:flex-1">
         <div className="absolute inset-y-0 w-px bg-slate-400" style={{ left: `${x(0)}%` }} />
         <div className="absolute inset-y-[-2px] w-0 border-l border-dashed border-emerald-400" style={{ left: `${x(sc.target)}%` }} />
-        <div className={`absolute inset-y-1 rounded ${tone}`} style={{ left: `${left}%`, width: `${width}%`, ...(hatched ? { backgroundImage: "repeating-linear-gradient(45deg,#64748b 0 4px,#1e293b 4px 8px)" } : {}) }} />
+        <div className={`dk-bar absolute inset-y-1 rounded ${tone}`} style={{ transformOrigin: left < x(0) && width > 0 && left + width <= x(0) + 0.01 ? "right" : "left", left: `${left}%`, width: `${width}%`, ...(hatched ? { backgroundImage: "repeating-linear-gradient(45deg,#64748b 0 4px,#1e293b 4px 8px)" } : {}) }} />
         <div className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-white/80 px-1 text-sm font-semibold tabular-nums" style={left + width > 80 ? { left: `calc(${left}% - 6px)`, transform: "translate(-100%,-50%)" } : { left: `calc(${left + width}% + 6px)` }}>{valueLabel}</div>
       </div>
     </>

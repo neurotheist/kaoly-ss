@@ -61,7 +61,7 @@ export function Silk() {
       return c0.map((v, j) => Math.round(v + (c1[j] - v) * k + light * (255 - (v + (c1[j] - v) * k)))) as [number, number, number];
     };
     const N = 240;
-    const flakes = Array.from({ length: 16 }, (_, i) => ({ x: ((i * 0.618) % 1), y: ((i * 0.37) % 1), r: 3 + (i % 4) * 1.6, v: 0.012 + (i % 5) * 0.004, ph: i * 1.7 }));
+    const flakes = Array.from({ length: 34 }, (_, i) => ({ x: ((i * 0.618) % 1), y: ((i * 0.37) % 1), r: 3 + (i % 5) * 1.5, v: 0.05 + (i % 6) * 0.018, ph: i * 1.7 }));
     const draw = (ms: number) => {
       const t = ms / 1000;
       ctx.clearRect(0, 0, W, H);
@@ -96,11 +96,11 @@ export function Silk() {
       // discreet snowflakes
       ctx.lineCap = "round";
       for (const f of flakes) {
-        const y = ((f.y + t * f.v) % 1.1) * H - 10;
-        const x = (f.x + Math.sin(t * 0.4 + f.ph) * 0.02) * W;
-        const al = 0.22 + 0.2 * Math.sin(t * 0.8 + f.ph);
-        ctx.strokeStyle = `rgba(90,150,235,${Math.max(0.1, al)})`; ctx.lineWidth = 1.1;
-        ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.15 + f.ph);
+        const y = ((f.y + t * f.v) % 1.1) * H - 20;
+        const x = (f.x + Math.sin(t * 0.5 + f.ph) * 0.015) * W;
+        const al = 0.45 + 0.15 * Math.sin(t * 0.8 + f.ph);
+        ctx.strokeStyle = `rgba(80,140,235,${al})`; ctx.lineWidth = 1.1;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.25 + f.ph);
         for (let k = 0; k < 3; k++) {
           ctx.rotate(Math.PI / 3);
           ctx.beginPath(); ctx.moveTo(-f.r, 0); ctx.lineTo(f.r, 0);

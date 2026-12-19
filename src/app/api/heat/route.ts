@@ -26,6 +26,6 @@ export async function POST(req: Request) {
   const denied = await guard(req, "direction.decide", "heatwave");
   if (denied) return denied;
   await journal({ at: new Date().toISOString(), actor: "Direction (démo)", action: on ? "simulate_heatwave" : "stop_simulation", object: "Offer", id: "canicule",
-    detail: on ? "Prévision remplacée par la vraie canicule passée la plus chaude (archives Open-Meteo) : simulation" : "Retour à la prévision en direct" });
+    detail: on ? "Forecast replaced by the hottest real past heatwave (Open-Meteo archive): simulation" : "Back to the live forecast" });
   return Response.json({ ok: true });
 }

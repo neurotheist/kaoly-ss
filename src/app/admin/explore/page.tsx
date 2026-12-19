@@ -259,7 +259,7 @@ export default function Admin() {
         <aside className="col-span-12 xl:col-span-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><ScrollText size={15} /> Journal</h2>
-            <p className="mt-1 text-[11px] text-slate-500">{data?.validated ?? 0} validées · {data?.refused ?? 0} refusées</p>
+            <p className="mt-1 text-[11px] text-slate-500">{data?.validated ?? 0} approved · {data?.refused ?? 0} refused</p>
             <ol className="mt-3 max-h-[75vh] space-y-2 overflow-auto text-xs">
               {data?.journal.length === 0 && <li className="text-slate-500">Nothing signed yet.</li>}
               {data?.journal.map((e, k) => (

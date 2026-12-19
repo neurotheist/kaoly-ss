@@ -93,7 +93,7 @@ export function ReceivablesView({ rec, why }: { rec: Rec; why: (id: string) => v
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a client" className="ml-auto min-w-44 rounded-lg border border-slate-200 bg-transparent px-3 py-1.5 text-[15px]" />
           <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={onlyNever} onChange={(e) => setOnlyNever(e.target.checked)} /> Never reminded</label>
         </div>
-        {!custs ? <div className="mt-3 text-slate-500">Chargement…</div> : (
+        {!custs ? <div className="mt-3 text-slate-500">Loading…</div> : (
           <div className="mt-3 divide-y divide-slate-100">
             {rows.map((c) => (
               <div key={c.client_id}>
@@ -107,7 +107,7 @@ export function ReceivablesView({ rec, why }: { rec: Rec; why: (id: string) => v
                 {openId === c.client_id && (
                   <div className="mb-3 rounded-xl bg-white p-3 text-[15px]">
                     {(lines[c.client_id] ?? []).map((l) => <div key={l.id} className="flex justify-between gap-3 py-1"><span>{l.id} · {l.branch} · due {l.due} ({l.days_late} days)</span><span className="tabular-nums">{eur2(l.amount)} · {l.reminders} reminder{l.reminders > 1 ? "s" : ""}</span></div>)}
-                    {!lines[c.client_id] && <span className="text-slate-500">Chargement…</span>}
+                    {!lines[c.client_id] && <span className="text-slate-500">Loading…</span>}
                   </div>
                 )}
               </div>
