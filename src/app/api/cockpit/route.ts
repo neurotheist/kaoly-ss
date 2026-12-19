@@ -1,5 +1,6 @@
 import { actions, forecast, losses, mergeReport, receivables, shadow } from "@/lib/data";
 import { buildBridge } from "@/lib/cockpit/bridge";
+import { beforeAfter } from "@/lib/cockpit/beforeafter";
 import { BASELINE, cascade, LEVER_NATURE, type Assumptions, type LeverKey } from "@/lib/cockpit/result";
 import { dgDecisions } from "@/lib/cockpit/decisions";
 import { PERMISSIONS } from "@/lib/gatekeeper";
@@ -127,7 +128,7 @@ export async function GET() {
   return Response.json(
     {
       as_of: L.as_of, model: MODEL, target: 1_000_000, court_deadline: "2027-06-30", days_left: Math.ceil((Date.parse("2027-06-30") - Date.now()) / 864e5),
-      result, claims, bridge, levers, money, flow, dg, samples, ontology, agents, signers,
+      result, before_after: beforeAfter(bridge), claims, bridge, levers, money, flow, dg, samples, ontology, agents, signers,
       waiting: jobs.filter((j) => j.status === "awaiting_approval").length,
       journal: log.slice(0, 80),
       shadow: { replayed: (shadow() as { invoices_replayed: number }).invoices_replayed, rate: (shadow() as { agreement_rate: number }).agreement_rate },

@@ -11,6 +11,14 @@ export type Bridge = {
   not_counted: { label: string; eur: number; why: string }[];
 };
 
+/** Share of the yearly invoicing leak the product stops, measured: Lyon on paper misses 20% of visits, Paris with the field app 3.6%.
+ * Conservative: only Lyon moves to the Paris rate; Paris is assumed not to improve further. */
+export function billConv() {
+  const B = growth().billing;
+  const lyonSaved = B.Lyon.eur * (1 - B.Paris.rate / B.Lyon.rate);
+  return lyonSaved / (B.Lyon.eur + B.Paris.eur);
+}
+
 export function buildBridge(a: unknown, L: Record<string, any>, uninvoicedByBranch: Bar): Bridge { // eslint-disable-line @typescript-eslint/no-explicit-any
   const act = a as A;
   const months = 24; // the visit history covers 24 months (pipeline/backoffice.py)
@@ -23,8 +31,8 @@ export function buildBridge(a: unknown, L: Record<string, any>, uninvoicedByBran
     kit_hours_year: Math.round((kit.returns_avoidable * kit.hours_per_return) / ((kit.months_of_data || 24) / 12)),
     leak_hours_year: Math.round(Number(act.leak_checks.sales) * 1),
     levers: [
-      { key: "bill", label: "Invoice every visit the same day", revenue: act.invoices.total_eur / (months / 12), margin: 1, conv: 1, fixed: true, tab: "invoices",
-        note: "Work already done: every euro invoiced is margin. Lyon part approximate (contract judged by client code).", lyon: Number(uninvoicedByBranch.Lyon.eur) / (months / 12) },
+      { key: "bill", label: "Invoice every visit the same day", revenue: act.invoices.total_eur / (months / 12), margin: 1, conv: billConv(), fixed: true, tab: "invoices",
+        note: "Work already done: every euro invoiced is margin. Realization measured: Lyon (paper) brought down to the Paris rate (field app); Paris assumed unchanged. Lyon part approximate (contract judged by client code).", lyon: Number(uninvoicedByBranch.Lyon.eur) / (months / 12) },
       { key: "warranty", label: "Claim manufacturer warranties", revenue: act.warranties.total_eur / (months / 12), margin: 1, conv: 0.9, tab: "warranties", note: "Refunded by the manufacturer: pure margin." },
       { key: "reprice", label: "Reprice loss-making contracts", revenue: Number(prof?.uplift_eur ?? 0), margin: 1, conv: 0.5, tab: "profitability",
         note: `${prof?.count ?? 0} contracts cost more than they bring in (full cost ${hourCost} €/h). Rise at renewal: pure margin if the client stays.` },

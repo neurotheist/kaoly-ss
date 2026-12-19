@@ -11,6 +11,7 @@ import { usePoll } from "@/lib/useApi";
 import { en } from "@/lib/en";
 import { DEFS } from "@/lib/cockpit/defs";
 import { Verdict, CascadeChart, type Result } from "@/components/direction/Cascade";
+import { BeforeAfter, type BA } from "@/components/direction/BeforeAfter";
 import { ProofPanel } from "@/components/direction/ProofPanel";
 import { AssumptionsPanel } from "@/components/direction/AssumptionsPanel";
 import { ReceivablesView, type Rec } from "@/components/direction/Receivables";
@@ -31,6 +32,7 @@ type Dg = {
 type Agent = { name: string; creates: string[]; reads: string; ai: boolean };
 type Item = Record<string, unknown>;
 type Cockpit = {
+  before_after: BA;
   bridge: Bridge;
   result: Result; claims: Claim[]; receivables: Rec;
   as_of: string; model: string; target: number; court_deadline: string; days_left: number; levers: Lever[]; waiting: number;
@@ -189,6 +191,7 @@ function PlanView({ d, why, go, openLever, openAssumptions }: { d: Cockpit; why:
         <span>· {num(d.days_left)} days before 30 June 2027, the plan deadline</span>
         <button onClick={() => why("result_effect")} className="inline-flex items-center gap-1 font-medium text-sky-700">Why profit and not revenue? <CircleHelp size={14} /></button>
       </div>
+      <BeforeAfter d={d.before_after} />
       <Verdict r={d.result} onAssumptions={openAssumptions} />
       <CascadeChart r={d.result} onLever={openLever} />
       <div className="flex flex-wrap gap-x-8 gap-y-1 px-1 text-sm text-slate-500">
