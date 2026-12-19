@@ -113,7 +113,7 @@ export default function OntologyPage() {
           {s === 0 && <Intro onStart={next} />}
 
           {s > 0 && (
-            <div className="relative w-full max-w-[1000px]" style={{ perspective: "1600px" }}>
+            <div className="relative w-full max-w-[940px]" style={{ perspective: "1400px" }}>
               {/* layers above the board */}
               <div className="mb-3 grid gap-2">
                 <Fade show={on(11)}>
@@ -141,8 +141,8 @@ export default function OntologyPage() {
               </div>
 
               {/* the board */}
-              <div className="relative mx-auto transition-transform duration-1000" style={{ transform: `rotateX(${s >= 6 ? 50 : 54}deg)`, transformStyle: "preserve-3d", transformOrigin: "50% 60%" }}>
-                <div className="relative aspect-[2.2/1] w-full rounded-[18px] border border-white/15" style={{ background: "linear-gradient(180deg,#1a1830 0%,#12111f 100%)", boxShadow: "0 60px 120px -30px rgba(90,78,230,0.45), inset 0 0 0 1px rgba(255,255,255,0.04)" }}>
+              <div className="relative mx-auto transition-transform duration-1000" style={{ transform: `rotateX(${s >= 6 ? 48 : 52}deg)`, transformStyle: "preserve-3d", transformOrigin: "50% 60%" }}>
+                <div className="relative aspect-[2.3/1] w-full rounded-[18px] border border-white/15" style={{ transformStyle: "preserve-3d", background: "linear-gradient(180deg,#1a1830 0%,#12111f 100%)", boxShadow: "0 60px 120px -30px rgba(90,78,230,0.45), inset 0 0 0 1px rgba(255,255,255,0.04)" }}>
                   <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
                     <defs><pattern id="g" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="0.15" /></pattern></defs>
                     <rect width="100" height="100" fill="url(#g)" />
@@ -161,7 +161,7 @@ export default function OntologyPage() {
                   {on(3) && LINKS.map(([a, v, b]) => {
                     const A = OBJ[a], B = OBJ[b];
                     const hit = !lit || (lit.has(a) && lit.has(b));
-                    return <span key={a + v + b} className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[9px] text-white/45 transition-opacity" style={{ left: `${(A.x + B.x) / 2}%`, top: `${(A.y + B.y) / 2}%`, opacity: hit ? 1 : 0.15 }}>{v}</span>;
+                    return <span key={a + v + b} className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] italic text-white/55 transition-opacity" style={{ left: `${(A.x + B.x) / 2}%`, top: `${(A.y + B.y) / 2}%`, opacity: hit ? 1 : 0.15 }}>{v}</span>;
                   })}
                   {(Object.keys(OBJ) as Key[]).map((k, i) => {
                     const o = OBJ[k]; const I = o.icon;
@@ -171,15 +171,15 @@ export default function OntologyPage() {
                         <button
                           onMouseEnter={() => setHover(k)} onMouseLeave={() => setHover(null)}
                           className="flex flex-col items-center gap-1 transition-all duration-700"
-                          style={{ transform: `rotateX(-${s >= 6 ? 50 : 54}deg)`, transformOrigin: "50% 100%", opacity: on(2) ? (hit ? 1 : 0.25) : 0, transitionDelay: on(2) ? `${i * 70}ms` : "0ms" }}
+                          style={{ transform: `rotateX(-${s >= 6 ? 48 : 52}deg)`, transformOrigin: "50% 100%", opacity: on(2) ? (hit ? 1 : 0.25) : 0, transitionDelay: on(2) ? `${i * 70}ms` : "0ms" }}
                         >
-                          <span className={`grid h-10 w-10 place-items-center rounded-xl border bg-[#191733] shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8)] ${lit?.has(k) ? "border-[#b1aaff] shadow-[0_0_24px_rgba(143,134,251,0.6)]" : "border-white/25"}`}>
-                            <I size={18} className="text-white/90" strokeWidth={1.6} />
+                          <span className={`grid h-12 w-12 place-items-center rounded-xl border bg-[#191733] shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8)] ${lit?.has(k) ? "border-[#b1aaff] shadow-[0_0_24px_rgba(143,134,251,0.6)]" : "border-white/25"}`}>
+                            <I size={22} className="text-white/90" strokeWidth={1.6} />
                           </span>
-                          <span className="rounded border border-white/20 bg-black/60 px-1.5 py-[1px] text-[10px] text-white/90">{k}</span>
+                          <span className="rounded border border-white/20 bg-black/60 px-2 py-[2px] text-[12px] font-medium text-white">{k}</span>
                         </button>
                         {hover === k && (
-                          <div className="absolute left-1/2 top-0 z-30 w-48 -translate-x-1/2 -translate-y-[115%] rounded-lg border border-white/15 bg-[#0e0d1c]/95 p-2.5 text-left shadow-2xl" style={{ transform: `translate(-50%,-115%) rotateX(-${s >= 6 ? 50 : 54}deg)` }}>
+                          <div className="absolute left-1/2 top-0 z-30 w-48 -translate-x-1/2 -translate-y-[115%] rounded-lg border border-white/15 bg-[#0e0d1c]/95 p-2.5 text-left shadow-2xl" style={{ transform: `translate(-50%,-115%) rotateX(-${s >= 6 ? 48 : 52}deg)` }}>
                             <div className="mb-1 text-[11px] font-semibold">{k}</div>
                             {o.props.map(([p, v]) => <div key={p} className="flex justify-between text-[10px]"><span className="text-white/45">{p}</span><span className="text-white/85">{v}</span></div>)}
                           </div>
@@ -217,7 +217,7 @@ export default function OntologyPage() {
 
           {/* caption */}
           {step && (
-            <div key={s} className="ont-rise mt-8 w-full max-w-[760px] text-center">
+            <div key={s} className="ont-rise mt-6 w-full max-w-[760px] pb-16 text-center">
               <div className="text-[11px] uppercase tracking-[0.25em] text-[#b1aaff]">Step {s} of {N}</div>
               <h2 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{step.title}</h2>
               <p className="mx-auto mt-2 max-w-[620px] text-[15px] leading-relaxed text-white/65">{step.body}</p>
@@ -275,7 +275,7 @@ function Intro({ onStart }: { onStart: () => void }) {
 }
 
 function Fade({ show, children }: { show: boolean; children: React.ReactNode }) {
-  return <div className={`transition-all duration-700 ${show ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`}>{children}</div>;
+  return <div className={`transition-all duration-700 ${show ? "max-h-[400px] translate-y-0 opacity-100" : "pointer-events-none max-h-0 -translate-y-2 overflow-hidden opacity-0"}`}>{children}</div>;
 }
 function Panel({ title, children, center }: { title: string; children: React.ReactNode; center?: boolean }) {
   return (
