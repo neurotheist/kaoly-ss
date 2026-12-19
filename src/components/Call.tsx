@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot, Mic, PhoneOff, Send } from "lucide-react";
 import { GREETING } from "@/lib/call";
+import { bestVoice, frenchVoices, saveVoice, speakNatural } from "@/lib/voice";
 
 type SR = {
   lang: string; continuous: boolean; interimResults: boolean; start: () => void; stop: () => void; abort: () => void;
@@ -21,6 +22,14 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
   const [typed, setTyped] = useState("");
   const [err, setErr] = useState("");
   const [secs, setSecs] = useState(0);
+  const [voices, setVoices] = useState<{ name: string; local: boolean }[]>([]);
+  const [voice, setVoice] = useState("");
+  useEffect(() => {
+    const load = () => { setVoices(frenchVoices().map((v) => ({ name: v.name, local: v.localService }))); setVoice(bestVoice()?.name ?? ""); };
+    load();
+    window.speechSynthesis?.addEventListener?.("voiceschanged", load);
+    return () => window.speechSynthesis?.removeEventListener?.("voiceschanged", load);
+  }, []);
   const jobId = useRef<string | null>(null);
   const rec = useRef<SR | null>(null);
   const finalText = useRef("");
@@ -64,20 +73,7 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
   function speak(text: string) {
     if (ended.current) return;
     setPhase("speaking");
-    const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
-    if (!synth) { listen(); return; }
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "fr-FR"; u.rate = 1.05;
-    const fr = synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith("fr"));
-    if (fr) u.voice = fr;
-    let next = false;
-    const go = () => { if (!next) { next = true; listen(); } };
-    u.onend = go;
-    u.onerror = go;
-    // some phones never fire onend: start listening anyway after the expected duration
-    setTimeout(go, 1500 + text.split(" ").length * 380);
-    synth.speak(u);
+    speakNatural(text, () => listen());
   }
 
   async function send(text: string) {
@@ -96,11 +92,7 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
       if (j.done) {
         ended.current = true;
         setPhase("speaking");
-        const synth = window.speechSynthesis;
-        const u = new SpeechSynthesisUtterance(j.reply); u.lang = "fr-FR";
-        const fin = () => onDone(j.jobId!);
-        u.onend = fin; setTimeout(fin, 1500 + j.reply.split(" ").length * 380);
-        synth?.cancel(); synth?.speak(u);
+        speakNatural(j.reply, () => onDone(j.jobId!));
       } else speak(j.reply);
     } catch {
       busy.current = false;
@@ -133,6 +125,13 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
         <div className={`grid h-20 w-20 place-items-center rounded-full bg-white/10 ${phase === "speaking" ? "ring-4 ring-emerald-300/60 animate-pulse" : ""}`}><Bot size={36} /></div>
         <div className="mt-3 text-lg font-semibold">Brévane assistance</div>
         <div className="text-xs text-white/60">{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")} · {label}</div>
+        {voices.length > 1 && (
+          <label className="mt-2 flex items-center gap-1.5 text-[11px] text-white/60">Voice
+            <select value={voice} onChange={(e) => { saveVoice(e.target.value); setVoice(e.target.value); }} className="max-w-48 rounded bg-white/10 px-1.5 py-0.5 text-white">
+              {voices.map((v) => <option key={v.name} value={v.name} className="text-slate-900">{v.name.replace(/Microsoft |Google /, "")}</option>)}
+            </select>
+          </label>
+        )}
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto px-4">
         {turns.map((t, i) => (
