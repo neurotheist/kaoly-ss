@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Clock, History, Loader2, MapPin, Package, Snowflake }
 import { Voice } from "@/components/Voice";
 import { post, usePoll } from "@/lib/useApi";
 import type { Job } from "@/lib/store";
+import { en } from "@/lib/en";
 
 type Sched = {
   id: string; date: string; slot: string; branch: string; client_name: string; client_address: string | null; client_sources: string[];
@@ -115,7 +116,7 @@ export default function TechPage() {
         </div>
         <div className="mt-3 space-y-2 text-sm">
           {m && (
-            <Info icon={<Snowflake size={15} />} title={`${m.type} · ${m.location}`}>
+            <Info icon={<Snowflake size={15} />} title={`${en(m.type)} · ${en(m.location)}`}>
               {m.brand} {m.model} · {m.refrigerant ?? "—"} · installed {m.installed?.slice(0, 4) ?? "?"} · {m.breakdowns} breakdowns / {m.returns} return visits in 2 years
             </Info>
           )}
@@ -142,7 +143,7 @@ export default function TechPage() {
           {job.awaiting_part && <Info icon={<Package size={15} />} title="Part to bring">{job.awaiting_part}</Info>}
           {job.history.length > 0 && (
             <Info icon={<History size={15} />} title="Latest jobs (Paris + Lyon)">
-              {job.history.map((h) => <div key={h} className="truncate">{h}</div>)}
+              {job.history.map((h) => <div key={h} className="truncate">{en(h)}</div>)}
             </Info>
           )}
         </div>
@@ -166,15 +167,15 @@ export default function TechPage() {
           <div className="text-xs font-semibold text-slate-700">To load for my next visits</div>
           {awaited.length + asked.length === 0 && <p className="mt-1 text-xs text-slate-400">Nothing special.</p>}
           <ul className="mt-2 space-y-2">
-            {asked.map((a) => <li key={a.id} className="flex items-start gap-2 text-sm"><Package size={15} className="mt-0.5 text-sky-600" /><span><b>{a.p.label}</b> <span className="text-xs text-slate-400">({a.p.ref})</span><br /><span className="text-xs text-slate-500">Requested by voice · {a.client}</span></span></li>)}
-            {awaited.map((j) => <li key={j.id} className="flex items-start gap-2 text-sm"><Package size={15} className="mt-0.5 text-amber-600" /><span><b>{j.awaiting_part_label ?? j.awaiting_part}</b> <span className="text-xs text-slate-400">({j.awaiting_part})</span><br /><span className="text-xs text-slate-500">{new Date(j.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })} · {j.client_name}</span></span></li>)}
+            {asked.map((a) => <li key={a.id} className="flex items-start gap-2 text-sm"><Package size={15} className="mt-0.5 text-sky-600" /><span><b>{en(a.p.label)}</b> <span className="text-xs text-slate-400">({a.p.ref})</span><br /><span className="text-xs text-slate-500">Requested by voice · {a.client}</span></span></li>)}
+            {awaited.map((j) => <li key={j.id} className="flex items-start gap-2 text-sm"><Package size={15} className="mt-0.5 text-amber-600" /><span><b>{en(j.awaiting_part_label ?? j.awaiting_part)}</b> <span className="text-xs text-slate-400">({j.awaiting_part})</span><br /><span className="text-xs text-slate-500">{new Date(j.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })} · {j.client_name}</span></span></li>)}
           </ul>
         </div>
         <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
           <div className="text-xs font-semibold text-slate-700">Proposed new kit (current kit dates from 2019)</div>
           <p className="mt-1 text-xs text-slate-500">The parts that most often forced a return visit. To add:</p>
           <ul className="mt-2 space-y-1.5">
-            {meta.vanKit.add.slice(0, 8).map((a) => <li key={a.ref} className="flex justify-between gap-2 text-xs"><span className="text-slate-800">{a.label}</span><span className="shrink-0 text-slate-400">{a.returns_caused} return visits</span></li>)}
+            {meta.vanKit.add.slice(0, 8).map((a) => <li key={a.ref} className="flex justify-between gap-2 text-xs"><span className="text-slate-800">{en(a.label)}</span><span className="shrink-0 text-slate-400">{a.returns_caused} return visits</span></li>)}
           </ul>
           <p className="mt-2 text-xs text-slate-500">And {meta.vanKit.remove_count} of the {meta.vanKit.kit_refs} parts in the current kit are used less than once a month: return them to the warehouse.</p>
         </div>
@@ -338,9 +339,9 @@ export default function TechPage() {
 }
 
 const TASK: Record<string, { label: string; cls: string; dot: string; verb: (j: Sched) => string }> = {
-  breakdown: { label: "Breakdown", cls: "border-red-500 bg-red-50 text-red-900", dot: "bg-red-500", verb: (j) => `Repair: ${j.machine?.type.toLowerCase() ?? (j.live && j.note ? j.note.toLowerCase() : "equipment")}` },
-  return: { label: "Return with part", cls: "border-amber-500 bg-amber-50 text-amber-900", dot: "bg-amber-500", verb: (j) => `Come back to finish: ${j.machine?.type.toLowerCase() ?? "equipment"}` },
-  preventive: { label: "Preventive maintenance", cls: "border-emerald-600 bg-emerald-50 text-emerald-900", dot: "bg-emerald-600", verb: (j) => `Maintenance: ${j.machine?.type.toLowerCase() ?? "equipment"}` },
+  breakdown: { label: "Breakdown", cls: "border-red-500 bg-red-50 text-red-900", dot: "bg-red-500", verb: (j) => `Repair: ${en(j.machine?.type).toLowerCase() || (j.live && j.note ? j.note.toLowerCase() : "equipment")}` },
+  return: { label: "Return with part", cls: "border-amber-500 bg-amber-50 text-amber-900", dot: "bg-amber-500", verb: (j) => `Come back to finish: ${en(j.machine?.type).toLowerCase() || "equipment"}` },
+  preventive: { label: "Preventive maintenance", cls: "border-emerald-600 bg-emerald-50 text-emerald-900", dot: "bg-emerald-600", verb: (j) => `Maintenance: ${en(j.machine?.type).toLowerCase() || "equipment"}` },
   leak_check: { label: "Leak check", cls: "border-violet-500 bg-violet-50 text-violet-900", dot: "bg-violet-500", verb: () => "Leak check" },
 };
 

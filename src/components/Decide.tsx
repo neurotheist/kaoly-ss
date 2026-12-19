@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Pencil, X } from "lucide-react";
+import { en } from "@/lib/en";
 
 export type DecisionView = { decision: "validate" | "modify" | "refuse"; amount: number; reason?: string; by: string; at: string } | null;
 
@@ -39,7 +40,7 @@ export function Decide({ amount, decision, onSubmit, warn, compact }: {
 
   return (
     <div className="space-y-1.5">
-      {warn?.map((w) => <div key={w} className="text-[11px] text-amber-300">⚠ {w}</div>)}
+      {warn?.map((w) => <div key={w} className="text-[11px] text-amber-300">⚠ {en(w)}</div>)}
       {mode === "idle" && (
         <div className="flex gap-1.5">
           <button disabled={busy || needReason} title={needReason ? "A written human check is required: use Edit" : ""} onClick={() => send({ decision: "validate" })}

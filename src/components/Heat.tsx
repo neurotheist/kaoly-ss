@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CloudSun, Loader2, Mail, ThermometerSun } from "lucide-react";
 import { post, usePoll } from "@/lib/useApi";
+import { en } from "@/lib/en";
 
 type Live = { replay?: { from: string; to: string; actual_requests: number; normal_requests: number } | null; forecast: { date: string; tmax: number }[] | null; bands: { band: string; days: number; per_day: number }[] | null; factor_hot: number | null; hot_days_ahead: number; extra_breakdowns: number | null; error?: string };
 type Target = { client_id: string; client: string; branch: string; tier: string | null; hot_machines: number; machines: number; r404a: number; max_risk: number; worst: string; offer: string; value: number };
@@ -137,7 +138,7 @@ export function HeatSection() {
                 return [
                   <tr key={t.client_id} className="border-t border-white/5 text-slate-300">
                     <td className="py-1.5">{t.client}</td>
-                    <td>{t.worst}{t.r404a ? <span className="ml-1 text-amber-300">R404A</span> : null}</td>
+                    <td>{en(t.worst)}{t.r404a ? <span className="ml-1 text-amber-300">R404A</span> : null}</td>
                     <td>{Math.round(t.max_risk * 100)} %</td>
                     <td>{t.tier ?? "none"}</td>
                     <td>{t.offer}</td>

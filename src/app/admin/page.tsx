@@ -7,6 +7,7 @@ import { actorFr, actionFr, objectFr } from "@/lib/fr";
 import { usePoll } from "@/lib/useApi";
 import { Decide, sendDecision, type DecisionView } from "@/components/Decide";
 import type { InvoiceDraft, VisitReport } from "@/lib/ontology";
+import { en } from "@/lib/en";
 
 type Draft = { channel: string; subject: string; message: string; at: string; model: string };
 type Item = Record<string, unknown> & { id: string; amount?: number; decision: DecisionView; draft?: Draft | null };
@@ -25,6 +26,8 @@ const eur = (n: number) => n.toLocaleString("en-GB", { style: "currency", curren
 const eur2 = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "EUR" });
 const KIND: Record<string, string> = { breakdown: "Breakdown", return: "Return visit", leak_check: "Leak check", absent: "Client absent", preventive: "Preventive" };
 const ACT: Record<string, string> = { archive: "archived", validate: "approved", modify: "edited", refuse: "refused", draft: "drafted", send: "approved sending" };
+
+const tx = (v: React.ReactNode) => (typeof v === "string" ? en(v) : v);
 
 const COLS: Record<string, [string, (i: Item) => React.ReactNode][]> = {
   invoices: [["Job", (i) => i.id], ["Branch", (i) => String(i.branch)], ["Date", (i) => String(i.date ?? "")], ["Type", (i) => KIND[String(i.kind)] ?? String(i.kind)],
@@ -108,7 +111,7 @@ export default function Admin() {
                 <div key={l.id} className="rounded-xl border border-white/10 bg-black/20 p-4">
                   <div className="flex flex-wrap items-baseline gap-2">
                     <span className="font-semibold text-white">{l.client}</span>
-                    <span className="text-xs text-slate-400">{l.branch} · {l.invoice?.tier} · {new Date(l.createdAt).toLocaleTimeString("en-GB")}</span>
+                    <span className="text-xs text-slate-400">{l.branch} · {en(l.invoice?.tier)} · {new Date(l.createdAt).toLocaleTimeString("en-GB")}</span>
                     <a href={`/api/invoice/${l.id}`} target="_blank" rel="noreferrer" className="ml-auto flex items-center gap-1 rounded-lg border border-white/15 px-2 py-1 text-xs"><FileText size={13} /> Invoice PDF</a>
                     <span className="text-lg font-semibold tabular-nums text-white">{eur2(l.invoice?.total_ht ?? 0)} HT</span>
                   </div>
@@ -117,8 +120,8 @@ export default function Admin() {
                     <tbody>
                       {l.invoice?.lines.map((x, k) => (
                         <tr key={k} className="border-t border-white/5">
-                          <td className="py-1">{x.label}</td>
-                          <td className="py-1 text-slate-400">{x.rule}</td>
+                          <td className="py-1">{en(x.label)}</td>
+                          <td className="py-1 text-slate-400">{en(x.rule)}</td>
                           <td className={`py-1 text-right tabular-nums ${x.covered ? "text-slate-500 line-through" : ""}`}>{eur2(x.qty * x.unit)}</td>
                           <td className="py-1 text-right tabular-nums">{eur2(x.total)}</td>
                         </tr>
@@ -190,7 +193,7 @@ export default function Admin() {
                         <span className="text-sm font-semibold tabular-nums text-white">{i.amount ? eur2(Number(i.amount)) : "—"}</span>
                       </div>
                       <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-slate-400">
-                        {COLS[tab]?.slice(1).map(([h, f]) => <div key={h}><span className="text-slate-500">{h} : </span><span className="text-slate-200">{f(i)}</span></div>)}
+                        {COLS[tab]?.slice(1).map(([h, f]) => <div key={h}><span className="text-slate-500">{h} : </span><span className="text-slate-200">{tx(f(i))}</span></div>)}
                       </div>
                       {tab === "invoices" && <a href={`/api/invoice/${i.id}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sky-400"><FileText size={12} /> Invoice PDF</a>}
                       {i.draft && (
@@ -220,7 +223,7 @@ export default function Admin() {
                       {rows.map((i) => (
                         <Fragment key={i.id}>
                           <tr className="border-t border-white/5 align-top">
-                            {COLS[tab]?.map(([h, f]) => <td key={h} className="px-2 py-2">{f(i)}</td>)}
+                            {COLS[tab]?.map(([h, f]) => <td key={h} className="px-2 py-2">{tx(f(i))}</td>)}
                             <td className="px-2 py-2 text-right tabular-nums text-white">
                               {i.amount ? eur2(Number(i.amount)) : "—"}
                               {tab === "invoices" && <a href={`/api/invoice/${i.id}`} target="_blank" rel="noreferrer" className="ml-1.5 inline-flex align-middle text-sky-400" title="Invoice PDF"><FileText size={13} /></a>}

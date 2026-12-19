@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Award, Clock, Languages, Loader2, Package, Search, Users, Wrench } from "lucide-react";
 import { post, usePoll } from "@/lib/useApi";
 import type { Profile } from "@/lib/dispatch";
+import { en } from "@/lib/en";
 
 type Week = { date: string; status: string; oncall: boolean; slots: { slot: string; busy: boolean; what: string | null; live: boolean }[] }[];
 type T = Profile & { week: Week; languages: string[]; languages_by: string | null; live_jobs: { id: string; client: string; date: string; slot: string; state: string }[] };
@@ -75,7 +76,7 @@ export default function Techniciens() {
         {t && (
           <main className="space-y-4">
             <div className="rounded-2xl bg-slate-900 p-4 text-white">
-              <div className="text-xs text-sky-300">{t.role} · {t.branch} · since {new Date(t.since).getFullYear()} ({Math.round(t.years)} yrs)</div>
+              <div className="text-xs text-sky-300">{en(t.role)} · {t.branch} · since {new Date(t.since).getFullYear()} ({Math.round(t.years)} yrs)</div>
               <h1 className="mt-1 text-xl font-semibold">{t.name}</h1>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Dark v={t.level ?? "—"} l="level (HR record)" icon={<Award size={13} />} />
@@ -91,14 +92,14 @@ export default function Techniciens() {
                 <div className="text-xs font-semibold text-slate-700">Skills (derived from their real repairs)</div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-white">{t.skill === "froid" ? "Commercial refrigeration" : "Professional kitchen"}</span>
-                  {t.types.filter((x) => x.n >= 10).map((x) => { const [lbl, cls] = skillOf(x); return <span key={x.type} className={`rounded-full px-2 py-0.5 text-[11px] ${cls}`}>{x.type} · {lbl}</span>; })}
+                  {t.types.filter((x) => x.n >= 10).map((x) => { const [lbl, cls] = skillOf(x); return <span key={x.type} className={`rounded-full px-2 py-0.5 text-[11px] ${cls}`}>{en(x.type)} · {lbl}</span>; })}
                 </div>
                 <p className="mt-1 text-[10px] text-slate-400">Expert: 20+ repairs and 70% fixed first time. Skilled: 10+ and 60%.</p>
                 <div className="mt-4 text-xs font-semibold text-slate-700">Machines they have worked on (repairs, 2 years)</div>
                 <div className="mt-2 space-y-1.5">
                   {t.types.map((x) => (
                     <div key={x.type} className="flex items-center gap-2 text-xs">
-                      <span className="w-40 shrink-0 truncate text-slate-600">{x.type}</span>
+                      <span className="w-40 shrink-0 truncate text-slate-600">{en(x.type)}</span>
                       <div className="h-2.5 flex-1 rounded-sm bg-slate-100"><div className={`h-full rounded-r ${x.fix >= 0.7 ? "bg-emerald-500" : x.fix >= 0.6 ? "bg-sky-500" : "bg-amber-500"}`} style={{ width: `${x.fix * 100}%` }} /></div>
                       <span className="w-20 shrink-0 text-right text-slate-700">{pct(x.fix)} <span className="text-slate-400">({x.n})</span></span>
                     </div>
@@ -155,7 +156,7 @@ export default function Techniciens() {
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="text-xs font-semibold text-slate-700">Van · {t.van.refs} parts</div>
                   {t.van.missing.length ? (
-                    <ul className="mt-2 space-y-1">{t.van.missing.map((m) => <li key={m.ref} className="flex justify-between gap-2 text-[11px]"><span className="text-slate-600">{m.label} <span className="text-slate-400">({m.ref})</span></span><span className="shrink-0 text-amber-700">{m.have}/{m.target}</span></li>)}</ul>
+                    <ul className="mt-2 space-y-1">{t.van.missing.map((m) => <li key={m.ref} className="flex justify-between gap-2 text-[11px]"><span className="text-slate-600">{en(m.label)} <span className="text-slate-400">({m.ref})</span></span><span className="shrink-0 text-amber-700">{m.have}/{m.target}</span></li>)}</ul>
                   ) : <p className="mt-1 text-[11px] text-slate-500">Kit complete.</p>}
                 </div>
               </div>

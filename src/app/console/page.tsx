@@ -6,6 +6,7 @@ import { post, usePoll } from "@/lib/useApi";
 import { Decide, sendDecision } from "@/components/Decide";
 import type { AuditEvent, Job, Step } from "@/lib/store";
 import type { InvoiceDraft, Match, Offer, Request, VisitReport } from "@/lib/ontology";
+import { en } from "@/lib/en";
 
 type Meta = {
   model: string; store: string; aiConfigured: boolean;
@@ -235,8 +236,8 @@ function Outputs({ job }: { job: Job }) {
           <div className="mt-2 flex justify-between text-sm"><span className="text-slate-400">Total HT · TTC</span><span className="font-semibold text-white">{eur(inv.total_ht)} · {eur(inv.total_ttc)}</span></div>
           <a href={`/api/invoice/${job.id}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs text-sky-400"><FileText size={12} /> View invoice PDF</a>
           {inv.warranty?.map((w) => <div key={w.part} className="mt-2 rounded-lg bg-sky-500/10 px-2.5 py-1.5 text-[11px] text-sky-200">Warranty claim ready: {w.label}, {eur(w.claim_eur)} from {w.brand} before {w.deadline}</div>)}
-          {inv.blocked?.map((b) => <div key={b} className="mt-1 text-[11px] font-medium text-red-300">⛔ {b}</div>)}
-          {inv.notes.map((n) => <div key={n} className="mt-1 text-[11px] text-amber-200/80">• {n}</div>)}
+          {inv.blocked?.map((b) => <div key={b} className="mt-1 text-[11px] font-medium text-red-300">⛔ {en(b)}</div>)}
+          {inv.notes.map((n) => <div key={n} className="mt-1 text-[11px] text-amber-200/80">• {en(n)}</div>)}
         </Panel>
       )}
       {offer && (
