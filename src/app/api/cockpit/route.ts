@@ -26,10 +26,10 @@ export async function GET() {
 
   const months = 24; // the visit history covers 24 months (pipeline/backoffice.py)
   const levers = [
-    { key: "bill", label: "Facturer chaque visite, le jour même", owner: "Direction financière", potential: a.invoices.total_eur / (months / 12), signed: signed(["invoices", "live"]), actions: nSigned(["invoices", "live"]), def: "lever_bill" },
-    { key: "contracts", label: "Reconquérir les contrats échus", owner: "Direction commerciale", potential: a.contracts.lapsed_eur, signed: signed(["contracts"]), actions: nSigned(["contracts"]), def: "lever_contracts" },
-    { key: "leak", label: "Vendre les contrôles d'étanchéité dus", owner: "Direction des opérations", potential: a.leak_checks.total_eur, signed: signed(["leak_checks"]), actions: nSigned(["leak_checks"]), def: "lever_leak" },
-    { key: "warranty", label: "Réclamer chaque garantie constructeur", owner: "Achats et garanties", potential: a.warranties.total_eur / (months / 12), signed: signed(["warranties"]), actions: nSigned(["warranties"]), def: "lever_warranty" },
+    { key: "bill", label: "Invoice every visit, the same day", owner: "Finance", potential: a.invoices.total_eur / (months / 12), signed: signed(["invoices", "live"]), actions: nSigned(["invoices", "live"]), def: "lever_bill" },
+    { key: "contracts", label: "Win back lapsed contracts", owner: "Sales", potential: a.contracts.lapsed_eur, signed: signed(["contracts"]), actions: nSigned(["contracts"]), def: "lever_contracts" },
+    { key: "leak", label: "Sell the leak checks due", owner: "Operations", potential: a.leak_checks.total_eur, signed: signed(["leak_checks"]), actions: nSigned(["leak_checks"]), def: "lever_leak" },
+    { key: "warranty", label: "Claim every manufacturer warranty", owner: "Purchasing and warranties", potential: a.warranties.total_eur / (months / 12), signed: signed(["warranties"]), actions: nSigned(["warranties"]), def: "lever_warranty" },
   ];
 
   // Measured margins and conversion rates per lever (src/lib/cockpit/bridge.ts)
@@ -37,7 +37,7 @@ export async function GET() {
 
   // From sales to result: the cascade the CEO reads first (src/lib/cockpit/result.ts). Assumptions = the CFO's latest signed set, else the unsigned defaults.
   const cur = asSets[0] ?? null;
-  const OWNER: Record<LeverKey, string> = { bill: "Direction financière", warranty: "Achats et garanties", reprice: "Direction commerciale", contracts: "Direction commerciale", leak: "Direction des opérations" };
+  const OWNER: Record<LeverKey, string> = { bill: "Finance", warranty: "Purchasing and warranties", reprice: "Sales", contracts: "Sales", leak: "Operations" };
   const TABS: Record<LeverKey, string[]> = { bill: ["invoices", "live"], warranty: ["warranties"], reprice: ["profitability"], contracts: ["contracts"], leak: ["leak_checks"] };
   const defaults = Object.fromEntries(bridge.levers.map((l) => [l.key, { margin: l.margin, realization: l.conv }])) as Assumptions;
   const result = {
@@ -53,10 +53,10 @@ export async function GET() {
   const R = receivables();
   const revisits = L.bottlenecks[3] as { Paris: string; Lyon: string };
   const claims = [
-    { who: "Directeur de l'agence de Lyon", says: "Lyon est plus rentable que Paris, avec deux fois moins de revisites.", verdict: "contradicted", data: `Part de revisites : Paris ${revisits.Paris}, Lyon ${revisits.Lyon}. Quasi identique.`, source: "Interventions terminées Paris et Lyon (type revisite / retour)" },
-    { who: "Directeur de l'agence de Lyon", says: "Lyon est plus rentable que Paris.", verdict: "unmeasurable", data: "Aucun résultat par agence n'est affiché : il n'existe pas de comptabilité analytique par site. La DAF dit ne pouvoir ni confirmer ni contredire.", source: "Entretien de la DAF" },
-    { who: "Présidente", says: "Tout ce qu'on fait est facturé.", verdict: "contradicted", data: `${(a.invoices.count).toLocaleString("fr-FR")} visites terminées sans facture sur 24 mois (${Math.round(a.invoices.total_eur / 1000)} k€ HT).`, source: "Interventions et factures Sage et EBP" },
-    { who: "DAF", says: `Le DSO est d'environ ${R.dso.claimed_days} jours.`, verdict: "contradicted", data: `${Math.round(R.dso.computed_days)} jours en comptant les factures encore ouvertes (créances ${(R.dso.open_ttc / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} M€ ÷ ventes TTC des 12 derniers mois × 365).`, source: "Factures Sage et EBP" },
+    { who: "Lyon branch manager", says: "Lyon is more profitable than Paris, with half as many return visits.", verdict: "contradicted", data: `Share of return visits: Paris ${revisits.Paris}, Lyon ${revisits.Lyon}. Almost identical.`, source: "Completed jobs Paris and Lyon (type return visit)" },
+    { who: "Lyon branch manager", says: "Lyon is more profitable than Paris.", verdict: "unmeasurable", data: "No result per branch is shown: there is no cost accounting per site. The CFO says she can neither confirm nor deny it.", source: "Interview with the CFO" },
+    { who: "CEO", says: "Everything we do is invoiced.", verdict: "contradicted", data: `${(a.invoices.count).toLocaleString("en-GB")} completed visits with no invoice over 24 months (${Math.round(a.invoices.total_eur / 1000)} k€ excl. VAT).`, source: "Jobs and invoices, Sage and EBP" },
+    { who: "CFO", says: `DSO is about ${R.dso.claimed_days} days.`, verdict: "contradicted", data: `${Math.round(R.dso.computed_days)} days counting invoices still open (receivables ${(R.dso.open_ttc / 1e6).toLocaleString("en-GB", { maximumFractionDigits: 2 })} M€ ÷ sales incl. VAT over the last 12 months × 365).`, source: "Sage and EBP invoices" },
   ];
 
   // DG decisions: state = last journal line about it (choices are never overwritten)
@@ -70,30 +70,30 @@ export async function GET() {
   const uninv = bar("uninvoiced");
   const flow = {
     steps: [
-      { key: "request", label: "Demande → technicien sur place", Paris: L.bottlenecks[2].Paris, Lyon: L.bottlenecks[2].Lyon, worst: "Paris", note: `Promesse Premium : 4 h. À Lyon seule la date est connue : pas comparable heure par heure.`, def: "flow_request" },
-      { key: "visit", label: "Intervention", Paris: `${L.bottlenecks[3].Paris} de revisites`, Lyon: `${L.bottlenecks[3].Lyon} de revisites`, worst: null, // 20 % vs 21 %: no real gap, so nothing is painted red
-        note: `${Math.round(L.time_bank.parts_cause_share * 100)} % faute de pièce dans le camion`, def: "flow_visit" },
-      { key: "report", label: "Rapport saisi", Paris: L.bottlenecks[1].Paris, Lyon: L.bottlenecks[1].Lyon, worst: "Lyon", note: `${L.time_bank.lyon_slips.toLocaleString("fr-FR")} bons papier retapés à Lyon`, def: "flow_report" },
-      { key: "invoice", label: "Facture émise", Paris: L.bottlenecks[0].Paris, Lyon: L.bottlenecks[0].Lyon, worst: "Lyon", bottleneck: true,
-        leak: { Paris: uninv.detail!.Paris, Lyon: uninv.detail!.Lyon }, note: "Après 6 semaines, la visite n'est jamais facturée", def: "flow_invoice" },
-      { key: "payment", label: "Paiement", Paris: "", Lyon: "", worst: null, note: `${a.reminders.never_reminded.toLocaleString("fr-FR")} factures échues jamais relancées`, cash: a.reminders.never_reminded_eur, def: "flow_payment" },
+      { key: "request", label: "Request → technician on site", Paris: L.bottlenecks[2].Paris, Lyon: L.bottlenecks[2].Lyon, worst: "Paris", note: `Premium promise: 4 h. In Lyon only the date is known: not comparable hour by hour.`, def: "flow_request" },
+      { key: "visit", label: "Visit", Paris: `${L.bottlenecks[3].Paris} return visits`, Lyon: `${L.bottlenecks[3].Lyon} return visits`, worst: null, // 20 % vs 21 %: no real gap, so nothing is painted red
+        note: `${Math.round(L.time_bank.parts_cause_share * 100)} % for lack of a part in the van`, def: "flow_visit" },
+      { key: "report", label: "Report entered", Paris: L.bottlenecks[1].Paris, Lyon: L.bottlenecks[1].Lyon, worst: "Lyon", note: `${L.time_bank.lyon_slips.toLocaleString("en-GB")} paper job sheets retyped in Lyon`, def: "flow_report" },
+      { key: "invoice", label: "Invoice issued", Paris: L.bottlenecks[0].Paris, Lyon: L.bottlenecks[0].Lyon, worst: "Lyon", bottleneck: true,
+        leak: { Paris: uninv.detail!.Paris, Lyon: uninv.detail!.Lyon }, note: "After 6 weeks, the visit is never invoiced", def: "flow_invoice" },
+      { key: "payment", label: "Payment", Paris: "", Lyon: "", worst: null, note: `${a.reminders.never_reminded.toLocaleString("en-GB")} overdue invoices never reminded`, cash: a.reminders.never_reminded_eur, def: "flow_payment" },
     ],
   };
 
   const money = {
     lost: [
-      { label: "Visites jamais facturées, au-delà de 6 semaines", eur: a.invoices.total_eur - a.invoices.still_billable_eur, count: a.invoices.count - a.invoices.still_billable_count, tab: "invoices_lost", def: "lost_invoices" },
-      { label: "Garanties hors délai, jamais réclamées", eur: a.warranties.lost_eur, count: a.warranties.count - a.warranties.claimable_now, tab: "warranties_lost", def: "lost_warranties" },
-      { label: "Facturé sous la grille (Paris)", eur: bar("underbilled").eur, count: (bar("underbilled").detail as unknown as { invoices: number }).invoices, tab: null, def: "lost_underbilled" },
+      { label: "Visits never invoiced, past 6 weeks", eur: a.invoices.total_eur - a.invoices.still_billable_eur, count: a.invoices.count - a.invoices.still_billable_count, tab: "invoices_lost", def: "lost_invoices" },
+      { label: "Warranties past the deadline, never claimed", eur: a.warranties.lost_eur, count: a.warranties.count - a.warranties.claimable_now, tab: "warranties_lost", def: "lost_warranties" },
+      { label: "Billed below the rate card (Paris)", eur: bar("underbilled").eur, count: (bar("underbilled").detail as unknown as { invoices: number }).invoices, tab: null, def: "lost_underbilled" },
     ],
     now: [
-      { label: "Visites de moins de 6 semaines à facturer", eur: a.invoices.still_billable_eur, count: a.invoices.still_billable_count, tab: "invoices", def: "now_invoices" },
-      { label: "Garanties encore dans les délais", eur: a.warranties.claimable_now_eur, count: a.warranties.claimable_now, tab: "warranties", def: "now_warranties" },
+      { label: "Visits under 6 weeks old to invoice", eur: a.invoices.still_billable_eur, count: a.invoices.still_billable_count, tab: "invoices", def: "now_invoices" },
+      { label: "Warranties still within the deadline", eur: a.warranties.claimable_now_eur, count: a.warranties.claimable_now, tab: "warranties", def: "now_warranties" },
     ],
-    cash: { label: "Factures échues jamais relancées (TTC)", eur: a.reminders.never_reminded_eur, count: a.reminders.never_reminded, tab: "reminders", def: "cash" },
+    cash: { label: "Overdue invoices never reminded (incl. VAT)", eur: a.reminders.never_reminded_eur, count: a.reminders.never_reminded, tab: "reminders", def: "cash" },
     yearly: [
-      { label: "Contrats échus par oubli, à reconquérir", eur: a.contracts.lapsed_eur, count: a.contracts.lapsed, tab: "contracts", def: "lever_contracts" },
-      { label: "Contrôles d'étanchéité à vendre", eur: a.leak_checks.total_eur, count: a.leak_checks.sales, tab: "leak_checks", def: "lever_leak" },
+      { label: "Contracts lapsed by oversight, to win back", eur: a.contracts.lapsed_eur, count: a.contracts.lapsed, tab: "contracts", def: "lever_contracts" },
+      { label: "Leak checks to sell", eur: a.leak_checks.total_eur, count: a.leak_checks.sales, tab: "leak_checks", def: "lever_leak" },
     ],
   };
 
@@ -103,13 +103,13 @@ export async function GET() {
 
   const ontology = {
     objects: [
-      { key: "Client", count: m.clients.golden_clients, note: `${m.clients.cross_branch_clients} clients présents à Paris et à Lyon, réunis` },
+      { key: "Client", count: m.clients.golden_clients, note: `${m.clients.cross_branch_clients} clients present in both Paris and Lyon, merged` },
       { key: "Machine", count: m.totals.machines },
       { key: "Contrat", count: m.totals.contracts },
-      { key: "Visite", count: m.totals.visits, note: `${m.lyon_machine_linking.auto_linked.toLocaleString("fr-FR")} bons de Lyon reliés à leur machine par règle, ${m.lyon_machine_linking.unmatched} « à vérifier »` },
+      { key: "Visite", count: m.totals.visits, note: `${m.lyon_machine_linking.auto_linked.toLocaleString("en-GB")} Lyon job sheets linked to their machine by rule, ${m.lyon_machine_linking.unmatched} "to check"` },
       { key: "Pièce", count: m.totals.parts },
       { key: "Facture", count: null },
-      { key: "Technicien", count: m.totals.staff, note: "salariés" },
+      { key: "Technicien", count: m.totals.staff, note: "employees" },
     ],
     links: [
       ["Client", "possède", "Machine"], ["Client", "signe", "Contrat"], ["Contrat", "couvre", "Machine"], ["Visite", "sur", "Machine"],

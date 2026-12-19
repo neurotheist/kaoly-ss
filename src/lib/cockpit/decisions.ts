@@ -8,8 +8,8 @@ export type DgDecision = {
 };
 
 type VanKit = { returns_avoidable: number; hours_per_return: number; stock_cost_all_vans: number; freed_stock_value: number; safeguard_limit: number; return_visits_total: number; months_of_data: number };
-const n = (x: number) => Math.round(x).toLocaleString("fr-FR");
-const k = (x: number) => `${Math.round(x / 1000).toLocaleString("fr-FR")} k€`;
+const n = (x: number) => Math.round(x).toLocaleString("en-GB");
+const k = (x: number) => `${Math.round(x / 1000).toLocaleString("en-GB")} k€`;
 
 export function dgDecisions(): DgDecision[] {
   const a = actions() as unknown as Record<string, Record<string, number>>;
@@ -19,59 +19,59 @@ export function dgDecisions(): DgDecision[] {
   return [
     {
       id: "dg-6-semaines",
-      title: "Lever la règle des 6 semaines ?",
-      why: `Un rapport non facturé après 6 semaines n'est jamais facturé. ${n(a.invoices.count - a.invoices.still_billable_count)} visites sont bloquées par cette règle.`,
-      impact: `${k(a.invoices.total_eur - a.invoices.still_billable_eur)} HT de visites bloquées sur 24 mois ; ${k(a.invoices.still_billable_eur)} encore facturables sans lever la règle.`,
-      deadline: "Avant le 31 décembre",
-      recommends: "Moteur de facturation (code) + DAF", decides: "Marion Kone, PDG", executes: "Administration Paris et Lyon",
+      title: "Lift the 6-week rule?",
+      why: `A report not invoiced after 6 weeks is never invoiced. ${n(a.invoices.count - a.invoices.still_billable_count)} visits are blocked by this rule.`,
+      impact: `${k(a.invoices.total_eur - a.invoices.still_billable_eur)} excl. VAT of visits blocked over 24 months; ${k(a.invoices.still_billable_eur)} still billable without lifting the rule.`,
+      deadline: "Before 31 December",
+      recommends: "Billing engine (code) + CFO", decides: "Marion Kone, CEO", executes: "Back office Paris and Lyon",
       recommended: "case",
       options: [
-        { key: "keep", label: "Garder la règle", effect: "Seules les visites de moins de 6 semaines sont facturées." },
-        { key: "case", label: "Lever au cas par cas", effect: "Chaque visite ancienne passe en file, avec une signature et un motif." },
-        { key: "lift", label: "Lever pour tout", effect: "Toutes les visites bloquées entrent dans la file (risque de litiges clients)." },
+        { key: "keep", label: "Keep the rule", effect: "Only visits under 6 weeks old are invoiced." },
+        { key: "case", label: "Lift case by case", effect: "Each old visit goes into the queue, with a signature and a reason." },
+        { key: "lift", label: "Lift for all", effect: "All blocked visits enter the queue (risk of client disputes)." },
       ],
-      source: "data/actions.json › invoices (still_billable_*), règle late_billing_weeks de rules/rates_2026.json",
+      source: "data/actions.json › invoices (still_billable_*), rule late_billing_weeks in rules/rates_2026.json",
     },
     {
       id: "dg-kit-camionnette",
-      title: "Réviser le kit camionnette de 2019 ?",
-      why: `${n(v.return_visits_total)} revisites en ${Math.round(v.months_of_data)} mois, dont ${Math.round(L.time_bank.parts_cause_share * 100)} % faute de pièce dans le camion.`,
-      impact: `${n(v.returns_avoidable)} revisites évitables, soit ≈ ${n(v.returns_avoidable * v.hours_per_return)} h de technicien. Coût net de l'échange de stock : ${k(net)}.`,
-      deadline: "Avant la tournée de janvier",
-      recommends: "Stock (code) + acheteuse", decides: "Marion Kone, PDG", executes: "Magasin, 62 camionnettes",
+      title: "Revise the 2019 van kit?",
+      why: `${n(v.return_visits_total)} return visits in ${Math.round(v.months_of_data)} months, ${Math.round(L.time_bank.parts_cause_share * 100)}% for lack of a part in the van.`,
+      impact: `${n(v.returns_avoidable)} avoidable return visits, ≈ ${n(v.returns_avoidable * v.hours_per_return)} technician hours. Net cost of the stock swap: ${k(net)}.`,
+      deadline: "Before the January round",
+      recommends: "Stock (code) + buyer", decides: "Marion Kone, CEO", executes: "Warehouse, 62 vans",
       recommended: net < v.safeguard_limit ? "go" : "court",
       options: [
-        { key: "no", label: "Ne rien changer", effect: "Le kit de 2019 reste tel quel." },
-        { key: "go", label: "Réviser le kit", effect: net < v.safeguard_limit ? "Sous le seuil de 10 000 € : décision interne." : "Au-dessus de 10 000 € : il faut l'accord de l'administratrice." },
-        { key: "court", label: "Soumettre à l'administratrice", effect: "La dépense passe dans le dossier tribunal avant exécution." },
+        { key: "no", label: "Change nothing", effect: "The 2019 kit stays as it is." },
+        { key: "go", label: "Revise the kit", effect: net < v.safeguard_limit ? "Under the €10,000 threshold: internal decision." : "Over €10,000: needs the court administrator's approval." },
+        { key: "court", label: "Submit to the administrator", effect: "The spend goes into the court file before it is made." },
       ],
       source: "data/losses.json › van_kit (pipeline/backoffice.py)",
     },
     {
       id: "dg-relances",
-      title: "Relancer les factures jamais relancées ?",
-      why: `${n(a.reminders.never_reminded)} factures échues n'ont jamais reçu de relance, dont ${n(a.reminders.small_never_reminded)} petites (moins de 500 €).`,
-      impact: `${k(a.reminders.never_reminded_eur)} TTC de trésorerie bloquée.`,
-      deadline: "Cette semaine",
-      recommends: "Agent Relance (IA, brouillon) + chargée de recouvrement", decides: "Marion Kone, PDG", executes: "Recouvrement, une signature par relance",
+      title: "Remind the invoices never reminded?",
+      why: `${n(a.reminders.never_reminded)} overdue invoices never got a reminder, ${n(a.reminders.small_never_reminded)} of them small (under €500).`,
+      impact: `${k(a.reminders.never_reminded_eur)} incl. VAT of cash stuck.`,
+      deadline: "This week",
+      recommends: "Reminder agent (AI, draft) + collections officer", decides: "Marion Kone, CEO", executes: "Collections, one signature per reminder",
       recommended: "all",
       options: [
-        { key: "big", label: "Gros montants seulement", effect: "La pratique actuelle : les petites factures restent sans relance." },
-        { key: "all", label: "Toutes, petites comprises", effect: "L'agent rédige, le code met les montants, une personne signe chaque envoi." },
+        { key: "big", label: "Large amounts only", effect: "Current practice: small invoices are never reminded." },
+        { key: "all", label: "All, small ones included", effect: "The agent drafts, code inserts amounts, a person signs every send." },
       ],
       source: "data/actions.json › reminders",
     },
     {
       id: "dg-reconquete",
-      title: "Lancer la reconquête des contrats échus ?",
-      why: `Depuis 2023, un contrat ne se renouvelle plus tout seul. ${n(a.contracts.lapsed)} contrats ont expiré par oubli.`,
-      impact: `${k(a.contracts.lapsed_eur)} HT de chiffre d'affaires par an au prix actuel.`,
-      deadline: "Janvier",
-      recommends: "Agent Relance (IA) + directrice commerciale", decides: "Marion Kone, PDG", executes: "Commerciaux terrain",
+      title: "Start winning back lapsed contracts?",
+      why: `Since 2023, a contract no longer renews by itself. ${n(a.contracts.lapsed)} contracts expired by oversight.`,
+      impact: `${k(a.contracts.lapsed_eur)} excl. VAT of revenue per year at current prices.`,
+      deadline: "January",
+      recommends: "Reminder agent (AI) + sales director", decides: "Marion Kone, CEO", executes: "Field sales",
       recommended: "go",
       options: [
-        { key: "wait", label: "Attendre", effect: "Les contrats restent échus." },
-        { key: "go", label: "Lancer la campagne", effect: "Une proposition par client, signée par un commercial avant envoi." },
+        { key: "wait", label: "Wait", effect: "Contracts stay lapsed." },
+        { key: "go", label: "Start the campaign", effect: "One offer per client, signed by a salesperson before sending." },
       ],
       source: "data/actions.json › contracts",
     },

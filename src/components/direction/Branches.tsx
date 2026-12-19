@@ -9,28 +9,28 @@ export type Claim = { who: string; says: string; verdict: "contradicted" | "conf
 type FlowStep = { key: string; label: string; Paris: string; Lyon: string; note: string; leak?: Record<string, { count: number; eur: number }> };
 
 const V = {
-  contradicted: { label: "Non confirmé", cls: "bg-red-500/15 text-red-300", Icon: X },
-  confirmed: { label: "Confirmé", cls: "bg-emerald-500/15 text-emerald-300", Icon: Check },
+  contradicted: { label: "Not confirmed", cls: "bg-red-500/15 text-red-300", Icon: X },
+  confirmed: { label: "Confirmed", cls: "bg-emerald-500/15 text-emerald-300", Icon: Check },
   unmeasurable: { label: "Non mesurable", cls: "bg-slate-500/20 text-slate-300", Icon: Ban },
 } as const;
 
 export function BranchesView({ steps, rec, claims }: { steps: FlowStep[]; rec: Rec; claims: Claim[] }) {
   const st = Object.fromEntries(steps.map((s) => [s.key, s]));
   const rows: [string, string, string, string][] = [
-    ["Délai demande → technicien sur place (médiane)", st.request.Paris, st.request.Lyon, "Lyon : date seule, sans l'heure"],
-    ["Part de revisites", st.visit.Paris.replace(" de revisites", ""), st.visit.Lyon.replace(" de revisites", ""), "Interventions terminées"],
-    ["Rapport saisi (médiane)", st.report.Paris, st.report.Lyon, "Lyon : bons papier retapés"],
-    ["Délai visite → facture (médiane)", st.invoice.Paris, st.invoice.Lyon, "Factures Sage et EBP"],
-    ["Visites terminées jamais facturées, 24 mois", `${num(st.invoice.leak!.Paris.count)} · ${keur(st.invoice.leak!.Paris.eur)}`, `${num(st.invoice.leak!.Lyon.count)} · ${keur(st.invoice.leak!.Lyon.eur)}`, "À Lyon, contrat jugé par code client : approximatif"],
-    ["Délai de paiement médian", `${rec.by_branch.Paris.median_days_to_pay} j`, `${rec.by_branch.Lyon.median_days_to_pay} j`, "Factures payées"],
-    ["Factures payées après l'échéance", pct0(rec.by_branch.Paris.paid_late_share), pct0(rec.by_branch.Lyon.paid_late_share), "Factures payées"],
-    ["Factures échues jamais relancées", `${num(rec.by_branch.Paris.never_reminded)} · ${keur(rec.by_branch.Paris.never_reminded_eur)}`, `${num(rec.by_branch.Lyon.never_reminded)} · ${keur(rec.by_branch.Lyon.never_reminded_eur)}`, "TTC"],
+    ["Request → technician on site (median)", st.request.Paris, st.request.Lyon, "Lyon: date only, no time"],
+    ["Share of return visits", st.visit.Paris.replace(/ (de revisites|return visits)/, ""), st.visit.Lyon.replace(/ (de revisites|return visits)/, ""), "Completed jobs"],
+    ["Report entered (median)", st.report.Paris, st.report.Lyon, "Lyon: paper job sheets retyped"],
+    ["Visit → invoice (median)", st.invoice.Paris, st.invoice.Lyon, "Sage and EBP invoices"],
+    ["Completed visits never invoiced, 24 months", `${num(st.invoice.leak!.Paris.count)} · ${keur(st.invoice.leak!.Paris.eur)}`, `${num(st.invoice.leak!.Lyon.count)} · ${keur(st.invoice.leak!.Lyon.eur)}`, "In Lyon, contract judged by client code: approximate"],
+    ["Median time to pay", `${rec.by_branch.Paris.median_days_to_pay} days`, `${rec.by_branch.Lyon.median_days_to_pay} days`, "Paid invoices"],
+    ["Invoices paid after the due date", pct0(rec.by_branch.Paris.paid_late_share), pct0(rec.by_branch.Lyon.paid_late_share), "Paid invoices"],
+    ["Overdue invoices never reminded", `${num(rec.by_branch.Paris.never_reminded)} · ${keur(rec.by_branch.Paris.never_reminded_eur)}`, `${num(rec.by_branch.Lyon.never_reminded)} · ${keur(rec.by_branch.Lyon.never_reminded_eur)}`, "incl. VAT"],
   ];
   return (
     <>
-      <p className="text-[17px] text-slate-400">Ce qui se mesure des deux côtés, avec la même méthode. Aucun résultat ni marge par agence n&apos;est affiché : Brévane n&apos;a pas de comptabilité analytique par site, donc personne ne peut aujourd&apos;hui confirmer ni contredire « Lyon est plus rentable ».</p>
+      <p className="text-[17px] text-slate-400">What can be measured on both sides, with the same method. No result or margin per branch is shown: Brévane has no cost accounting per site, so nobody can confirm or deny "Lyon is more profitable" today.</p>
       <Card>
-        <Kicker>Paris et Lyon, côte à côte</Kicker>
+        <Kicker>Paris and Lyon, side by side</Kicker>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[560px] text-[15px]">
             <thead><tr className="text-left text-sm text-slate-400"><th className="pb-2 font-medium">Mesure</th><th className="pb-2 text-right font-medium">Paris</th><th className="pb-2 text-right font-medium">Lyon</th><th className="hidden pb-2 pl-4 font-medium md:table-cell">Source</th></tr></thead>
@@ -38,13 +38,13 @@ export function BranchesView({ steps, rec, claims }: { steps: FlowStep[]; rec: R
               {rows.map(([m, p, l, src]) => (
                 <tr key={m}><td className="py-2.5 pr-3">{m}</td><td className="py-2.5 text-right font-semibold tabular-nums">{p}</td><td className="py-2.5 text-right font-semibold tabular-nums">{l}</td><td className="hidden py-2.5 pl-4 text-sm text-slate-400 md:table-cell">{src}</td></tr>
               ))}
-              <tr><td className="py-2.5 pr-3">Résultat ou marge par agence</td><td colSpan={2} className="py-2.5 text-right text-slate-400">Non disponible</td><td className="hidden py-2.5 pl-4 text-sm text-slate-400 md:table-cell">Pas de comptabilité analytique</td></tr>
+              <tr><td className="py-2.5 pr-3">Result or margin per branch</td><td colSpan={2} className="py-2.5 text-right text-slate-400">Not available</td><td className="hidden py-2.5 pl-4 text-sm text-slate-400 md:table-cell">No cost accounting</td></tr>
             </tbody>
           </table>
         </div>
       </Card>
       <Card>
-        <Kicker>Ce qu&apos;on affirme, ce que montrent les données</Kicker>
+        <Kicker>What is claimed, what the data shows</Kicker>
         <div className="mt-3 space-y-3">
           {claims.map((c) => {
             const v = V[c.verdict];

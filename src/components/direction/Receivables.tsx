@@ -17,7 +17,7 @@ export type Rec = {
 };
 type Cust = { client_id: string; name: string; overdue_eur: number; overdue_n: number; oldest_days_late: number; reminders: number; never_n: number; never_eur: number; branches: string[]; grade: string | null };
 type L = { id: string; branch: string; amount: number; due: string; days_late: number; reminders: number };
-const GRADE = "A: paie à l'heure · B: parfois en retard · C: souvent en retard · D: presque toujours en retard";
+const GRADE = "A: pays on time · B: sometimes late · C: often late · D: almost always late";
 
 export function ReceivablesView({ rec, why }: { rec: Rec; why: (id: string) => void }) {
   const [custs, setCusts] = useState<Cust[] | null>(null);
@@ -41,57 +41,57 @@ export function ReceivablesView({ rec, why }: { rec: Rec; why: (id: string) => v
   };
   return (
     <>
-      <p className="text-[17px] text-slate-400">De l&apos;argent déjà gagné qui n&apos;est pas encore encaissé. C&apos;est de la <b>trésorerie</b>, pas du résultat : ces chiffres ne comptent pas dans la cascade. Factures arrêtées au {dateFr(rec.data_through)}.</p>
+      <p className="text-[17px] text-slate-400">Money already earned but not yet collected. This is <b>cash</b>, not result: these numbers do not count in the cascade. Invoices up to {dateFr(rec.data_through)}.</p>
       <Card>
-        <Kicker>Les cinq chiffres de trésorerie</Kicker>
+        <Kicker>The five cash numbers</Kicker>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Stat label="Créances ouvertes TTC" value={keur(rec.open.eur)} sub={`${num(rec.open.count)} factures`} />
-          <Stat label="Dont échues" value={keur(rec.overdue.eur)} sub={`${num(rec.overdue.count)} factures`} tone="text-amber-300" />
-          <Stat label="Jamais relancées" value={keur(rec.never_reminded.eur)} sub={`${num(rec.never_reminded.count)} factures`} tone="text-red-300" />
-          <Stat label="De plus de 180 jours" value={keur(rec.over_180.eur)} sub={`${num(rec.over_180.count)} factures`} tone="text-red-300" />
-          <Stat label="DSO calculé" value={`${Math.round(rec.dso.computed_days)} j`} sub={`${rec.dso.claimed_days} j annoncés`} />
+          <Stat label="Open receivables (incl. VAT)" value={keur(rec.open.eur)} sub={`${num(rec.open.count)} invoices`} />
+          <Stat label="Of which overdue" value={keur(rec.overdue.eur)} sub={`${num(rec.overdue.count)} invoices`} tone="text-amber-300" />
+          <Stat label="Never reminded" value={keur(rec.never_reminded.eur)} sub={`${num(rec.never_reminded.count)} invoices`} tone="text-red-300" />
+          <Stat label="Over 180 days" value={keur(rec.over_180.eur)} sub={`${num(rec.over_180.count)} invoices`} tone="text-red-300" />
+          <Stat label="DSO computed" value={`${Math.round(rec.dso.computed_days)} days`} sub={`${rec.dso.claimed_days} days claimed`} />
         </div>
-        <button onClick={() => why("dso")} className="mt-3 text-sm font-medium text-sky-300">Pourquoi {Math.round(rec.dso.computed_days)} jours et non {rec.dso.claimed_days} ? Comment c&apos;est calculé</button>
+        <button onClick={() => why("dso")} className="mt-3 text-sm font-medium text-sky-300">Why {Math.round(rec.dso.computed_days)} days and not {rec.dso.claimed_days}? How it is computed</button>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <Kicker>Ancienneté des factures échues (jours après l&apos;échéance)</Kicker>
+          <Kicker>Age of overdue invoices (days after due date)</Kicker>
           <div className="mt-3 space-y-2.5">
             {rec.aging.map((x) => (
               <div key={x.key}>
-                <div className="flex justify-between text-[15px]"><span>{x.label}</span><span className="tabular-nums"><b>{keur(x.eur)}</b> · {num(x.count)} factures</span></div>
+                <div className="flex justify-between text-[15px]"><span>{x.label}</span><span className="tabular-nums"><b>{keur(x.eur)}</b> · {num(x.count)} invoices</span></div>
                 <div className="mt-1 h-2.5 rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-400" style={{ width: `${(x.eur / maxAging) * 100}%` }} /></div>
-                <div className="text-sm text-slate-400">dont {num(x.never_reminded)} jamais relancées ({keur(x.never_eur)})</div>
+                <div className="text-sm text-slate-400">of which {num(x.never_reminded)} never reminded ({keur(x.never_eur)})</div>
               </div>
             ))}
           </div>
         </Card>
         <Card>
-          <Kicker>Le plan de relance, plus ancien d&apos;abord</Kicker>
+          <Kicker>The reminder plan, oldest first</Kicker>
           <ol className="mt-3 space-y-3 text-[15px]">
-            <li className="rounded-xl bg-white/[0.05] p-3"><b>1 · Jamais relancées, plus de 90 jours</b><div className="tabular-nums">{keur(old)} · {num(oldN)} factures</div><div className="text-sm text-slate-400">Plus on attend, moins on récupère. Une relance par facture, rédigée par l&apos;agent, signée par une personne.</div></li>
-            <li className="rounded-xl bg-white/[0.05] p-3"><b>2 · Jamais relancées, de 0 à 90 jours</b><div className="tabular-nums">{keur(young)} · {num(youngN)} factures</div><div className="text-sm text-slate-400">La masse : aucune relance aujourd&apos;hui, même pour les petits montants.</div></li>
-            <li className="rounded-xl bg-white/[0.05] p-3"><b>3 · Déjà relancées, impayées de plus de 60 jours</b><div className="tabular-nums">{keur(asked)} · {num(askedN)} factures</div><div className="text-sm text-slate-400">Appel de la DAF, puis mise en demeure.</div></li>
+            <li className="rounded-xl bg-white/[0.05] p-3"><b>1 · Never reminded, over 90 days</b><div className="tabular-nums">{keur(old)} · {num(oldN)} invoices</div><div className="text-sm text-slate-400">The longer we wait, the less we recover. One reminder per invoice, drafted by the agent, signed by a person.</div></li>
+            <li className="rounded-xl bg-white/[0.05] p-3"><b>2 · Never reminded, 0 to 90 days</b><div className="tabular-nums">{keur(young)} · {num(youngN)} invoices</div><div className="text-sm text-slate-400">The bulk: no reminder today, even for small amounts.</div></li>
+            <li className="rounded-xl bg-white/[0.05] p-3"><b>3 · Already reminded, unpaid over 60 days</b><div className="tabular-nums">{keur(asked)} · {num(askedN)} invoices</div><div className="text-sm text-slate-400">Call from the CFO, then formal notice.</div></li>
           </ol>
-          <Link href="/admin?desk=collections" className="mt-3 inline-flex items-center gap-1 text-[15px] font-medium text-sky-300">Préparer les relances dans la file d&apos;actions <ArrowRight size={16} /></Link>
+          <Link href="/admin?desk=collections" className="mt-3 inline-flex items-center gap-1 text-[15px] font-medium text-sky-300">Prepare the reminders in the action queue <ArrowRight size={16} /></Link>
         </Card>
       </div>
 
       <Card>
-        <Kicker>Ce qui ressort des données</Kicker>
+        <Kicker>What the data shows</Kicker>
         <ul className="mt-2 space-y-1.5 text-[15px] text-slate-200">
-          <li>Les 10 plus gros débiteurs ne pèsent que <b>{pct0(rec.top10_share)}</b> des factures échues, réparties sur {num(rec.customers_total)} clients : le problème est dans la masse, pas dans quelques comptes.</li>
-          <li><b>{pct0(rec.payment.paid_late_share)}</b> des factures payées l&apos;ont été après l&apos;échéance (retard médian de {rec.payment.median_days_late_when_late} jours). Délai de paiement médian : {rec.payment.median_days_to_pay} jours, pour une échéance contractuelle médiane de {rec.payment.median_terms_days} jours.</li>
-          <li>Une facture reçoit en moyenne {rec.payment.reminders_per_invoice.toLocaleString("fr-FR")} relance.</li>
+          <li>The 10 largest debtors are only <b>{pct0(rec.top10_share)}</b> of overdue invoices, spread over {num(rec.customers_total)} clients: the problem is the bulk, not a few accounts.</li>
+          <li><b>{pct0(rec.payment.paid_late_share)}</b> of paid invoices were paid after the due date (median delay {rec.payment.median_days_late_when_late} days). Median time to pay: {rec.payment.median_days_to_pay} days, for median contract terms of {rec.payment.median_terms_days} days.</li>
+          <li>An invoice gets {rec.payment.reminders_per_invoice.toLocaleString("en-GB")} reminders on average.</li>
         </ul>
       </Card>
 
       <Card>
         <div className="flex flex-wrap items-center gap-3">
-          <Kicker>Par client (Paris et Lyon réunis)</Kicker>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un client" className="ml-auto min-w-44 rounded-lg border border-white/15 bg-transparent px-3 py-1.5 text-[15px]" />
-          <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={onlyNever} onChange={(e) => setOnlyNever(e.target.checked)} /> Jamais relancé</label>
+          <Kicker>By client (Paris and Lyon together)</Kicker>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a client" className="ml-auto min-w-44 rounded-lg border border-white/15 bg-transparent px-3 py-1.5 text-[15px]" />
+          <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={onlyNever} onChange={(e) => setOnlyNever(e.target.checked)} /> Never reminded</label>
         </div>
         {!custs ? <div className="mt-3 text-slate-400">Chargement…</div> : (
           <div className="mt-3 divide-y divide-white/5">
@@ -101,12 +101,12 @@ export function ReceivablesView({ rec, why }: { rec: Rec; why: (id: string) => v
                   <div className="min-w-0"><div className="truncate font-medium">{c.name}</div><div className="text-sm text-slate-400">{c.branches.join(" + ")}{c.grade ? ` · payeur ${c.grade}` : ""}</div></div>
                   <div className="text-right font-semibold tabular-nums">{eur(c.overdue_eur)}</div>
                   <div className="hidden text-right text-slate-400 md:block">{c.overdue_n} fact. · {c.oldest_days_late} j</div>
-                  <div className="hidden text-right text-slate-400 md:block">{c.never_n ? `${c.never_n} jamais relancée${c.never_n > 1 ? "s" : ""}` : "relancé"}</div>
+                  <div className="hidden text-right text-slate-400 md:block">{c.never_n ? `${c.never_n} never reminded` : "reminded"}</div>
                   <ChevronDown size={16} className={`hidden text-slate-400 md:block ${openId === c.client_id ? "rotate-180" : ""}`} />
                 </button>
                 {openId === c.client_id && (
                   <div className="mb-3 rounded-xl bg-white/[0.04] p-3 text-[15px]">
-                    {(lines[c.client_id] ?? []).map((l) => <div key={l.id} className="flex justify-between gap-3 py-1"><span>{l.id} · {l.branch} · échue le {l.due} ({l.days_late} j)</span><span className="tabular-nums">{eur2(l.amount)} · {l.reminders} relance{l.reminders > 1 ? "s" : ""}</span></div>)}
+                    {(lines[c.client_id] ?? []).map((l) => <div key={l.id} className="flex justify-between gap-3 py-1"><span>{l.id} · {l.branch} · due {l.due} ({l.days_late} days)</span><span className="tabular-nums">{eur2(l.amount)} · {l.reminders} reminder{l.reminders > 1 ? "s" : ""}</span></div>)}
                     {!lines[c.client_id] && <span className="text-slate-400">Chargement…</span>}
                   </div>
                 )}
@@ -114,7 +114,7 @@ export function ReceivablesView({ rec, why }: { rec: Rec; why: (id: string) => v
             ))}
           </div>
         )}
-        <div className="mt-3 text-sm text-slate-400">Les 60 premiers sur {num(rec.customers_total)} clients, par montant échu. {GRADE}.</div>
+        <div className="mt-3 text-sm text-slate-400">First 60 of {num(rec.customers_total)} clients, by overdue amount. {GRADE}.</div>
       </Card>
     </>
   );

@@ -14,10 +14,10 @@ export type Pain = { label: string; value: string; tone?: "red" | "amber" };
 
 export type Layer = "activity" | "returns" | "breakdowns" | "lapsed";
 export const LAYERS: { key: Layer; label: string; hint: string }[] = [
-  { key: "activity", label: "Activité", hint: "interventions du jour" },
-  { key: "returns", label: "Revisites", hint: "part des visites qui sont un retour" },
-  { key: "breakdowns", label: "Pannes", hint: "pannes par machine, sur 24 mois" },
-  { key: "lapsed", label: "Contrats échus", hint: "contrats non renouvelés par oubli" },
+  { key: "activity", label: "Activity", hint: "jobs of the day" },
+  { key: "returns", label: "Return visits", hint: "share of visits that are a return" },
+  { key: "breakdowns", label: "Breakdowns", hint: "breakdowns per machine, over 24 months" },
+  { key: "lapsed", label: "Lapsed contracts", hint: "contracts not renewed by oversight" },
 ];
 
 const BOUNDS = {
@@ -26,25 +26,25 @@ const BOUNDS = {
 } as const;
 const W = 640;
 
-const dayLabel = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" });
-const num = (n: number) => n.toLocaleString("fr-FR");
+const dayLabel = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+const num = (n: number) => n.toLocaleString("en-GB");
 
 /** Which dots to draw and how big/what colour, for the chosen layer and day. */
 function metric(p: MapPlace, layer: Layer, days: string[]) {
   const sum = (f: (x: MapPlace["by_day"][string]) => number) => days.reduce((s, d) => s + (p.by_day[d] ? f(p.by_day[d]) : 0), 0);
   if (layer === "activity") {
     const done = sum((x) => x.done), planned = sum((x) => x.planned);
-    return { v: done || planned, tone: planned && !done ? "plan" : "done", text: done ? `${done} intervention${done > 1 ? "s" : ""} réalisée${done > 1 ? "s" : ""}` : planned ? `${planned} planifiée${planned > 1 ? "s" : ""}${sum((x) => x.p1) ? ` · dont ${sum((x) => x.p1)} urgente${sum((x) => x.p1) > 1 ? "s" : ""}` : ""}` : "aucune" };
+    return { v: done || planned, tone: planned && !done ? "plan" : "done", text: done ? `${done} job${done > 1 ? "s" : ""} done` : planned ? `${planned} planned${sum((x) => x.p1) ? ` · ${sum((x) => x.p1)} urgent` : ""}` : "none" };
   }
   if (layer === "returns") {
     const r = p.visits ? p.returns / p.visits : 0;
-    return { v: p.machines, tone: r > 0.24 ? "bad" : r > 0.2 ? "warn" : "ok", text: `${Math.round(r * 100)} % de revisites`, ratio: r };
+    return { v: p.machines, tone: r > 0.24 ? "bad" : r > 0.2 ? "warn" : "ok", text: `${Math.round(r * 100)} % return visits`, ratio: r };
   }
   if (layer === "breakdowns") {
     const r = p.machines ? p.breakdowns / p.machines : 0;
-    return { v: p.machines, tone: r > 1.2 ? "bad" : r > 0.95 ? "warn" : "ok", text: `${r.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} pannes par machine`, ratio: r };
+    return { v: p.machines, tone: r > 1.2 ? "bad" : r > 0.95 ? "warn" : "ok", text: `${r.toLocaleString("en-GB", { maximumFractionDigits: 2 })} breakdowns per machine`, ratio: r };
   }
-  return { v: p.lapsed, tone: p.lapsed ? "warn" : "ok", text: p.lapsed ? `${p.lapsed} contrat${p.lapsed > 1 ? "s" : ""} échu${p.lapsed > 1 ? "s" : ""} · ${num(Math.round(p.lapsed_eur))} € / an` : "aucun" };
+  return { v: p.lapsed, tone: p.lapsed ? "warn" : "ok", text: p.lapsed ? `${p.lapsed} lapsed contract${p.lapsed > 1 ? "s" : ""} · ${num(Math.round(p.lapsed_eur))} € / year` : "none" };
 }
 const FILL: Record<string, string> = { done: "#38bdf8", plan: "#a78bfa", ok: "#34d399", warn: "#fbbf24", bad: "#f87171" };
 
@@ -66,7 +66,7 @@ export function CockpitMaps({ pains, onSelectDay }: { pains: Record<"Paris" | "L
   const active = day && days.includes(day) ? [day] : days;
   void onSelectDay;
 
-  if (!data) return <div className="grid h-96 place-items-center rounded-2xl bg-white/[0.04] text-slate-400">Chargement de la carte…</div>;
+  if (!data) return <div className="grid h-96 place-items-center rounded-2xl bg-white/[0.04] text-slate-400">Loading the map…</div>;
   const selected = data.places.find((p) => p.key === sel);
 
   return (
@@ -81,14 +81,14 @@ export function CockpitMaps({ pains, onSelectDay }: { pains: Record<"Paris" | "L
         {layer === "activity" && (
           <>
             <div className="flex rounded-xl bg-white/[0.06] p-1">
-              <button onClick={() => { setWeek("done"); setDay(null); }} className={`rounded-lg px-3 py-1.5 text-[15px] ${week === "done" ? "bg-sky-400 font-medium text-slate-900" : "text-slate-300"}`}>Réalisé · sem. du 23 nov.</button>
-              <button onClick={() => { setWeek("planned"); setDay(null); }} className={`rounded-lg px-3 py-1.5 text-[15px] ${week === "planned" ? "bg-violet-400 font-medium text-slate-900" : "text-slate-300"}`}>Planifié · sem. du 1er déc.</button>
+              <button onClick={() => { setWeek("done"); setDay(null); }} className={`rounded-lg px-3 py-1.5 text-[15px] ${week === "done" ? "bg-sky-400 font-medium text-slate-900" : "text-slate-300"}`}>Done · week of 23 Nov</button>
+              <button onClick={() => { setWeek("planned"); setDay(null); }} className={`rounded-lg px-3 py-1.5 text-[15px] ${week === "planned" ? "bg-violet-400 font-medium text-slate-900" : "text-slate-300"}`}>Planned · week of 1 Dec</button>
             </div>
             <div className="flex flex-wrap gap-1">
               <button onClick={() => setDay(null)} className={`rounded-lg px-2.5 py-1.5 text-[15px] ${!day ? "bg-white/20 font-medium" : "text-slate-400"}`}>Semaine</button>
               {days.map((d) => <button key={d} onClick={() => { setDay(d); setPlay(false); }} className={`rounded-lg px-2.5 py-1.5 text-[15px] ${day === d ? "bg-white/20 font-medium" : "text-slate-400"}`}>{dayLabel(d)}</button>)}
             </div>
-            <button onClick={() => setPlay((p) => !p)} className="flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 py-2 text-[15px]">{play ? <Pause size={16} /> : <Play size={16} />}{play ? "Pause" : "Rejouer la semaine"}</button>
+            <button onClick={() => setPlay((p) => !p)} className="flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 py-2 text-[15px]">{play ? <Pause size={16} /> : <Play size={16} />}{play ? "Pause" : "Replay the week"}</button>
           </>
         )}
       </div>
@@ -104,14 +104,14 @@ export function CockpitMaps({ pains, onSelectDay }: { pains: Record<"Paris" | "L
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
             <b className="text-lg">{selected.key}</b><span className="text-slate-400">{selected.branch}</span>
             <span>{num(selected.clients)} clients · {num(selected.machines)} machines</span>
-            <span>{(selected.breakdowns / Math.max(selected.machines, 1)).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} pannes par machine</span>
-            <span>{Math.round((selected.returns / Math.max(selected.visits, 1)) * 100)} % de revisites</span>
-            <span className={selected.lapsed ? "text-amber-300" : ""}>{selected.lapsed} contrats échus ({num(Math.round(selected.lapsed_eur))} € / an)</span>
+            <span>{(selected.breakdowns / Math.max(selected.machines, 1)).toLocaleString("en-GB", { maximumFractionDigits: 2 })} breakdowns per machine</span>
+            <span>{Math.round((selected.returns / Math.max(selected.visits, 1)) * 100)} % return visits</span>
+            <span className={selected.lapsed ? "text-amber-300" : ""}>{selected.lapsed} lapsed contracts ({num(Math.round(selected.lapsed_eur))} € / year)</span>
             <span className="text-sky-300">{metric(selected, "activity", active).text}</span>
           </div>
-        ) : <span className="text-slate-400">Cliquez une commune pour voir son détail. Taille = volume ; couleur = niveau de tension.</span>}
+        ) : <span className="text-slate-400">Click a town to see its detail. Size = volume; colour = level of strain.</span>}
       </div>
-      {data.live.length > 0 && <div className="text-[15px] text-slate-300"><span className="mr-2 inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" />En direct : {data.live.slice(0, 3).map((l) => `${l.client ?? l.id} (${l.place})`).join(" · ")}</div>}
+      {data.live.length > 0 && <div className="text-[15px] text-slate-300"><span className="mr-2 inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" />Live: {data.live.slice(0, 3).map((l) => `${l.client ?? l.id} (${l.place})`).join(" · ")}</div>}
     </section>
   );
 }
@@ -133,7 +133,7 @@ function SiteMap({ branch, data, layer, days, zoomed, onZoom, sel, onSel, pains 
   return (
     <div className="overflow-hidden rounded-2xl bg-white/[0.04]">
       <div className="flex items-center px-5 pt-4">
-        <div className="text-xl font-semibold tracking-tight">{branch === "Paris" ? "Paris et Île-de-France" : "Lyon et agglomération"}</div>
+        <div className="text-xl font-semibold tracking-tight">{branch === "Paris" ? "Paris and Île-de-France" : "Lyon and surroundings"}</div>
         <button onClick={onZoom} className="ml-auto flex items-center gap-1.5 rounded-lg bg-white/[0.06] px-3 py-1.5 text-[15px]">{zoomed ? <Minimize2 size={15} /> : <Maximize2 size={15} />}{zoomed ? "Vue large" : branch === "Paris" ? "Zoom Paris" : "Zoom Lyon"}</button>
       </div>
       <div className="flex flex-wrap gap-2 px-5 pt-2">
@@ -155,7 +155,7 @@ function SiteMap({ branch, data, layer, days, zoomed, onZoom, sel, onSel, pains 
         {live.map((l) => { const p = places.find((q) => q.key === l.place)!; return <circle key={l.id} cx={x(p.lon)} cy={y(p.lat)} r={7} fill="#34d399" className="animate-ping" opacity={0.7} />; })}
       </svg>
       <div className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-4 pt-1 text-sm text-slate-400">
-        {layer === "activity" ? <><Dot c={FILL.done} t="réalisé" /><Dot c={FILL.plan} t="planifié" /></> : <><Dot c={FILL.ok} t="normal" /><Dot c={FILL.warn} t="à surveiller" /><Dot c={FILL.bad} t="tendu" /></>}
+        {layer === "activity" ? <><Dot c={FILL.done} t="done" /><Dot c={FILL.plan} t="planned" /></> : <><Dot c={FILL.ok} t="normal" /><Dot c={FILL.warn} t="to watch" /><Dot c={FILL.bad} t="strained" /></>}
         <span>· taille = volume</span>
       </div>
     </div>

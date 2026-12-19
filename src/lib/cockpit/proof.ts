@@ -16,7 +16,7 @@ const R = () => (rates ??= JSON.parse(readFileSync(path.join(process.cwd(), "rul
 
 type Item = Record<string, unknown>;
 type A = Record<string, { items: Item[]; [k: string]: unknown }>;
-const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const eur = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export type Cause = { label: string; eur: number; count: number; note: string; tone: "red" | "green" | "blue" };
 export type Line = { id: string; title: string; sub: string; amount: number; flag?: string };
@@ -32,19 +32,19 @@ export function causes(key: LeverKey): { causes: Cause[]; annualisation: string 
   if (key === "bill") {
     const blocked = n("invoices", "total_eur") - n("invoices", "still_billable_eur");
     return {
-      annualisation: "Les visites sans facture couvrent 24 mois ; le levier annuel est la moitié.",
+      annualisation: "Visits with no invoice cover 24 months; the yearly lever is half.",
       causes: [
-        { label: "Visites de moins de 6 semaines, encore facturables", eur: n("invoices", "still_billable_eur"), count: n("invoices", "still_billable_count"), note: "Rattrapage possible cette semaine, sans lever aucune règle.", tone: "green" },
-        { label: "Visites de plus de 6 semaines, bloquées par la règle de clôture", eur: blocked, count: n("invoices", "count") - n("invoices", "still_billable_count"), note: "Ce n'est pas récupérable tant que la direction n'a pas décidé de lever la règle (décision n° 1).", tone: "red" },
+        { label: "Visits under 6 weeks, still billable", eur: n("invoices", "still_billable_eur"), count: n("invoices", "still_billable_count"), note: "Can be caught up this week, without lifting any rule.", tone: "green" },
+        { label: "Visits over 6 weeks, blocked by the closing rule", eur: blocked, count: n("invoices", "count") - n("invoices", "still_billable_count"), note: "Not recoverable until management decides to lift the rule (decision no. 1).", tone: "red" },
       ],
     };
   }
   if (key === "warranty") {
     return {
-      annualisation: "Les garanties couvrent 24 mois ; le levier annuel est la moitié.",
+      annualisation: "Warranties cover 24 months; the yearly lever is half.",
       causes: [
-        { label: "Garanties encore dans le délai de réclamation", eur: n("warranties", "claimable_now_eur"), count: n("warranties", "claimable_now"), note: `Délai de ${R().warranty_claim_days} jours : à réclamer maintenant.`, tone: "green" },
-        { label: "Garanties hors délai", eur: n("warranties", "lost_eur"), count: n("warranties", "count") - n("warranties", "claimable_now"), note: "Perdues. Le levier annuel est de réclamer à temps les prochaines.", tone: "red" },
+        { label: "Warranties still within the claim deadline", eur: n("warranties", "claimable_now_eur"), count: n("warranties", "claimable_now"), note: `${R().warranty_claim_days}-day deadline: claim now.`, tone: "green" },
+        { label: "Warranties past the deadline", eur: n("warranties", "lost_eur"), count: n("warranties", "count") - n("warranties", "claimable_now"), note: "Lost. The yearly lever is to claim the next ones in time.", tone: "red" },
       ],
     };
   }
@@ -52,33 +52,33 @@ export function causes(key: LeverKey): { causes: Cause[]; annualisation: string 
     const t = (a as unknown as Record<string, Record<string, unknown>>).profitability;
     const bt = t.by_tier as Record<string, { count: number; loss_eur: number }>;
     return {
-      annualisation: "Hausse annuelle de prix nécessaire pour que chaque contrat couvre son coût complet (Paris, contrats actifs).",
-      causes: Object.entries(bt).map(([tier, v]) => ({ label: `Contrats ${tier} à perte`, eur: v.loss_eur, count: v.count, note: `Perte annuelle de ces contrats au coût complet de ${Number(t.hour_cost).toLocaleString("fr-FR")} € par heure.`, tone: "red" as const })),
+      annualisation: "Yearly price rise needed for each contract to cover its full cost (Paris, active contracts).",
+      causes: Object.entries(bt).map(([tier, v]) => ({ label: `Loss-making ${tier} contracts`, eur: v.loss_eur, count: v.count, note: `Yearly loss of these contracts at a full cost of ${Number(t.hour_cost).toLocaleString("en-GB")} € per hour.`, tone: "red" as const })),
     };
   }
   if (key === "contracts") {
     return {
-      annualisation: "Valeur annuelle des contrats, au tarif actuel.",
-      causes: [{ label: "Contrats échus, jamais renouvelés ni relancés", eur: n("contracts", "lapsed_eur"), count: n("contracts", "lapsed"), note: "Aucune facture de renouvellement après la date de fin.", tone: "blue" }],
+      annualisation: "Yearly value of the contracts, at current prices.",
+      causes: [{ label: "Lapsed contracts, never renewed or chased", eur: n("contracts", "lapsed_eur"), count: n("contracts", "lapsed"), note: "No renewal invoice after the end date.", tone: "blue" }],
     };
   }
   return {
-    annualisation: "Un contrôle par machine concernée, au tarif actuel.",
+    annualisation: "One check per machine concerned, at current prices.",
     causes: [
-      { label: "Contrôles à vendre (machines hors contrat)", eur: n("leak_checks", "total_eur"), count: n("leak_checks", "sales"), note: `${n("leak_checks", "obligations")} machines ont de plus une obligation légale de contrôle.`, tone: "blue" },
+      { label: "Checks to sell (machines without contract)", eur: n("leak_checks", "total_eur"), count: n("leak_checks", "sales"), note: `${n("leak_checks", "obligations")} machines also have a legal check obligation.`, tone: "blue" },
     ],
   };
 }
 
 const TITLES: Record<LeverKey, (i: Item) => Line> = {
   bill: (i) => ({
-    id: String(i.id), title: `${i.client_name ?? i.client} · ${i.branch}`, sub: `${i.date} · ${i.kind === "return" ? "revisite" : "dépannage"} · ${i.tier} · ${i.within_6w ? "facturable" : `${i.age_days} jours, bloquée`}`,
-    amount: Number(i.amount), flag: i.within_6w ? undefined : "bloquée par la règle des 6 semaines",
+    id: String(i.id), title: `${i.client_name ?? i.client} · ${i.branch}`, sub: `${i.date} · ${i.kind === "return" ? "return visit" : "repair"} · ${i.tier} · ${i.within_6w ? "billable" : `${i.age_days} days, blocked`}`,
+    amount: Number(i.amount), flag: i.within_6w ? undefined : "blocked by the 6-week rule",
   }),
   contracts: (i) => ({ id: String(i.id), title: String(i.client_name ?? i.client), sub: `${i.tier} · fin ${i.end}`, amount: Number(i.amount) }),
-  leak: (i) => ({ id: String(i.id), title: String(i.client_name ?? i.client), sub: `${i.branch} · ${i.fluid} · ${i.t_co2e} t CO₂e · dernier contrôle ${i.last ?? "jamais"}`, amount: Number(i.amount) }),
-  reprice: (i) => ({ id: String(i.id), title: String(i.client_name ?? i.client), sub: `${i.tier} · ${i.machines} machines · contrat ${eur(Number(i.fee))} → proposé ${eur(Number(i.proposed))}`, amount: Number(i.amount) }),
-  warranty: (i) => ({ id: String(i.id), title: `${i.brand} · ${i.part}`, sub: `${i.date} · ${i.in_time ? "dans le délai" : "hors délai"}`, amount: Number(i.amount), flag: i.in_time ? undefined : "hors délai" }),
+  leak: (i) => ({ id: String(i.id), title: String(i.client_name ?? i.client), sub: `${i.branch} · ${i.fluid} · ${i.t_co2e} t CO₂e · last check ${i.last ?? "never"}`, amount: Number(i.amount) }),
+  reprice: (i) => ({ id: String(i.id), title: String(i.client_name ?? i.client), sub: `${i.tier} · ${i.machines} machines · contract ${eur(Number(i.fee))} → proposed ${eur(Number(i.proposed))}`, amount: Number(i.amount) }),
+  warranty: (i) => ({ id: String(i.id), title: `${i.brand} · ${i.part}`, sub: `${i.date} · ${i.in_time ? "in time" : "too late"}`, amount: Number(i.amount), flag: i.in_time ? undefined : "too late" }),
 };
 
 export function lines(key: LeverKey): { total: number; shown: number; lines: Line[] } {
@@ -112,63 +112,63 @@ export function voucher(key: LeverKey, id: string): Voucher | null {
     const ok = Math.abs(total - stored) < 0.02;
     return {
       id,
-      title: `Bon ${id} · ${i.client_name ?? i.client}`,
+      title: `Job sheet ${id} · ${i.client_name ?? i.client}`,
       what: [
-        { label: "Agence", value: branch }, { label: "Date de la visite", value: String(i.date) }, { label: "Type", value: kind === "return" ? "Revisite" : "Dépannage" },
-        { label: "Contrat", value: tier }, { label: "Durée sur site", value: `${h} h (demi-heure entamée = demi-heure due, 1 h minimum)` },
-        { label: "Ancienneté", value: `${i.age_days} jours${i.within_6w ? "" : " : au-delà des 6 semaines, la règle de clôture bloque la facture"}` },
+        { label: "Branch", value: branch }, { label: "Visit date", value: String(i.date) }, { label: "Type", value: kind === "return" ? "Return visit" : "Repair" },
+        { label: "Contract", value: tier }, { label: "Time on site", value: `${h} h (any started half hour is due, 1 h minimum)` },
+        { label: "Age", value: `${i.age_days} days${i.within_6w ? "" : ": past 6 weeks, the closing rule blocks the invoice"}` },
       ],
       calc: [
-        { label: kind === "return" ? "Déplacement (jamais refacturé sur une revisite)" : cover.travel ? "Déplacement (compris dans le contrat)" : `Déplacement (${branch})`, value: eur(travel) },
-        { label: cover.labour || (kind === "return" && tier !== "Hors contrat") ? "Main-d'œuvre (comprise dans le contrat)" : `Main-d'œuvre ${h} h × ${eur(rb.hour)}${sat ? " + 50 % samedi" : ""}`, value: eur(labour) },
-        { label: cover.parts ? "Pièces (comprises dans le contrat)" : "Pièces au prix de vente", value: eur(parts) },
+        { label: kind === "return" ? "Travel (never charged on a return visit)" : cover.travel ? "Travel (included in the contract)" : `Travel (${branch})`, value: eur(travel) },
+        { label: cover.labour || (kind === "return" && tier !== "Hors contrat") ? "Labour (included in the contract)" : `Labour ${h} h × ${eur(rb.hour)}${sat ? " + 50% Saturday" : ""}`, value: eur(labour) },
+        { label: cover.parts ? "Parts (included in the contract)" : "Parts at sale price", value: eur(parts) },
       ],
-      total: `${eur(total)} HT${ok ? "" : ` · le pipeline a enregistré ${eur(stored)} : écart à examiner`}`,
-      absence: `Aucune facture n'est rattachée à ce bon dans ${branch === "Paris" ? "Sage (Paris)" : "EBP (Lyon)"}.`,
+      total: `${eur(total)} excl. VAT${ok ? "" : ` · the pipeline recorded ${eur(stored)}: gap to check`}`,
+      absence: `No invoice is linked to this job sheet in ${branch === "Paris" ? "Sage (Paris)" : "EBP (Lyon)"}.`,
       reconciles: ok,
-      note: branch === "Lyon" ? "À Lyon, le contrat est jugé par code client : la formule peut être approximative." : undefined,
+      note: branch === "Lyon" ? "In Lyon, the contract is judged by client code: the plan may be approximate." : undefined,
     };
   }
   if (key === "reprice") {
     const fee = Number(i.fee), proposed = Number(i.proposed), cost = Number(i.cost_y), extra = Number(i.extra_y), margin = Number(i.margin_y);
     const ok = Math.abs(fee + extra - cost - margin) < 1.5 && Math.abs(proposed - fee - Number(i.amount)) < 1.5;
     return {
-      id, title: `Contrat ${id} · ${i.client_name ?? i.client}`,
-      what: [{ label: "Formule", value: String(i.tier) }, { label: "Machines couvertes", value: String(i.machines) }, { label: "Visites par an", value: String(i.visits_y) }, { label: "Prix du catalogue", value: eur(Number(i.catalog)) }],
+      id, title: `Contract ${id} · ${i.client_name ?? i.client}`,
+      what: [{ label: "Plan", value: String(i.tier) }, { label: "Machines covered", value: String(i.machines) }, { label: "Visits per year", value: String(i.visits_y) }, { label: "Catalogue price", value: eur(Number(i.catalog)) }],
       calc: [
-        { label: "Prix du contrat", value: eur(fee) }, { label: "+ interventions facturées en plus", value: eur(extra) },
-        { label: "− coût annuel (trajet + temps sur site au coût complet, pièces au prix d'achat)", value: eur(cost) }, { label: "= marge annuelle", value: eur(margin) },
-        { label: "Prix proposé pour couvrir le coût", value: eur(proposed) },
+        { label: "Contract price", value: eur(fee) }, { label: "+ extra jobs invoiced", value: eur(extra) },
+        { label: "− yearly cost (travel + time on site at full cost, parts at purchase price)", value: eur(cost) }, { label: "= yearly margin", value: eur(margin) },
+        { label: "Proposed price to cover the cost", value: eur(proposed) },
       ],
-      total: `Hausse de ${eur(Number(i.amount))} par an (de ${eur(fee)} à ${eur(proposed)})${ok ? "" : " · écart de calcul à examiner"}`,
-      absence: "Ce contrat coûte plus qu'il ne rapporte, mesuré sur les visites réelles des 12 derniers mois.", reconciles: ok,
+      total: `Rise of ${eur(Number(i.amount))} per year (from ${eur(fee)} to ${eur(proposed)})${ok ? "" : " · calculation gap to check"}`,
+      absence: "This contract costs more than it brings in, measured on real visits over the last 12 months.", reconciles: ok,
     };
   }
   if (key === "contracts") {
     return {
-      id, title: `Contrat ${id} · ${i.client_name ?? i.client}`,
-      what: [{ label: "Formule", value: String(i.tier) }, { label: "Date de fin", value: String(i.end) }, { label: "Action", value: String(i.action) }],
-      calc: [{ label: "Valeur annuelle du contrat", value: eur(Number(i.amount)) }],
-      total: `${eur(Number(i.amount))} HT par an`,
-      absence: "Aucune facture de renouvellement après la date de fin, et le client n'a pas été relancé.", reconciles: true,
+      id, title: `Contract ${id} · ${i.client_name ?? i.client}`,
+      what: [{ label: "Plan", value: String(i.tier) }, { label: "End date", value: String(i.end) }, { label: "Action", value: String(i.action) }],
+      calc: [{ label: "Yearly contract value", value: eur(Number(i.amount)) }],
+      total: `${eur(Number(i.amount))} excl. VAT per year`,
+      absence: "No renewal invoice after the end date, and the client was not chased.", reconciles: true,
     };
   }
   if (key === "leak") {
     const tarif = r.branches.Paris.leak;
     return {
       id, title: `Machine ${id} · ${i.client_name ?? i.client}`,
-      what: [{ label: "Fluide", value: String(i.fluid) }, { label: "Charge", value: `${i.t_co2e} t CO₂e` }, { label: "Dernier contrôle", value: String(i.last ?? "jamais") }, { label: "Agence", value: String(i.branch) }],
-      calc: [{ label: `Contrôle d'étanchéité (grille ${i.branch})`, value: eur(Number(i.amount)) }],
+      what: [{ label: "Refrigerant", value: String(i.fluid) }, { label: "Charge", value: `${i.t_co2e} t CO₂e` }, { label: "Last check", value: String(i.last ?? "never") }, { label: "Branch", value: String(i.branch) }],
+      calc: [{ label: `Leak check (${i.branch} rate card)`, value: eur(Number(i.amount)) }],
       total: `${eur(Number(i.amount))} HT`,
-      absence: `Aucun contrôle d'étanchéité à jour pour cette machine. Tarif de la grille : ${eur(tarif)} (Paris).`, reconciles: true,
+      absence: `No up-to-date leak check for this machine. Rate card price: ${eur(tarif)} (Paris).`, reconciles: true,
     };
   }
   const claim = Number(i.amount);
   return {
     id, title: `Garantie ${id}`,
-    what: [{ label: "Pièce", value: String(i.part) }, { label: "Marque", value: String(i.brand) }, { label: "Date de pose", value: String(i.date) }, { label: "Délai de réclamation", value: i.in_time ? `Dans les ${r.warranty_claim_days} jours` : "Dépassé" }],
-    calc: [{ label: `Prix d'achat de la pièce + forfait main-d'œuvre ${eur(r.warranty_flat)}`, value: eur(claim) }],
-    total: `${eur(claim)} à réclamer au fabricant`,
-    absence: "Aucune réclamation enregistrée pour cette pièce.", reconciles: true,
+    what: [{ label: "Part", value: String(i.part) }, { label: "Brand", value: String(i.brand) }, { label: "Fitted on", value: String(i.date) }, { label: "Claim deadline", value: i.in_time ? `Within ${r.warranty_claim_days} days` : "Passed" }],
+    calc: [{ label: `Part purchase price + labour flat fee ${eur(r.warranty_flat)}`, value: eur(claim) }],
+    total: `${eur(claim)} to claim from the manufacturer`,
+    absence: "No claim recorded for this part.", reconciles: true,
   };
 }

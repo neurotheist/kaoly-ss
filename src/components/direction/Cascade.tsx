@@ -11,7 +11,7 @@ export type Result = {
   not_counted: { label: string; eur: number; why: string }[];
 };
 
-const KIND: Record<string, string> = { bill: "de visites déjà faites, non facturées", warranty: "de garanties à réclamer", contracts: "de contrats à reconquérir", reprice: "de hausse sur les contrats à perte", leak: "de contrôles à vendre" };
+const KIND: Record<string, string> = { bill: "of visits done but not invoiced", warranty: "of warranties to claim", contracts: "of contracts to win back", reprice: "of price rises on loss-making contracts", leak: "of checks to sell" };
 
 export function Verdict({ r, onAssumptions }: { r: Result; onAssumptions: () => void }) {
   const span = r.target - r.start; // 1 M€: the gap the court asks to close
@@ -20,30 +20,30 @@ export function Verdict({ r, onAssumptions }: { r: Result; onAssumptions: () => 
   const missing = Math.max(0, span - acq - planned);
   const reached = r.end >= r.target;
   const sentence = reached
-    ? <>Avec les leviers retenus, un exercice complet finirait à <b>{sgn(r.end)}</b> : l&apos;objectif du tribunal (<b>{sgn(r.target)}</b>) est couvert.</>
+    ? <>With the chosen levers, a full year would end at <b>{sgn(r.end)}</b>: the court target (<b>{sgn(r.target)}</b>) is covered.</>
     : r.end >= 0
-      ? <>Avec les leviers retenus, un exercice complet finirait à <b>{sgn(r.end)}</b> : l&apos;équilibre est atteint, mais il manque <b>{keur(r.to_target)}</b> pour l&apos;objectif du tribunal.</>
-      : <>Avec les leviers retenus, un exercice complet finirait à <b>{sgn(r.end)}</b>. Il manque <b>{keur(r.to_break_even)}</b> pour l&apos;équilibre et <b>{keur(r.to_target)}</b> pour l&apos;objectif du tribunal.</>;
+      ? <>With the chosen levers, a full year would end at <b>{sgn(r.end)}</b>: break-even is reached, but <b>{keur(r.to_target)}</b> is still missing for the court target.</>
+      : <>With the chosen levers, a full year would end at <b>{sgn(r.end)}</b>. <b>{keur(r.to_break_even)}</b> is missing for break-even and <b>{keur(r.to_target)}</b> for the court target.</>;
   const w = (x: number) => `${(x / span) * 100}%`;
   return (
     <Card>
-      <Kicker>1 · Où en est-on par rapport au tribunal</Kicker>
+      <Kicker>1 · Where we stand against the court target</Kicker>
       <div className="mt-2 text-xl leading-snug md:text-2xl">{sentence}</div>
-      <div className="mt-5 flex h-4 overflow-hidden rounded-full bg-white/10" role="img" aria-label="Part acquise, retenue et restant à trouver de l'objectif">
+      <div className="mt-5 flex h-4 overflow-hidden rounded-full bg-white/10" role="img" aria-label="Share of the target secured, planned and still to find">
         <div className="bg-emerald-400" style={{ width: w(acq), minWidth: acq > 0 ? 3 : 0 }} />
         <div className="bg-sky-400/60" style={{ width: w(planned) }} />
         <div style={{ width: w(missing), backgroundImage: "repeating-linear-gradient(45deg,#475569 0 4px,transparent 4px 8px)" }} />
       </div>
       <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-300">
-        <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-emerald-400" />Déjà acquis (signé) : <b>{keur(r.acquired)}</b></span>
-        <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-sky-400/60" />Retenu, pas encore lancé : <b>{keur(Math.max(0, r.retained - r.acquired))}</b></span>
-        <span><i className="mr-1.5 inline-block size-2.5 rounded-sm" style={{ backgroundImage: "repeating-linear-gradient(45deg,#64748b 0 3px,transparent 3px 6px)" }} />Reste à trouver : <b>{keur(r.to_target)}</b></span>
+        <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-emerald-400" />Already secured (signed): <b>{keur(r.acquired)}</b></span>
+        <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-sky-400/60" />Planned, not started yet: <b>{keur(Math.max(0, r.retained - r.acquired))}</b></span>
+        <span><i className="mr-1.5 inline-block size-2.5 rounded-sm" style={{ backgroundImage: "repeating-linear-gradient(45deg,#64748b 0 3px,transparent 3px 6px)" }} />Still to find: <b>{keur(r.to_target)}</b></span>
       </div>
       <div className="mt-3 text-sm text-slate-400">
-        Objectif : résultat net 2026 de {sgn(r.start)} → {sgn(r.target)} (+{keur(r.baseline.target_gain)} par an).{" "}
+        Target: 2026 net result from {sgn(r.start)} → {sgn(r.target)} (+{keur(r.baseline.target_gain)} per year).{" "}
         {r.assumptions.signed
-          ? <>Hypothèses de marge signées par {r.assumptions.by} (version {r.assumptions.version}). <button onClick={onAssumptions} className="font-medium text-sky-300 underline-offset-2 hover:underline">Voir</button></>
-          : <><b className="text-amber-300">Hypothèses non signées</b> : marges mesurées sur les données, taux de réalisation prudents, à faire valider par la DAF. <button onClick={onAssumptions} className="font-medium text-sky-300 underline-offset-2 hover:underline">Les voir et les signer</button></>}
+          ? <>Margin assumptions signed by {r.assumptions.by} (version {r.assumptions.version}). <button onClick={onAssumptions} className="font-medium text-sky-300 underline-offset-2 hover:underline">See</button></>
+          : <><b className="text-amber-300">Assumptions not signed</b>: margins measured on the data, cautious success rates, to be approved by the CFO. <button onClick={onAssumptions} className="font-medium text-sky-300 underline-offset-2 hover:underline">See and sign them</button></>}
       </div>
     </Card>
   );
@@ -81,18 +81,18 @@ export function CascadeChart({ r, onLever }: { r: Result; onLever: (key: string)
   const sc = { vmin, span, target: r.target };
   return (
     <Card>
-      <Kicker>2 · D&apos;où vient l&apos;argent (effet sur le résultat annuel)</Kicker>
-      <div className="mt-1 text-sm text-slate-400">Cliquez une barre : les causes, les lignes, puis le bon avec son calcul. Trait blanc : équilibre. Trait vert : objectif du tribunal ({sgn(r.target)}).</div>
+      <Kicker>2 · Where the money comes from (effect on the yearly result)</Kicker>
+      <div className="mt-1 text-sm text-slate-400">Click a bar: the causes, the rows, then the job sheet with its calculation. White line: break-even. Green line: court target ({sgn(r.target)}).</div>
       <div className="mt-3 space-y-0.5">
-        <Row sc={sc} label="Résultat net 2026" sub="comptes simplifiés" from={0} to={r.start} tone="bg-red-500/80" valueLabel={sgn(r.start)} />
+        <Row sc={sc} label="2026 net result" sub="simplified accounts" from={0} to={r.start} tone="bg-red-500/80" valueLabel={sgn(r.start)} />
         {r.steps.map((s) => (
-          <Row sc={sc} key={s.key} label={s.label} sub={`${s.owner} · ${keur(s.gross)} ${KIND[s.key]} par an`}
+          <Row sc={sc} key={s.key} label={s.label} sub={`${s.owner} · ${keur(s.gross)} ${KIND[s.key]} per year`}
             from={s.from} to={s.to} tone="bg-sky-500" onClick={() => onLever(s.key)} valueLabel={`+${keur(s.effect)}`} />
         ))}
-        <Row sc={sc} label={r.to_target > 0 ? "Reste à trouver" : "Au-delà de l'objectif"} sub="aucun levier identifié pour l'instant" from={r.end} to={r.target} tone="bg-transparent ring-1 ring-slate-500" hatched valueLabel={r.to_target > 0 ? keur(r.to_target) : "—"} />
+        <Row sc={sc} label={r.to_target > 0 ? "Still to find" : "Beyond the target"} sub="no lever identified yet" from={r.end} to={r.target} tone="bg-transparent ring-1 ring-slate-500" hatched valueLabel={r.to_target > 0 ? keur(r.to_target) : "—"} />
       </div>
       <div className="mt-3 text-sm text-slate-400">
-        Les {num(r.steps.length)} leviers représentent {keur(r.gross_total)} de ventes et de remboursements bruts par an ; ils valent <b>{keur(r.retained)}</b> de résultat après marge et taux de réalisation.
+        The {num(r.steps.length)} levers add up to {keur(r.gross_total)} of gross sales and refunds per year; they are worth <b>{keur(r.retained)}</b> of result after margin and success rate.
       </div>
     </Card>
   );
