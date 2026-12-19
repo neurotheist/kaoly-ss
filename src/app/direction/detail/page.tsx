@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, FileText, Gauge, ShieldCheck, ThermometerSun, Timer, XCircle, Zap } from "lucide-react";
+import { CheckCircle2, FileText, Gauge, ShieldCheck, ThermometerSun, Timer, XCircle, Snowflake } from "lucide-react";
 import { usePoll } from "@/lib/useApi";
 import { FEE } from "@/lib/offer";
 import { HeatSection } from "@/components/Heat";
@@ -37,7 +37,7 @@ export default function Direction() {
   const [realloc, setRealloc] = useState(50);
   const [retAvoid, setRetAvoid] = useState(25);
 
-  if (!d) return <div className="grid min-h-dvh place-items-center bg-[#0b1020] text-slate-400">Loading Brévane data…</div>;
+  if (!d) return <div className="grid min-h-dvh place-items-center bg-night text-slate-400">Loading Brévane data…</div>;
   const L = d.losses;
   const max = L.total_eur;
   const offsets = L.bars.map((_, i) => L.bars.slice(0, i).reduce((a, b) => a + b.eur, 0));
@@ -50,10 +50,10 @@ export default function Direction() {
   const src = bar ? (bar.source === "shadow" ? null : d.queue[bar.source]) : null;
 
   return (
-    <div className="min-h-dvh bg-[#0b1020] text-slate-200">
+    <div className="min-h-dvh bg-night text-slate-200">
       <header className="flex flex-wrap items-center gap-4 border-b border-white/10 px-3 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Zap size={16} className="text-white" /></span>
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Snowflake size={16} className="text-white" /></span>
           <div>
             <div className="text-sm font-semibold text-white">Management · where the money goes, and what we recover</div>
             <div className="text-[11px] text-slate-400">Paris + Lyon together · every figure links to its source rows · data as of {L.as_of}</div>

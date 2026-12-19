@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bot, Check, CheckCircle2, CircleDashed, Code2, Database, FileText, Loader2, Lock, Phone, RotateCcw, ShieldCheck, Smartphone, Sparkles, User, XCircle, Zap } from "lucide-react";
+import { Bot, Check, CheckCircle2, CircleDashed, Code2, Database, FileText, Loader2, Lock, Phone, RotateCcw, ShieldCheck, Smartphone, Sparkles, User, XCircle, Snowflake } from "lucide-react";
 import { post, usePoll } from "@/lib/useApi";
 import { Decide, sendDecision } from "@/components/Decide";
 import type { AuditEvent, Job, Step } from "@/lib/store";
@@ -44,10 +44,10 @@ export default function Console() {
   const job = jobs.find((j) => j.id === sel) ?? null;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#0b1020] text-slate-200">
+    <div className="flex min-h-dvh flex-col bg-night text-slate-200">
       <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-3 py-3 sm:gap-4 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Zap size={16} className="text-white" /></span>
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Snowflake size={16} className="text-white" /></span>
           <div>
             <div className="text-sm font-semibold text-white">Brévane Cockpit · Big screen</div>
             <div className="text-[11px] text-slate-400">Paris + Lyon together · every AI step traced</div>

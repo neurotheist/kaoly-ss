@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
-import { Download, FileCheck2, FileText, Loader2, Mail, ScrollText, ShieldCheck, Zap } from "lucide-react";
+import { Download, FileCheck2, FileText, Loader2, Mail, ScrollText, ShieldCheck, Snowflake } from "lucide-react";
 import { actorFr, actionFr, objectFr } from "@/lib/fr";
 import { usePoll } from "@/lib/useApi";
 import { Decide, sendDecision, type DecisionView } from "@/components/Decide";
@@ -78,10 +78,10 @@ export default function Admin() {
   const rows = (t?.items ?? []).filter((i) => tab !== "reminders" || filter === "all" || (filter === "never" ? Number(i.reminders) === 0 : Number(i.amount) < 500)).slice(0, 60);
 
   return (
-    <div className="min-h-dvh bg-[#0b1020] text-slate-200">
+    <div className="min-h-dvh bg-night text-slate-200">
       <header className="flex flex-wrap items-center gap-4 border-b border-white/10 px-3 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Zap size={16} className="text-white" /></span>
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Snowflake size={16} className="text-white" /></span>
           <div>
             <div className="text-sm font-semibold text-white">Action queue · Back office</div>
             <div className="text-xs text-slate-400">AI proposes, you sign.</div>
@@ -160,7 +160,7 @@ export default function Admin() {
                 {tab === "reminders" && (
                   <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs">
                     {([["never", `Never reminded (${t.never_reminded})`], ["small", `Small invoices < €500 (${t.small_never_reminded} never reminded)`], ["all", "All"]] as const).map(([k, l]) => (
-                      <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-1 ${filter === k ? "bg-sky-500 text-white" : "bg-white/5 text-slate-300"}`}>{l}</button>
+                      <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-1 ${filter === k ? "bg-sky-600 text-white" : "bg-white/5 text-slate-300"}`}>{l}</button>
                     ))}
                     {(() => {
                       const small = rows.filter((i) => Number(i.amount) < 500 && !i.decision);
@@ -213,7 +213,7 @@ export default function Admin() {
                 </div>
                 <div className="hidden max-h-[60vh] overflow-auto md:block">
                   <table className="w-full text-xs">
-                    <thead className="sticky top-0 bg-[#121830] text-left text-slate-400">
+                    <thead className="sticky top-0 bg-[#0f2236] text-left text-slate-400">
                       <tr>{COLS[tab]?.map(([h]) => <th key={h} className="px-2 py-2 font-medium">{h}</th>)}<th className="px-2 py-2 text-right font-medium">Amount</th><th className="px-2 py-2 font-medium">Decision</th></tr>
                     </thead>
                     <tbody>

@@ -2,8 +2,9 @@ import Link from "next/link";
 import { PERMISSIONS } from "@/lib/gatekeeper";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { BarChart3, ClipboardCheck, Phone, Users, Wrench, Zap } from "lucide-react";
+import { BarChart3, ClipboardCheck, Phone, Users, Wrench } from "lucide-react";
 import { actions } from "@/lib/data";
+import { Logo } from "@/components/Logo";
 
 const ROLES: { role: string; sees: string; can: string; cannot: string }[] = [
   { role: "Client", sees: "Their own request and its summary", can: "Confirm or change it before any technician is sent", cannot: "See other clients or internal prices" },
@@ -31,18 +32,18 @@ export default function Home() {
       links: [["/direction", "Management"]] },
   ] as const;
   return (
-    <div className="min-h-dvh bg-[#0b1020] text-slate-200">
+    <div className="min-h-dvh bg-night text-slate-200">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-14">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-500"><Zap className="text-white" size={20} /></span>
-          <span className="text-base font-medium text-slate-300">Brévane · Cockpit</span>
+        <div className="flex items-center justify-between">
+          <Logo size="lg" />
+          <span className="hidden rounded-full border border-sky-300/20 bg-sky-400/10 px-3 py-1 text-xs font-medium text-sky-200 sm:inline">Operations cockpit</span>
         </div>
-        <h1 className="mt-6 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">From the client&apos;s first word to payment, nothing gets lost.</h1>
-        <p className="mt-3 text-lg text-slate-400">Paris and Lyon in one place. AI prepares, a person signs.</p>
+        <h1 className="mt-10 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">From the client&apos;s first word to payment, nothing gets lost.</h1>
+        <p className="mt-3 text-lg text-sky-100/70">Paris and Lyon in one place. AI prepares, a person signs.</p>
 
         <ol className="mt-10 grid gap-3 md:grid-cols-5">
           {STEPS.map(({ n, verb, what, kpi, kpiL, icon: Icon, links }) => (
-            <li key={verb} className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+            <li key={verb} className="flex flex-col rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-5 shadow-xl shadow-black/10 backdrop-blur transition hover:border-sky-300/30">
               <div className="flex items-center gap-2 text-sky-300"><span className="grid h-7 w-7 place-items-center rounded-full bg-sky-500/15 text-sm font-bold">{n}</span><Icon size={18} /></div>
               <h2 className="mt-3 text-xl font-semibold text-white">{verb}</h2>
               <p className="mt-1 text-[15px] leading-snug text-slate-300">{what}</p>
@@ -50,7 +51,7 @@ export default function Home() {
               <div className="text-sm text-slate-400">{kpiL}</div>
               <div className="mt-auto flex flex-wrap gap-2 pt-5">
                 {links.map(([h, l], i) => (
-                  <Link key={h + l} href={h} className={`rounded-lg px-3 py-2 text-sm font-medium ${i === 0 ? "bg-sky-500 text-white hover:bg-sky-400" : "border border-white/15 text-slate-200 hover:bg-white/5"}`}>{l} →</Link>
+                  <Link key={h + l} href={h} className={`rounded-lg px-3 py-2 text-sm font-medium ${i === 0 ? "bg-sky-600 text-white hover:bg-sky-500" : "border border-white/15 text-slate-200 hover:bg-white/5"}`}>{l} →</Link>
                 ))}
               </div>
             </li>

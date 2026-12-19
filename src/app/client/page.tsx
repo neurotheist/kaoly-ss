@@ -56,10 +56,10 @@ export default function ClientPage() {
   const cov = job?.objects?.Coverage as Coverage | undefined;
 
   return (
-    <div className="min-h-dvh bg-[#ece5dd] lg:bg-slate-100 lg:py-8">
+    <div className="min-h-dvh bg-[#e8eff5] lg:bg-slate-100 lg:py-8">
       <div className="mx-auto max-w-md lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6 lg:px-6">
-      <div className="lg:overflow-hidden lg:rounded-2xl lg:bg-[#ece5dd] lg:shadow-xl">
-        <div className="flex items-center gap-3 bg-[#075e54] px-4 py-3 text-white">
+      <div className="lg:overflow-hidden lg:rounded-2xl lg:bg-[#e8eff5] lg:shadow-xl">
+        <div className="flex items-center gap-3 bg-[#0f2a40] px-4 py-3 text-white">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Snowflake size={18} /></span>
           <div>
             <div className="text-sm font-semibold">Brévane Froid & Cuisine</div>
@@ -96,7 +96,7 @@ export default function ClientPage() {
               {(job?.status === "awaiting_client" || job?.status === "processing") && (
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <button type="button" disabled={acting} onClick={() => act("modify")} className="flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-slate-300 py-2.5 text-sm"><Pencil size={14} /> Change</button>
-                  <button type="button" disabled={acting} onClick={() => act("confirm")} className="flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg bg-[#25d366] py-2.5 text-sm font-semibold text-white disabled:opacity-60">{acting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Confirm</button>
+                  <button type="button" disabled={acting} onClick={() => act("confirm")} className="flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg bg-[#1b9fb8] py-2.5 text-sm font-semibold text-white disabled:opacity-60">{acting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Confirm</button>
                 </div>
               )}
               {err && <div className="mt-2 text-xs text-red-600">{err}</div>}
@@ -112,7 +112,7 @@ export default function ClientPage() {
 
         {!id && mode === "choose" && (
           <div className="grid gap-3 px-4 pb-10">
-            <button type="button" onClick={() => setMode("call")} className="flex items-center gap-3 rounded-2xl bg-[#075e54] p-4 text-left text-white shadow">
+            <button type="button" onClick={() => setMode("call")} className="flex items-center gap-3 rounded-2xl bg-[#0f2a40] p-4 text-left text-white shadow">
               <span className="grid h-11 w-11 place-items-center rounded-full bg-white/15"><Phone size={20} /></span>
               <span><span className="block font-semibold">Call assistance</span><span className="block text-xs text-white/75">An assistant asks you a few questions, by voice</span></span>
             </button>
@@ -153,7 +153,7 @@ function Side({ job }: { job: Job | null }) {
         <ol className="mt-4 space-y-3">
           {steps.map(([t, d, ok], i) => (
             <li key={t} className="flex gap-3">
-              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${ok ? "bg-[#25d366] text-white" : "bg-slate-100 text-slate-500"}`}>{ok ? <Check size={14} /> : i + 1}</span>
+              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${ok ? "bg-[#1b9fb8] text-white" : "bg-slate-100 text-slate-500"}`}>{ok ? <Check size={14} /> : i + 1}</span>
               <span><span className={`block text-sm ${ok ? "font-medium text-slate-800" : "text-slate-600"}`}>{t}</span><span className="block text-xs text-slate-400">{d}</span></span>
             </li>
           ))}
@@ -189,7 +189,7 @@ function Tracker({ job }: { job: Job }) {
       <ol className="mt-3 space-y-2.5">
         {STAGES.map(([k, label, icon], i) => (
           <li key={k} className="flex items-center gap-2.5">
-            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${i <= cur ? "bg-[#25d366] text-white" : "bg-slate-100 text-slate-400"} ${i === cur + 1 ? "ring-2 ring-[#25d366]/30" : ""}`}>{icon}</span>
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${i <= cur ? "bg-[#1b9fb8] text-white" : "bg-slate-100 text-slate-400"} ${i === cur + 1 ? "ring-2 ring-[#1b9fb8]/30" : ""}`}>{icon}</span>
             <span className={`text-[13px] ${i <= cur ? "font-medium text-slate-800" : "text-slate-400"}`}>{label}</span>
             {at(k) && <span className="ml-auto text-[11px] text-slate-400">{new Date(at(k)!).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}</span>}
           </li>
@@ -203,7 +203,7 @@ function Tracker({ job }: { job: Job }) {
 function Bubble({ children, me = false }: { children: React.ReactNode; me?: boolean }) {
   return (
     <div className={`flex ${me ? "justify-end" : ""}`}>
-      <div className={`max-w-[88%] rounded-xl px-3 py-2 lg:max-w-[75%] text-sm shadow-sm ${me ? "rounded-tr-none bg-[#dcf8c6]" : "rounded-tl-none bg-white"}`}>{children}</div>
+      <div className={`max-w-[88%] rounded-xl px-3 py-2 lg:max-w-[75%] text-sm shadow-sm ${me ? "rounded-tr-none bg-[#d3f3f8]" : "rounded-tl-none bg-white"}`}>{children}</div>
     </div>
   );
 }

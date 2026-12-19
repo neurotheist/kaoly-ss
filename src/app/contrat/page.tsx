@@ -31,7 +31,7 @@ export default function Contrat() {
     ["Signatures", "For Brévane: ____________________     For the provider: ____________________"],
   ];
   return (
-    <div className="min-h-dvh bg-[#f7f6f2] text-slate-800">
+    <div className="min-h-dvh bg-slate-50 text-slate-800">
       <div className="mx-auto max-w-4xl px-6 py-10">
         <div className="flex items-center justify-between print:hidden">
           <Link href="/direction" className="text-sm text-slate-500">← Management</Link>
