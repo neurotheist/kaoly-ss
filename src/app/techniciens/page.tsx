@@ -11,10 +11,10 @@ type T = Profile & { week: Week; languages: string[]; languages_by: string | nul
 type Data = { techs: T[]; source: string };
 
 const pct = (x: number | null | undefined) => (x == null ? "—" : `${Math.round(x * 100)} %`);
-const STATUS_FR: Record<string, string> = { travail: "présent", conge: "congé", maladie: "arrêt", formation: "formation" };
-const LANGS: [string, string][] = [["fr", "Français"], ["en", "Anglais"], ["es", "Espagnol"], ["ar", "Arabe"], ["pt", "Portugais"], ["it", "Italien"], ["de", "Allemand"], ["zh", "Chinois"], ["tr", "Turc"], ["ro", "Roumain"]];
-const skillOf = (x: { n: number; fix: number }) => (x.n >= 20 && x.fix >= 0.7 ? ["Expert", "bg-emerald-100 text-emerald-800"] : x.n >= 10 && x.fix >= 0.6 ? ["Confirmé", "bg-sky-100 text-sky-800"] : ["En progression", "bg-amber-100 text-amber-800"]);
-const DAY = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" });
+const STATUS_FR: Record<string, string> = { travail: "at work", conge: "leave", maladie: "sick", formation: "training" };
+const LANGS: [string, string][] = [["fr", "French"], ["en", "English"], ["es", "Spanish"], ["ar", "Arabic"], ["pt", "Portuguese"], ["it", "Italian"], ["de", "German"], ["zh", "Chinese"], ["tr", "Turkish"], ["ro", "Romanian"]];
+const skillOf = (x: { n: number; fix: number }) => (x.n >= 20 && x.fix >= 0.7 ? ["Expert", "bg-emerald-100 text-emerald-800"] : x.n >= 10 && x.fix >= 0.6 ? ["Skilled", "bg-sky-100 text-sky-800"] : ["Developing", "bg-amber-100 text-amber-800"]);
+const DAY = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
 
 export default function Techniciens() {
   const data = usePoll<Data>("/api/technicians", 10000);
@@ -41,8 +41,8 @@ export default function Techniciens() {
         <Link href="/" className="text-slate-400"><ArrowLeft size={18} /></Link>
         <span className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Users size={16} /></span>
         <div>
-          <div className="text-base font-semibold">Profils techniciens</div>
-          <div className="text-xs text-slate-500">2 ans d&apos;interventions réelles</div>
+          <div className="text-base font-semibold">Technician profiles</div>
+          <div className="text-xs text-slate-500">2 years of real jobs</div>
         </div>
         <div className="ml-auto flex rounded-lg border border-slate-200 p-0.5 text-xs">
           {(["Paris", "Lyon"] as const).map((b) => <button key={b} onClick={() => { setBranch(b); setSel(null); }} className={`rounded-md px-3 py-1 ${branch === b ? "bg-sky-600 text-white" : "text-slate-500"}`}>{b}</button>)}
@@ -50,23 +50,23 @@ export default function Techniciens() {
       </header>
 
       <div className="grid gap-3 px-4 py-4 sm:grid-cols-3 sm:px-6">
-        <Kpi v={`${pct(byLevel("senior"))} / ${pct(byLevel("confirmé"))} / ${pct(byLevel("junior"))}`} l="réparé du premier coup : senior / confirmé / junior" />
-        <Kpi v={String(data.techs.filter((x) => x.branch === branch).length)} l={`techniciens à ${branch} (frigoristes + cuisine pro)`} />
-        <Kpi v="Libre → meilleur sur la machine → senior si urgent" l="comment le dispatch choisit" />
+        <Kpi v={`${pct(byLevel("senior"))} / ${pct(byLevel("confirmé"))} / ${pct(byLevel("junior"))}`} l="first-time fix: senior / confirmed / junior" />
+        <Kpi v={String(data.techs.filter((x) => x.branch === branch).length)} l={`technicians in ${branch} (refrigeration + pro kitchen)`} />
+        <Kpi v="Free → best on this machine → senior if urgent" l="how dispatch chooses" />
       </div>
 
       <div className="grid gap-4 px-4 pb-8 sm:px-6 lg:grid-cols-[360px_minmax(0,1fr)]">
         <aside className="rounded-2xl border border-slate-200 bg-white">
-          <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2"><Search size={14} className="text-slate-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou machine (ex. glaçons)" className="w-full bg-transparent text-sm outline-none" /></div>
+          <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2"><Search size={14} className="text-slate-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or machine (e.g. glaçons)" className="w-full bg-transparent text-sm outline-none" /></div>
           <div className="max-h-[68vh] overflow-y-auto">
             {list.map((x) => (
               <button key={x.id} onClick={() => setSel(x.id)} className={`flex w-full items-center gap-3 border-b border-slate-100 px-3 py-2 text-left ${t?.id === x.id ? "bg-sky-50" : "hover:bg-slate-50"}`}>
                 <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-semibold ${x.skill === "froid" ? "bg-sky-100 text-sky-700" : "bg-amber-100 text-amber-700"}`}>{x.name.split(" ").map((w) => w[0]).join("")}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{x.name}</span>
-                  <span className="block text-[11px] text-slate-500">{x.skill === "froid" ? "Frigoriste" : "Cuisine pro"} · {x.level ?? "—"} · {x.week.filter((d) => d.status === "travail").reduce((n, d) => n + d.slots.filter((z) => !z.busy).length, 0)} créneaux libres</span>
+                  <span className="block text-[11px] text-slate-500">{x.skill === "froid" ? "Refrigeration" : "Pro kitchen"} · {x.level ?? "—"} · {x.week.filter((d) => d.status === "travail").reduce((n, d) => n + d.slots.filter((z) => !z.busy).length, 0)} free slots</span>
                 </span>
-                <span className="text-right text-xs"><span className="block font-semibold">{pct(x.first_time_fix)}</span><span className="text-[10px] text-slate-400">1er coup</span></span>
+                <span className="text-right text-xs"><span className="block font-semibold">{pct(x.first_time_fix)}</span><span className="text-[10px] text-slate-400">first time</span></span>
               </button>
             ))}
           </div>
@@ -75,26 +75,26 @@ export default function Techniciens() {
         {t && (
           <main className="space-y-4">
             <div className="rounded-2xl bg-slate-900 p-4 text-white">
-              <div className="text-xs text-sky-300">{t.role} · {t.branch} · depuis {new Date(t.since).getFullYear()} ({Math.round(t.years)} ans)</div>
+              <div className="text-xs text-sky-300">{t.role} · {t.branch} · since {new Date(t.since).getFullYear()} ({Math.round(t.years)} yrs)</div>
               <h1 className="mt-1 text-xl font-semibold">{t.name}</h1>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Dark v={t.level ?? "—"} l="niveau (fiche RH)" icon={<Award size={13} />} />
-                <Dark v={pct(t.first_time_fix)} l={`réparé du 1er coup (${t.breakdowns_2y} dépannages)`} icon={<Wrench size={13} />} />
-                <Dark v={t.avg_minutes ? `${t.avg_minutes} min` : "—"} l="temps moyen sur site" icon={<Clock size={13} />} />
-                <Dark v={t.van.complete_pct != null ? `${t.van.complete_pct} %` : "—"} l="du kit camionnette au complet" icon={<Package size={13} />} />
+                <Dark v={t.level ?? "—"} l="level (HR record)" icon={<Award size={13} />} />
+                <Dark v={pct(t.first_time_fix)} l={`first-time fix (${t.breakdowns_2y} repairs)`} icon={<Wrench size={13} />} />
+                <Dark v={t.avg_minutes ? `${t.avg_minutes} min` : "—"} l="average time on site" icon={<Clock size={13} />} />
+                <Dark v={t.van.complete_pct != null ? `${t.van.complete_pct} %` : "—"} l="of the van kit complete" icon={<Package size={13} />} />
               </div>
-              {t.jobs_2y === 0 && <p className="mt-2 text-[11px] text-amber-300">Pas d&apos;historique exploitable : à Lyon, les bons papier ne portent que des initiales, et les siennes sont partagées avec un collègue.</p>}
+              {t.jobs_2y === 0 && <p className="mt-2 text-[11px] text-amber-300">No usable history: in Lyon paper slips only carry initials, and theirs are shared with a colleague.</p>}
             </div>
 
             <div className="grid gap-4 xl:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-semibold text-slate-700">Compétences (déduites de ses dépannages réels)</div>
+                <div className="text-xs font-semibold text-slate-700">Skills (derived from their real repairs)</div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-white">{t.skill === "froid" ? "Froid commercial" : "Cuisine professionnelle"}</span>
+                  <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-white">{t.skill === "froid" ? "Commercial refrigeration" : "Professional kitchen"}</span>
                   {t.types.filter((x) => x.n >= 10).map((x) => { const [lbl, cls] = skillOf(x); return <span key={x.type} className={`rounded-full px-2 py-0.5 text-[11px] ${cls}`}>{x.type} · {lbl}</span>; })}
                 </div>
-                <p className="mt-1 text-[10px] text-slate-400">Expert : 20 dépannages ou plus et 70 % réparés du premier coup. Confirmé : 10 ou plus et 60 %.</p>
-                <div className="mt-4 text-xs font-semibold text-slate-700">Machines sur lesquelles il a travaillé (dépannages, 2 ans)</div>
+                <p className="mt-1 text-[10px] text-slate-400">Expert: 20+ repairs and 70% fixed first time. Skilled: 10+ and 60%.</p>
+                <div className="mt-4 text-xs font-semibold text-slate-700">Machines they have worked on (repairs, 2 years)</div>
                 <div className="mt-2 space-y-1.5">
                   {t.types.map((x) => (
                     <div key={x.type} className="flex items-center gap-2 text-xs">
@@ -103,11 +103,11 @@ export default function Techniciens() {
                       <span className="w-20 shrink-0 text-right text-slate-700">{pct(x.fix)} <span className="text-slate-400">({x.n})</span></span>
                     </div>
                   ))}
-                  {!t.types.length && <p className="text-xs text-slate-400">Pas de données.</p>}
+                  {!t.types.length && <p className="text-xs text-slate-400">No data.</p>}
                 </div>
                 {t.brands.length > 0 && (
                   <>
-                    <div className="mt-4 text-xs font-semibold text-slate-700">Marques les plus réparées</div>
+                    <div className="mt-4 text-xs font-semibold text-slate-700">Most repaired brands</div>
                     <div className="mt-2 flex flex-wrap gap-1.5">{t.brands.map((b) => <span key={b.brand} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{b.brand} · {b.n} · {pct(b.fix)}</span>)}</div>
                   </>
                 )}
@@ -115,7 +115,7 @@ export default function Techniciens() {
 
               <div className="space-y-4">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="text-xs font-semibold text-slate-700">Disponibilités de la semaine (planning RH + interventions planifiées)</div>
+                  <div className="text-xs font-semibold text-slate-700">This week's availability (HR roster + planned jobs)</div>
                   <div className="mt-2 grid grid-cols-5 gap-1.5">
                     {t.week.map((d) => (
                       <div key={d.date} className="text-center">
@@ -125,21 +125,21 @@ export default function Techniciens() {
                         ) : (
                           <div className="mt-1 space-y-1">
                             {d.slots.map((z) => (
-                              <div key={z.slot} title={z.what ?? "libre"} className={`truncate rounded-md px-1 py-1.5 text-[10px] ${z.live ? "bg-sky-600 text-white" : z.busy ? "bg-slate-200 text-slate-600" : "bg-emerald-50 text-emerald-700"}`}>
+                              <div key={z.slot} title={z.what ?? "free"} className={`truncate rounded-md px-1 py-1.5 text-[10px] ${z.live ? "bg-sky-600 text-white" : z.busy ? "bg-slate-200 text-slate-600" : "bg-emerald-50 text-emerald-700"}`}>
                                 {z.slot.slice(0, 5)} {z.busy ? "pris" : "libre"}
                               </div>
                             ))}
                           </div>
                         )}
-                        {d.oncall && <div className="mt-1 text-[10px] text-violet-700">astreinte</div>}
+                        {d.oncall && <div className="mt-1 text-[10px] text-violet-700">on call</div>}
                       </div>
                     ))}
                   </div>
-                  <p className="mt-2 text-[11px] text-slate-400"><span className="text-emerald-700">■</span> libre · <span className="text-slate-500">■</span> pris · <span className="text-sky-600">■</span> placé par le dispatch</p>
+                  <p className="mt-2 text-[11px] text-slate-400"><span className="text-emerald-700">■</span> free · <span className="text-slate-500">■</span> busy · <span className="text-sky-600">■</span> placed by dispatch</p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"><Languages size={13} /> Langues parlées</div>
-                  <p className="mt-0.5 text-[11px] text-slate-400">Pas dans les fichiers : à cocher par le planning. Le dispatch s&apos;en sert.</p>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"><Languages size={13} /> Languages spoken</div>
+                  <p className="mt-0.5 text-[11px] text-slate-400">Not in the files: ticked by the planner. Dispatch uses it.</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {LANGS.map(([code, label]) => {
                       const cur = langEdit[t.id] ?? t.languages;
@@ -148,19 +148,19 @@ export default function Techniciens() {
                     })}
                   </div>
                   <div className="mt-2 flex items-center gap-2">
-                    <button disabled={saving || !langEdit[t.id]} onClick={() => saveLangs(t.id, langEdit[t.id])} className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs text-white disabled:opacity-40">{saving ? "…" : "Enregistrer"}</button>
-                    {t.languages_by && <span className="text-[10px] text-slate-400">Renseigné par {t.languages_by}</span>}
+                    <button disabled={saving || !langEdit[t.id]} onClick={() => saveLangs(t.id, langEdit[t.id])} className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs text-white disabled:opacity-40">{saving ? "…" : "Save"}</button>
+                    {t.languages_by && <span className="text-[10px] text-slate-400">Entered by {t.languages_by}</span>}
                   </div>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="text-xs font-semibold text-slate-700">Camionnette · {t.van.refs} références</div>
+                  <div className="text-xs font-semibold text-slate-700">Van · {t.van.refs} parts</div>
                   {t.van.missing.length ? (
                     <ul className="mt-2 space-y-1">{t.van.missing.map((m) => <li key={m.ref} className="flex justify-between gap-2 text-[11px]"><span className="text-slate-600">{m.label} <span className="text-slate-400">({m.ref})</span></span><span className="shrink-0 text-amber-700">{m.have}/{m.target}</span></li>)}</ul>
-                  ) : <p className="mt-1 text-[11px] text-slate-500">Kit complet.</p>}
+                  ) : <p className="mt-1 text-[11px] text-slate-500">Kit complete.</p>}
                 </div>
               </div>
             </div>
-            <p className="text-[10px] text-slate-400">Sources : {data.source}. Aucune certification fluides n&apos;est dans les données : elle n&apos;est pas inventée ici.</p>
+            <p className="text-[10px] text-slate-400">Sources: {data.source}. No refrigerant-handling certification is in the data, so none is invented here.</p>
           </main>
         )}
       </div>

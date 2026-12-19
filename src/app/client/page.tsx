@@ -43,11 +43,11 @@ export default function ClientPage() {
       const r = await fetch(`/api/jobs/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
       if (!r.ok) {
         const e = (await r.json().catch(() => ({}))) as { error?: string };
-        setErr(r.status === 404 ? "Cette demande n'existe plus (démo réinitialisée). Renvoyez votre message." : e.error === "not awaiting client" ? "Un instant, le récapitulatif se finalise… réessayez." : "Impossible d'envoyer. Réessayez.");
+        setErr(r.status === 404 ? "This request no longer exists (demo reset). Send your message again." : e.error === "not awaiting client" ? "One moment, the summary is being finalised… try again." : "Could not send. Try again.");
         if (r.status === 404) setId(null);
       } else if (action === "modify") { setId(null); setMode("choose"); }
     } catch {
-      setErr("Pas de réseau. Réessayez.");
+      setErr("No network. Try again.");
     }
     setActing(false);
   }
@@ -63,7 +63,7 @@ export default function ClientPage() {
           <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Snowflake size={18} /></span>
           <div>
             <div className="text-sm font-semibold">Brévane Froid & Cuisine</div>
-            <div className="text-xs text-white/70">Assistance 24/7 · message vocal</div>
+            <div className="text-xs text-white/70">24/7 assistance · voice message</div>
           </div>
         </div>
 
@@ -71,41 +71,41 @@ export default function ClientPage() {
           <Call onDone={(jid) => { setId(jid); setMode("choose"); }} onHangUp={() => setMode("choose")} />
         ) : (
         <div className="space-y-3 px-4 py-5">
-          <Bubble>Bonjour 👋 Décrivez votre problème par message vocal. Nous vous envoyons un récapitulatif à confirmer avant d&apos;envoyer un technicien.</Bubble>
+          <Bubble>Hello 👋 Describe your problem in a voice message. We send you a summary to confirm before any technician is sent.</Bubble>
 
           {job && !job.call && <Bubble me><span className="whitespace-pre-line">{job.transcript}</span></Bubble>}
           {job?.call?.map((t, i) => <Bubble key={i} me={t.who === "client"}>{t.who === "ai" ? "🤖 " : ""}{t.text}</Bubble>)}
 
           {job && !cov && job.status !== "failed" && (
-            <Bubble><span className="flex items-center gap-2 text-slate-500"><Loader2 size={14} className="animate-spin" /> Analyse de votre demande…</span></Bubble>
+            <Bubble><span className="flex items-center gap-2 text-slate-500"><Loader2 size={14} className="animate-spin" /> Analysing your request…</span></Bubble>
           )}
-          {job?.status === "failed" && <Bubble>Désolé, une erreur est survenue. Un conseiller vous rappelle.</Bubble>}
+          {job?.status === "failed" && <Bubble>Sorry, something went wrong. An advisor will call you back.</Bubble>}
 
           {req && cov && (
             <Bubble>
-              <div className="font-semibold">Récapitulatif de votre demande</div>
+              <div className="font-semibold">Summary of your request</div>
               <div className="mt-2 space-y-1 text-[13px]">
-                <Row k="Client" v={job?.clientName ?? "à confirmer"} />
-                <Row k="Équipement" v={req.machine_hint} />
-                <Row k="Problème" v={req.symptom} />
-                <Row k="Urgence" v={req.priority === "P1" ? "🔴 Urgent (P1)" : req.priority === "P2" ? "🟠 P2" : "🟢 P3"} />
-                <Row k="Contrat" v={cov.tier ? `${cov.tier}: ${cov.coverage}` : cov.coverage} />
-                <Row k="Délai garanti" v={cov.response_promise} />
-                {(() => { const a = job?.objects?.Assignment as Asg | undefined; return <Row k={a ? "Créneau" : "Créneau proposé"} v={a ? `${new Date(a.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" })}, ${a.slot.replace("-", "–")}` : cov.proposed_slot} />; })()}
+                <Row k="Client" v={job?.clientName ?? "to be confirmed"} />
+                <Row k="Equipment" v={req.machine_hint} />
+                <Row k="Problem" v={req.symptom} />
+                <Row k="Urgency" v={req.priority === "P1" ? "🔴 Urgent (P1)" : req.priority === "P2" ? "🟠 P2" : "🟢 P3"} />
+                <Row k="Contract" v={cov.tier ? `${cov.tier}: ${cov.coverage}` : cov.coverage} />
+                <Row k="Guaranteed response" v={cov.response_promise} />
+                {(() => { const a = job?.objects?.Assignment as Asg | undefined; return <Row k={a ? "Slot" : "Proposed slot"} v={a ? `${new Date(a.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric" })}, ${a.slot.replace("-", "–")}` : cov.proposed_slot} />; })()}
               </div>
               {(job?.status === "awaiting_client" || job?.status === "processing") && (
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button type="button" disabled={acting} onClick={() => act("modify")} className="flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-slate-300 py-2.5 text-sm"><Pencil size={14} /> Modifier</button>
-                  <button type="button" disabled={acting} onClick={() => act("confirm")} className="flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg bg-[#25d366] py-2.5 text-sm font-semibold text-white disabled:opacity-60">{acting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Confirmer</button>
+                  <button type="button" disabled={acting} onClick={() => act("modify")} className="flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-slate-300 py-2.5 text-sm"><Pencil size={14} /> Change</button>
+                  <button type="button" disabled={acting} onClick={() => act("confirm")} className="flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg bg-[#25d366] py-2.5 text-sm font-semibold text-white disabled:opacity-60">{acting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Confirm</button>
                 </div>
               )}
               {err && <div className="mt-2 text-xs text-red-600">{err}</div>}
             </Bubble>
           )}
-          {job?.status === "confirmed" && <Bubble>✅ Confirmé. Un conseiller vous attribue un technicien et vous rappelle.</Bubble>}
+          {job?.status === "confirmed" && <Bubble>✅ Confirmed. An advisor will assign a technician and call you back.</Bubble>}
           {job?.status === "dispatched" && <Tracker job={job} />}
           {job?.status === "dispatched" && (
-            <div className="text-center"><button type="button" onClick={() => { setId(null); setMode("choose"); window.history.replaceState(null, "", "/client"); }} className="text-xs text-slate-500 underline">Nouvelle demande</button></div>
+            <div className="text-center"><button type="button" onClick={() => { setId(null); setMode("choose"); window.history.replaceState(null, "", "/client"); }} className="text-xs text-slate-500 underline">New request</button></div>
           )}
         </div>
         )}
@@ -114,17 +114,17 @@ export default function ClientPage() {
           <div className="grid gap-3 px-4 pb-10">
             <button type="button" onClick={() => setMode("call")} className="flex items-center gap-3 rounded-2xl bg-[#075e54] p-4 text-left text-white shadow">
               <span className="grid h-11 w-11 place-items-center rounded-full bg-white/15"><Phone size={20} /></span>
-              <span><span className="block font-semibold">Appeler l&apos;assistance</span><span className="block text-xs text-white/75">Un assistant vous pose quelques questions, à la voix</span></span>
+              <span><span className="block font-semibold">Call assistance</span><span className="block text-xs text-white/75">An assistant asks you a few questions, by voice</span></span>
             </button>
             <button type="button" onClick={() => setMode("note")} className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm">
               <span className="grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-600"><Mic size={20} /></span>
-              <span><span className="block font-semibold text-slate-800">Laisser un message vocal</span><span className="block text-xs text-slate-500">Décrivez la panne en une fois</span></span>
+              <span><span className="block font-semibold text-slate-800">Leave a voice message</span><span className="block text-xs text-slate-500">Describe the breakdown in one go</span></span>
             </button>
           </div>
         )}
         {!id && mode === "note" && (
           <div className="px-4 pb-10">
-            <Voice onSend={send} examples={EXAMPLES} label="Décrivez le problème : quel appareil, que se passe-t-il" />
+            <Voice onSend={send} examples={EXAMPLES} label="Describe the problem: which appliance, what is happening" />
           </div>
         )}
       </div>
@@ -138,18 +138,18 @@ export default function ClientPage() {
 function Side({ job }: { job: Job | null }) {
   const st = (k: string) => job?.steps.find((s) => s.key === k)?.status;
   const steps: [string, string, boolean][] = [
-    ["Vous décrivez la panne", "À la voix, par appel ou par message", !!job],
-    ["Vos données sont protégées", "Noms et téléphones masqués avant toute IA", st("redact") === "done"],
-    ["Votre demande est comprise", "Équipement, symptôme, urgence", st("understand") === "done"],
-    ["Votre contrat est vérifié", "Couverture, délai garanti, créneau", st("contract") === "done"],
-    ["Vous confirmez", "Aucun technicien n'est envoyé avant", job?.status === "dispatched" || job?.status === "confirmed"],
-    ["Le bon technicien est choisi", "Compétence, agence, présence, planning", !!job?.objects?.Assignment],
-    ["Vous le suivez en direct", "En route, arrivé, terminé : plus besoin d'appeler", ((job?.objects?.Assignment as Asg | undefined)?.tracking.length ?? 0) > 1],
+    ["You describe the breakdown", "By voice, call or message", !!job],
+    ["Your data is protected", "Names and phones masked before any AI", st("redact") === "done"],
+    ["Your request is understood", "Equipment, symptom, urgency", st("understand") === "done"],
+    ["Your contract is checked", "Coverage, guaranteed response, slot", st("contract") === "done"],
+    ["You confirm", "No technician is sent before that", job?.status === "dispatched" || job?.status === "confirmed"],
+    ["The right technician is chosen", "Skill, branch, attendance, schedule", !!job?.objects?.Assignment],
+    ["You track them live", "On the way, arrived, done: no need to call", ((job?.objects?.Assignment as Asg | undefined)?.tracking.length ?? 0) > 1],
   ];
   return (
     <aside className="hidden lg:block">
       <div className="rounded-2xl bg-white p-5 shadow-sm">
-        <div className="text-sm font-semibold text-slate-800">Votre demande, étape par étape</div>
+        <div className="text-sm font-semibold text-slate-800">Your request, step by step</div>
         <ol className="mt-4 space-y-3">
           {steps.map(([t, d, ok], i) => (
             <li key={t} className="flex gap-3">
@@ -160,8 +160,8 @@ function Side({ job }: { job: Job | null }) {
         </ol>
       </div>
       <div className="mt-4 rounded-2xl bg-white p-5 text-xs text-slate-500 shadow-sm">
-        <div className="mb-1 text-sm font-semibold text-slate-800">Urgence froid ?</div>
-        Si la marchandise est en danger, dites-le : la demande passe en priorité P1. Les clients Premium ont un délai garanti de 4 h.
+        <div className="mb-1 text-sm font-semibold text-slate-800">Cold emergency?</div>
+        If stock is at risk, say so: the request goes to P1 priority. Premium clients have a guaranteed 4-hour response.
       </div>
     </aside>
   );
@@ -169,33 +169,33 @@ function Side({ job }: { job: Job | null }) {
 
 type Asg = { tech_name: string; date: string; slot: string; tracking: { state: string; at: string }[] };
 const STAGES: [string, string, React.ReactNode][] = [
-  ["assigned", "Technicien assigné", <Check key="a" size={14} />],
-  ["en_route", "En route vers vous", <Truck key="b" size={14} />],
-  ["arrived", "Arrivé sur place", <MapPin key="c" size={14} />],
-  ["done", "Intervention terminée", <Wrench key="d" size={14} />],
+  ["assigned", "Technician assigned", <Check key="a" size={14} />],
+  ["en_route", "On the way to you", <Truck key="b" size={14} />],
+  ["arrived", "Arrived on site", <MapPin key="c" size={14} />],
+  ["done", "Job finished", <Wrench key="d" size={14} />],
 ];
 /** "Où est mon technicien ?" — 19k calls a year asked this. The page updates itself as the technician taps their phone. */
 function Tracker({ job }: { job: Job }) {
   const a = job.objects?.Assignment as Asg | undefined;
-  if (!a) return <Bubble><span className="flex items-center gap-2 text-slate-500"><Loader2 size={14} className="animate-spin" /> Recherche du technicien disponible…</span></Bubble>;
+  if (!a) return <Bubble><span className="flex items-center gap-2 text-slate-500"><Loader2 size={14} className="animate-spin" /> Finding an available technician…</span></Bubble>;
   const [first, last] = a.tech_name.split(" ");
   const at = (st: string) => a.tracking.find((t) => t.state === st)?.at;
   const cur = STAGES.findIndex(([k]) => k === a.tracking[a.tracking.length - 1].state);
-  const day = new Date(a.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const day = new Date(a.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   return (
     <Bubble>
-      <div className="font-semibold">Suivi de votre intervention</div>
+      <div className="font-semibold">Tracking your job</div>
       <div className="mt-1 text-[13px] text-slate-600"><b>{first} {last?.[0]}.</b> · {day} · {a.slot.replace("-", "–")}</div>
       <ol className="mt-3 space-y-2.5">
         {STAGES.map(([k, label, icon], i) => (
           <li key={k} className="flex items-center gap-2.5">
             <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${i <= cur ? "bg-[#25d366] text-white" : "bg-slate-100 text-slate-400"} ${i === cur + 1 ? "ring-2 ring-[#25d366]/30" : ""}`}>{icon}</span>
             <span className={`text-[13px] ${i <= cur ? "font-medium text-slate-800" : "text-slate-400"}`}>{label}</span>
-            {at(k) && <span className="ml-auto text-[11px] text-slate-400">{new Date(at(k)!).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}</span>}
+            {at(k) && <span className="ml-auto text-[11px] text-slate-400">{new Date(at(k)!).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}</span>}
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-[11px] text-slate-400">Pas besoin d&apos;appeler : cette page se met à jour toute seule. Gardez ce lien pour suivre votre demande.</p>
+      <p className="mt-3 text-[11px] text-slate-400">No need to call: this page updates itself. Keep this link to follow your request.</p>
     </Bubble>
   );
 }

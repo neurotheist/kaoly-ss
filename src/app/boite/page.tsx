@@ -5,13 +5,14 @@ import Link from "next/link";
 import { ArrowLeft, Check, Inbox, Loader2, Mail, Send, Sparkles } from "lucide-react";
 import { post, usePoll } from "@/lib/useApi";
 import type { Job } from "@/lib/store";
+import { actorFr } from "@/lib/fr";
 
 type Mail = { id: string; date: string; mailbox: string; from_domain: string; subject: string; body: string; client_id: string; client: string; branch: string };
 type Data = { inbox: Mail[]; stats: { emails: number; from_clients: number; by_topic: Record<string, number>; repair_threads: number; client_found_by_domain: number }; links: Record<string, string> };
 type Req = { summary: string; machine_hint: string; symptom: string; priority: string };
 type Coverage = { tier: string | null; response_promise: string; coverage: string; proposed_slot: string };
 
-const when = (d: string) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (d: string) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function Boite() {
   const data = usePoll<Data>("/api/email", 5000);
@@ -40,16 +41,16 @@ export default function Boite() {
         <Link href="/" className="text-slate-400"><ArrowLeft size={18} /></Link>
         <span className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Inbox size={16} /></span>
         <div>
-          <div className="text-base font-semibold">Emails SAV</div>
-          <div className="text-xs text-slate-500">Même circuit que la voix, zéro ressaisie</div>
+          <div className="text-base font-semibold">Service emails</div>
+          <div className="text-xs text-slate-500">Same flow as voice, zero retyping</div>
         </div>
       </header>
 
       <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-        <Stat v={s.emails.toLocaleString("fr-FR")} l="emails dans la boîte" />
-        <Stat v={s.repair_threads.toLocaleString("fr-FR")} l="demandes de dépannage retapées à la main" />
-        <Stat v={`${Math.round((s.client_found_by_domain / s.repair_threads) * 100)} %`} l="clients retrouvés automatiquement" />
-        <Stat v={(s.by_topic.chaser ?? 0).toLocaleString("fr-FR")} l="« où est le technicien ? »" />
+        <Stat v={s.emails.toLocaleString("en-GB")} l="emails in the inbox" />
+        <Stat v={s.repair_threads.toLocaleString("en-GB")} l="repair requests retyped by hand" />
+        <Stat v={`${Math.round((s.client_found_by_domain / s.repair_threads) * 100)} %`} l="clients found automatically" />
+        <Stat v={(s.by_topic.chaser ?? 0).toLocaleString("en-GB")} l="“where is the technician?”" />
       </div>
 
       <div className="grid gap-4 px-4 pb-8 sm:px-6 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -60,7 +61,7 @@ export default function Boite() {
               <button key={m.id} onClick={() => setSel(m.id)} className={`block w-full border-b border-slate-100 px-3 py-2.5 text-left ${mail?.id === m.id ? "bg-sky-50" : "hover:bg-slate-50"}`}>
                 <div className="flex items-center gap-2 text-xs"><span className="truncate font-semibold">{m.client}</span><span className="ml-auto shrink-0 text-slate-400">{when(m.date)}</span></div>
                 <div className="truncate text-xs text-slate-600">{m.subject}</div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-400"><span>{m.branch}</span>{done && <span className="rounded bg-emerald-100 px-1 font-medium text-emerald-700">traité</span>}</div>
+                <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-400"><span>{m.branch}</span>{done && <span className="rounded bg-emerald-100 px-1 font-medium text-emerald-700">processed</span>}</div>
               </button>
             );
           })}
@@ -69,13 +70,13 @@ export default function Boite() {
         {mail && (
           <main className="space-y-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500"><Mail size={13} /> De : contact@{mail.from_domain} · À : {mail.mailbox} · {when(mail.date)} · réf. {mail.id}</div>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500"><Mail size={13} /> From: contact@{mail.from_domain} · To: {mail.mailbox} · {when(mail.date)} · ref. {mail.id}</div>
               <div className="mt-2 font-semibold">{mail.subject}</div>
               <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{mail.body}</p>
-              <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Client : <b>{mail.client}</b> ({mail.branch}) · trouvé par le domaine, l&apos;IA ne voit pas l&apos;adresse</div>
+              <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Client: <b>{mail.client}</b> ({mail.branch}) · found from the sender domain, the AI never sees the address</div>
               {!jobId && (
                 <button onClick={process} disabled={busy} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-                  {busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} Traiter comme une demande
+                  {busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} Process as a request
                 </button>
               )}
             </div>
@@ -83,30 +84,30 @@ export default function Boite() {
             {job && (
               <div className="grid gap-4 xl:grid-cols-2">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="text-xs font-semibold text-slate-700">Le même circuit que la voix</div>
+                  <div className="text-xs font-semibold text-slate-700">The same flow as voice</div>
                   <ol className="mt-2 space-y-1.5">
                     {job.steps.filter((x) => x.status !== "skipped").map((x) => (
                       <li key={x.key} className="flex items-center gap-2 text-xs">
                         <span className={`grid h-5 w-5 place-items-center rounded-full ${x.status === "done" ? "bg-emerald-500 text-white" : x.status === "running" ? "bg-sky-100 text-sky-600" : x.status === "blocked" ? "bg-red-100 text-red-600" : "bg-slate-100 text-slate-400"}`}>
                           {x.status === "done" ? <Check size={11} /> : x.status === "running" ? <Loader2 size={11} className="animate-spin" /> : null}
                         </span>
-                        <span className="text-slate-700">{x.label}</span><span className="ml-auto text-[10px] text-slate-400">{x.actor}</span>
+                        <span className="text-slate-700">{x.label}</span><span className="ml-auto text-[10px] text-slate-400">{actorFr(x.actor)}</span>
                       </li>
                     ))}
                   </ol>
-                  <Link href="/console" className="mt-3 inline-block text-xs text-sky-700 underline">Voir sur l&apos;écran de pilotage</Link>
+                  <Link href="/console" className="mt-3 inline-block text-xs text-sky-700 underline">See it on the big screen</Link>
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"><Send size={13} /> Réponse automatique au client (démo : rien n&apos;est envoyé)</div>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"><Send size={13} /> Automatic reply to the client, in French (demo: nothing is sent)</div>
                   {req && cov ? (
                     <div className="mt-2 whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
                       {`Bonjour,\n\nNous avons bien reçu votre demande. Voici ce que nous avons compris :\n• Équipement : ${req.machine_hint}\n• Problème : ${req.symptom}\n• Urgence : ${req.priority}\n• Contrat : ${cov.tier ?? "aucun"} (${cov.coverage})\n• Délai garanti : ${cov.response_promise}\n\nMerci de confirmer en un clic pour que nous envoyions un technicien :\n`}
                       <a href={link} target="_blank" rel="noreferrer" className="break-all text-sky-700 underline">{link}</a>
                       {`\n\nLe service client Brévane`}
                     </div>
-                  ) : <p className="mt-2 flex items-center gap-2 text-xs text-slate-500"><Loader2 size={13} className="animate-spin" /> L&apos;IA lit l&apos;email…</p>}
-                  {job.status === "dispatched" && <p className="mt-2 text-xs font-medium text-emerald-700">Le client a confirmé : technicien assigné.</p>}
+                  ) : <p className="mt-2 flex items-center gap-2 text-xs text-slate-500"><Loader2 size={13} className="animate-spin" /> The AI is reading the email…</p>}
+                  {job.status === "dispatched" && <p className="mt-2 text-xs font-medium text-emerald-700">The client confirmed: technician assigned.</p>}
                 </div>
               </div>
             )}

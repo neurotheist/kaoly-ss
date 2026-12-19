@@ -6,29 +6,29 @@ import { BarChart3, ClipboardCheck, Phone, Users, Wrench, Zap } from "lucide-rea
 import { actions } from "@/lib/data";
 
 const ROLES: { role: string; sees: string; can: string; cannot: string }[] = [
-  { role: "Client", sees: "Sa propre demande et son récapitulatif", can: "Confirmer ou modifier avant tout envoi de technicien", cannot: "Voir les autres clients, les prix internes" },
-  { role: "Technicien", sees: "Son planning, la fiche machine, sa camionnette", can: "Dicter un rapport", cannot: "Fixer un prix, valider une facture" },
-  { role: "Administration", sees: "La file d'actions, les factures, le journal", can: "Valider, modifier (motif au-delà de ±10 %), refuser (motif obligatoire), exporter vers Sage/EBP", cannot: "Effacer une ligne du journal" },
-  { role: "Direction", sees: "Tout : pertes, goulots, confiance, journal", can: "Lever la règle des 6 semaines, régler les hypothèses", cannot: "Modifier un montant calculé sans signature" },
+  { role: "Client", sees: "Their own request and its summary", can: "Confirm or change it before any technician is sent", cannot: "See other clients or internal prices" },
+  { role: "Technician", sees: "Their schedule, the machine record, their van", can: "Dictate a report", cannot: "Set a price or approve an invoice" },
+  { role: "Back office", sees: "The action queue, invoices, the journal", can: "Approve, edit (reason needed beyond ±10%), refuse (reason required), export to Sage/EBP", cannot: "Erase a journal line" },
+  { role: "Management", sees: "Everything: losses, bottlenecks, trust, journal", can: "Lift the 6-week rule, set the assumptions", cannot: "Change a computed amount without signing" },
 ];
 
-const eur = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M€` : `${Math.round(n / 1000).toLocaleString("fr-FR")} k€`);
+const eur = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString("en-GB", { maximumFractionDigits: 1 })} M€` : `${Math.round(n / 1000).toLocaleString("en-GB")} k€`);
 
 export default function Home() {
   const a = actions() as Record<string, { count: number; total_eur: number; [k: string]: unknown }>;
   const inbox = JSON.parse(readFileSync(path.join(process.cwd(), "data", "inbox.json"), "utf8")).stats as { repair_threads: number };
   const heat = JSON.parse(readFileSync(path.join(process.cwd(), "data", "heat.json"), "utf8")).campaign as { hot_cold_machines: number };
   const STEPS = [
-    { n: 1, verb: "Capter", what: "Voix, appel IA ou email. Le client confirme.", kpi: inbox.repair_threads.toLocaleString("fr-FR"), kpiL: "emails retapés à la main", icon: Phone,
+    { n: 1, verb: "Capture", what: "Voice, AI call or email. The client confirms.", kpi: inbox.repair_threads.toLocaleString("en-GB"), kpiL: "emails retyped by hand", icon: Phone,
       links: [["/client", "Client"], ["/boite", "Emails"]] },
-    { n: 2, verb: "Dispatcher", what: "Le meilleur technicien libre. Suivi en direct.", kpi: "62", kpiL: "profils techniciens", icon: Users,
-      links: [["/techniciens", "Profils"], ["/tech", "Planning"]] },
-    { n: 3, verb: "Clôturer", what: "Rapport dicté, facture juste le jour même.", kpi: a.invoices.count.toLocaleString("fr-FR"), kpiL: "visites jamais facturées", icon: Wrench,
-      links: [["/tech", "Technicien"], ["/console", "Grand écran"]] },
-    { n: 4, verb: "Encaisser", what: "Relances, devis, contrats, garanties.", kpi: eur(Number(a.reminders.never_reminded_eur)), kpiL: "d'impayés jamais relancés", icon: ClipboardCheck,
-      links: [["/admin", "Administration"]] },
-    { n: 5, verb: "Développer", what: "Canicule, offres, contrats à revoir.", kpi: heat.hot_cold_machines.toLocaleString("fr-FR"), kpiL: "machines à risque avant l'été", icon: BarChart3,
-      links: [["/direction", "Direction"]] },
+    { n: 2, verb: "Dispatch", what: "The best free technician. Live tracking.", kpi: "62", kpiL: "technician profiles", icon: Users,
+      links: [["/techniciens", "Profiles"], ["/tech", "Schedule"]] },
+    { n: 3, verb: "Close", what: "Dictated report, correct invoice the same day.", kpi: a.invoices.count.toLocaleString("en-GB"), kpiL: "visits never invoiced", icon: Wrench,
+      links: [["/tech", "Technician"], ["/console", "Big screen"]] },
+    { n: 4, verb: "Collect", what: "Reminders, quotes, contracts, warranties.", kpi: eur(Number(a.reminders.never_reminded_eur)), kpiL: "unpaid, never reminded", icon: ClipboardCheck,
+      links: [["/admin", "Back office"]] },
+    { n: 5, verb: "Grow", what: "Heatwave, offers, contracts to reprice.", kpi: heat.hot_cold_machines.toLocaleString("en-GB"), kpiL: "at-risk machines before summer", icon: BarChart3,
+      links: [["/direction", "Management"]] },
   ] as const;
   return (
     <div className="min-h-dvh bg-[#0b1020] text-slate-200">
@@ -37,8 +37,8 @@ export default function Home() {
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-500"><Zap className="text-white" size={20} /></span>
           <span className="text-base font-medium text-slate-300">Brévane · Cockpit</span>
         </div>
-        <h1 className="mt-6 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">Du premier mot du client au paiement, rien ne se perd.</h1>
-        <p className="mt-3 text-lg text-slate-400">Paris et Lyon réunis. L&apos;IA prépare, une personne signe.</p>
+        <h1 className="mt-6 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">From the client's first word to payment, nothing gets lost.</h1>
+        <p className="mt-3 text-lg text-slate-400">Paris and Lyon in one place. AI prepares, a person signs.</p>
 
         <ol className="mt-10 grid gap-3 md:grid-cols-5">
           {STEPS.map(({ n, verb, what, kpi, kpiL, icon: Icon, links }) => (
@@ -58,7 +58,7 @@ export default function Home() {
         </ol>
 
         <details className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <summary className="cursor-pointer text-base font-semibold text-white">Qui voit quoi · les agents IA et leurs droits</summary>
+          <summary className="cursor-pointer text-base font-semibold text-white">Who sees what · the AI agents and their permissions</summary>
           <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {ROLES.map((r) => (
               <div key={r.role} className="rounded-xl border border-white/10 p-4 text-sm">
@@ -71,15 +71,15 @@ export default function Home() {
           </div>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-sm">
-              <thead className="text-slate-500"><tr><th className="py-1.5">Acteur</th><th>Crée</th><th>Lit</th></tr></thead>
+              <thead className="text-slate-500"><tr><th className="py-1.5">Actor</th><th>Creates</th><th>Reads</th></tr></thead>
               <tbody>{Object.entries(PERMISSIONS).map(([k, p]) => (
                 <tr key={k} className="border-t border-white/5"><td className="py-1.5 pr-3 text-slate-200">{p.ai ? "🤖 " : "⚙️ "}{k}</td><td className="pr-3 font-mono text-sky-300">{p.creates.join(", ")}</td><td className="text-slate-400">{p.reads}</td></tr>
               ))}</tbody>
             </table>
           </div>
-          <p className="mt-3 text-xs text-slate-500">Démo sans connexion (règle du hackathon). En production, chaque rôle se connecte ; les droits sont déjà appliqués par le serveur.</p>
+          <p className="mt-3 text-xs text-slate-500">Demo without login (hackathon rule). In production each role signs in; permissions are already enforced by the server.</p>
         </details>
-        <p className="mt-8 text-xs text-slate-500">Données synthétiques Brévane · hackathon Kaoly, 19 décembre 2026.</p>
+        <p className="mt-8 text-xs text-slate-500">Brévane synthetic data · Kaoly hackathon, 19 December 2026.</p>
       </div>
     </div>
   );

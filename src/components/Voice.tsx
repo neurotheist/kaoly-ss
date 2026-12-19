@@ -76,11 +76,11 @@ export function Voice({ onSend, examples = [], busy = false, label = "Hold to ta
     <div className="space-y-4">
       <div className="min-h-[96px] rounded-2xl border border-slate-200 bg-white p-4 text-[15px] leading-relaxed text-slate-800 shadow-sm">
         {typing ? (
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} placeholder="Tapez ou dictez votre message…" className="w-full resize-none bg-transparent outline-none" />
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} placeholder="Type or dictate your message…" className="w-full resize-none bg-transparent outline-none" />
         ) : text ? (
           <p>{text}{listening && <span className="ml-1 inline-block h-4 w-1.5 animate-pulse rounded bg-sky-500 align-middle" />}</p>
         ) : (
-          <p className="text-slate-400">{listening ? "Je vous écoute…" : "Appuyez sur le micro et parlez en français."}</p>
+          <p className="text-slate-400">{listening ? "Listening…" : "Tap the mic and speak (French)."}</p>
         )}
       </div>
 
@@ -104,11 +104,11 @@ export function Voice({ onSend, examples = [], busy = false, label = "Hold to ta
           <Send size={18} />
         </button>
       </div>
-      <p className="text-center text-xs text-slate-500">{err || (listening ? "Appuyez sur ■ pour arrêter, puis envoyez" : label)}</p>
+      <p className="text-center text-xs text-slate-500">{err || (listening ? "Tap ■ to stop, then send" : label)}</p>
 
       {examples.length > 0 && (
         <details className="text-xs text-slate-500">
-          <summary className="cursor-pointer text-center">Exemples (si le micro ne marche pas)</summary>
+          <summary className="cursor-pointer text-center">Examples (if the mic does not work)</summary>
           <div className="mt-2 space-y-1.5">
             {examples.map((e) => (
               <button key={e} onClick={() => setText(e)} className="block w-full rounded-lg border border-slate-200 bg-white p-2 text-left">

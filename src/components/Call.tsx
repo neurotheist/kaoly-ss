@@ -37,7 +37,7 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
     if (ended.current) return;
     const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!Ctor) { setPhase("idle"); setErr("Micro non disponible sur ce navigateur : répondez par écrit."); return; }
+    if (!Ctor) { setPhase("idle"); setErr("Mic not available in this browser: answer in writing."); return; }
     const r = new Ctor();
     r.lang = "fr-FR"; r.continuous = false; r.interimResults = true;
     finalText.current = "";
@@ -49,7 +49,7 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
       }
       setHeard((finalText.current + interim).trim());
     };
-    r.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") setErr(e.error === "not-allowed" ? "Micro bloqué : autorisez-le, ou répondez par écrit." : `Micro : ${e.error}`); };
+    r.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") setErr(e.error === "not-allowed" ? "Mic blocked: allow it, or answer in writing." : `Mic: ${e.error}`); };
     r.onend = () => {
       const t = finalText.current.trim();
       if (t) sendRef.current(t);
@@ -89,7 +89,7 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
     try {
       const r = await fetch("/api/call", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: jobId.current, text }) });
       const j = (await r.json()) as { jobId?: string; reply?: string; done?: boolean; error?: string };
-      if (!r.ok || !j.reply) throw new Error(j.error ?? "erreur");
+      if (!r.ok || !j.reply) throw new Error(j.error ?? "error");
       jobId.current = j.jobId!;
       setTurns((t) => [...t, { who: "ai", text: j.reply! }]);
       busy.current = false;
@@ -105,7 +105,7 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
     } catch {
       busy.current = false;
       setPhase("idle");
-      setErr("La ligne a coupé. Répétez ou écrivez votre réponse.");
+      setErr("The line dropped. Repeat or type your answer.");
     }
   }
   useEffect(() => { sendRef.current = send; });
@@ -126,12 +126,12 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when the call opens
   }, []);
 
-  const label = { speaking: "L'assistant parle…", listening: "Je vous écoute…", thinking: "…", idle: "Appuyez sur le micro pour répondre" }[phase];
+  const label = { speaking: "Assistant speaking…", listening: "Listening…", thinking: "…", idle: "Tap the mic to answer" }[phase];
   return (
     <div className="flex min-h-[calc(100dvh-64px)] flex-col bg-gradient-to-b from-[#0b3d36] to-[#06231f] text-white">
       <div className="flex flex-col items-center pt-8 pb-4">
         <div className={`grid h-20 w-20 place-items-center rounded-full bg-white/10 ${phase === "speaking" ? "ring-4 ring-emerald-300/60 animate-pulse" : ""}`}><Bot size={36} /></div>
-        <div className="mt-3 text-lg font-semibold">Assistance Brévane</div>
+        <div className="mt-3 text-lg font-semibold">Brévane assistance</div>
         <div className="text-xs text-white/60">{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")} · {label}</div>
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto px-4">
@@ -145,13 +145,13 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
       {err && <p className="px-4 pt-2 text-center text-xs text-amber-200">{err}</p>}
       <div className="space-y-3 px-4 pt-3 pb-6">
         <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) send(typed.trim()); }} className="flex gap-2">
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="ou répondez par écrit…" className="min-w-0 flex-1 rounded-full bg-white/10 px-4 py-2.5 text-sm placeholder:text-white/40 focus:outline-none" />
-          <button type="submit" className="grid h-10 w-10 place-items-center rounded-full bg-white/15" aria-label="Envoyer"><Send size={16} /></button>
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="or type your answer…" className="min-w-0 flex-1 rounded-full bg-white/10 px-4 py-2.5 text-sm placeholder:text-white/40 focus:outline-none" />
+          <button type="submit" className="grid h-10 w-10 place-items-center rounded-full bg-white/15" aria-label="Send"><Send size={16} /></button>
         </form>
         <div className="flex items-center justify-center gap-8">
           <button type="button" onClick={() => (phase === "listening" ? rec.current?.stop() : listen())} disabled={phase === "thinking" || phase === "speaking"}
             className={`grid h-16 w-16 place-items-center rounded-full disabled:opacity-40 ${phase === "listening" ? "bg-emerald-400 text-emerald-950" : "bg-white/15"}`} aria-label="Micro"><Mic size={26} /></button>
-          <button type="button" onClick={hangUp} className="grid h-16 w-16 place-items-center rounded-full bg-red-500" aria-label="Raccrocher"><PhoneOff size={26} /></button>
+          <button type="button" onClick={hangUp} className="grid h-16 w-16 place-items-center rounded-full bg-red-500" aria-label="Hang up"><PhoneOff size={26} /></button>
         </div>
       </div>
     </div>

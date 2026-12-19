@@ -16,7 +16,7 @@ type Sched = {
 type VanKit = { add: { ref: string; label: string; returns_caused: number; per_month: number }[]; kit_refs: number; remove_count: number };
 type Meta = { techs: { id: string; name: string; branch: string; jobs: number }[]; schedule: (Sched & { awaiting_part_label?: string | null })[]; vanKit: VanKit };
 
-const TYPE_FR: Record<string, string> = { breakdown: "Dépannage", return: "Retour", preventive: "Préventive", leak_check: "Contrôle étanchéité" };
+const TYPE_FR: Record<string, string> = { breakdown: "Breakdown", return: "Return visit", preventive: "Preventive", leak_check: "Leak check" };
 const EXAMPLES = [
   "Bon alors chambre froide positive en cuisine, le ventilateur de l'évaporateur était HS, je l'ai remplacé, j'ai fait le contrôle des pressions, ça refroidit bien, 1h20 sur place.",
   "Vitrine réfrigérée au comptoir, j'ai changé le condensateur de démarrage, il faut commander un thermostat pour finir, j'ai passé 45 minutes.",
@@ -83,19 +83,19 @@ export default function TechPage() {
           <div className={`mx-auto grid h-20 w-20 place-items-center rounded-full ${live?.status === "awaiting_approval" || live?.status === "approved" ? "bg-emerald-500" : "bg-sky-600"} text-white`}>
             {live?.status === "awaiting_approval" || live?.status === "approved" ? <Check size={40} /> : <Loader2 size={36} className="animate-spin" />}
           </div>
-          <h2 className="mt-5 text-xl font-semibold">{live?.status === "awaiting_approval" || live?.status === "approved" ? "Rapport envoyé ✓" : "Traitement en cours…"}</h2>
-          <p className="mt-1 text-sm text-slate-500">Bon d&apos;intervention et facture préparés automatiquement. Rien à saisir.</p>
+          <h2 className="mt-5 text-xl font-semibold">{live?.status === "awaiting_approval" || live?.status === "approved" ? "Report sent ✓" : "Processing…"}</h2>
+          <p className="mt-1 text-sm text-slate-500">Job sheet and invoice prepared automatically. Nothing to type.</p>
           <div className="mx-auto mt-6 h-2 w-56 overflow-hidden rounded-full bg-slate-200">
             <div className="h-full bg-sky-600 transition-all" style={{ width: `${(done / total) * 100}%` }} />
           </div>
           {live?.objects?.VisitReport ? (
             <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 text-left text-sm">
-              <div className="mb-1 text-xs font-medium text-slate-400">Compte-rendu client</div>
+              <div className="mb-1 text-xs font-medium text-slate-400">Client report</div>
               {(live.objects.VisitReport as { report_fr: string }).report_fr}
             </div>
           ) : null}
           <button onClick={() => { setSent(null); setJobId(null); }} className="mt-8 rounded-xl bg-slate-900 px-5 py-3 text-sm font-medium text-white">
-            Intervention suivante
+            Next job
           </button>
         </div>
       </>
@@ -107,7 +107,7 @@ export default function TechPage() {
     const m = job.machine;
     panel = (
       <>
-        <button onClick={() => setJobId(null)} className="mb-3 flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={16} /> Mon planning</button>
+        <button onClick={() => setJobId(null)} className="mb-3 flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={16} /> My schedule</button>
         <div className="rounded-2xl bg-slate-900 p-4 text-white">
           <div className="flex items-center gap-2 text-xs text-sky-300"><Clock size={13} /> {job.date} · {job.slot} · {TYPE_FR[job.type] ?? job.type} · {job.priority}</div>
           <h1 className="mt-1 text-lg font-semibold">{job.client_name}</h1>
@@ -116,39 +116,39 @@ export default function TechPage() {
         <div className="mt-3 space-y-2 text-sm">
           {m && (
             <Info icon={<Snowflake size={15} />} title={`${m.type} · ${m.location}`}>
-              {m.brand} {m.model} · {m.refrigerant ?? "—"} · installée {m.installed?.slice(0, 4) ?? "?"} · {m.breakdowns} pannes / {m.returns} retours en 2 ans
+              {m.brand} {m.model} · {m.refrigerant ?? "—"} · installed {m.installed?.slice(0, 4) ?? "?"} · {m.breakdowns} breakdowns / {m.returns} return visits in 2 years
             </Info>
           )}
           {job.live && (
             <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3">
-              <div className="text-xs font-semibold text-sky-800">Nouvelle demande client, assignée automatiquement</div>
+              <div className="text-xs font-semibold text-sky-800">New client request, assigned automatically</div>
               <p className="mt-0.5 text-xs text-sky-700">{job.note}</p>
-              <p className="mt-1 text-[11px] text-sky-600">Pourquoi vous : {job.live.reasons.join(" · ")}</p>
+              <p className="mt-1 text-[11px] text-sky-600">Why you: {job.live.reasons.join(" · ")}</p>
               {(() => {
                 const cur = trk[job.id] ?? job.live.tracking[job.live.tracking.length - 1]?.state;
-                const next = cur === "assigned" ? ["en_route", "Je pars chez le client"] : cur === "en_route" ? ["arrived", "Je suis arrivé"] : cur === "arrived" ? ["done", "Intervention terminée"] : null;
+                const next = cur === "assigned" ? ["en_route", "Leaving for the client"] : cur === "en_route" ? ["arrived", "I have arrived"] : cur === "arrived" ? ["done", "Job finished"] : null;
                 return (
                   <div className="mt-2">
                     <div className="flex gap-1">{["assigned", "en_route", "arrived", "done"].map((st) => { const i = ["assigned", "en_route", "arrived", "done"].indexOf(cur ?? "assigned"); const k = ["assigned", "en_route", "arrived", "done"].indexOf(st); return <div key={st} className={`h-1.5 flex-1 rounded-full ${k <= i ? "bg-sky-600" : "bg-sky-200"}`} />; })}</div>
                     {next ? (
                       <button disabled={moving} onClick={() => advance(job.id, next[0])} className="mt-2 w-full rounded-xl bg-sky-600 py-3 text-sm font-semibold text-white disabled:opacity-50">{moving ? "…" : next[1]}</button>
-                    ) : <p className="mt-2 text-center text-xs font-medium text-emerald-700">Terminé ✓ · le client a été prévenu</p>}
-                    <p className="mt-1 text-center text-[11px] text-sky-600">Le client voit chaque étape en direct sur son téléphone.</p>
+                    ) : <p className="mt-2 text-center text-xs font-medium text-emerald-700">Done ✓ · the client has been told</p>}
+                    <p className="mt-1 text-center text-[11px] text-sky-600">The client sees each step live on their phone.</p>
                   </div>
                 );
               })()}
             </div>
           )}
-          {job.awaiting_part && <Info icon={<Package size={15} />} title="Pièce à prendre">{job.awaiting_part}</Info>}
+          {job.awaiting_part && <Info icon={<Package size={15} />} title="Part to bring">{job.awaiting_part}</Info>}
           {job.history.length > 0 && (
-            <Info icon={<History size={15} />} title="Dernières interventions (Paris + Lyon)">
+            <Info icon={<History size={15} />} title="Latest jobs (Paris + Lyon)">
               {job.history.map((h) => <div key={h} className="truncate">{h}</div>)}
             </Info>
           )}
         </div>
         <div className="mt-5">
-          <div className="mb-2 text-center text-sm font-medium">Fin d&apos;intervention ? Dictez votre compte-rendu</div>
-          <Voice onSend={send} examples={EXAMPLES} label="Dites ce que vous avez fait, les pièces, et le temps passé" />
+          <div className="mb-2 text-center text-sm font-medium">Job done? Dictate your report</div>
+          <Voice onSend={send} examples={EXAMPLES} label="Say what you did, the parts, and the time spent" />
         </div>
       </>
     );
@@ -160,23 +160,23 @@ export default function TechPage() {
     const asked = (liveJobs ?? []).filter((j) => j.techId === tech?.id && j.objects?.VanPick).map((j) => ({ id: j.id, p: j.objects.VanPick as { ref: string; label: string; reason: string }, client: j.clientName }));
     panel = (
       <>
-        <button onClick={() => setVan(false)} className="mb-3 flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={16} /> Mon planning</button>
+        <button onClick={() => setVan(false)} className="mb-3 flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={16} /> My schedule</button>
         <h1 className="text-lg font-semibold">Ma camionnette</h1>
         <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
-          <div className="text-xs font-semibold text-slate-700">À charger pour mes prochaines visites</div>
-          {awaited.length + asked.length === 0 && <p className="mt-1 text-xs text-slate-400">Rien de spécial.</p>}
+          <div className="text-xs font-semibold text-slate-700">To load for my next visits</div>
+          {awaited.length + asked.length === 0 && <p className="mt-1 text-xs text-slate-400">Nothing special.</p>}
           <ul className="mt-2 space-y-2">
-            {asked.map((a) => <li key={a.id} className="flex items-start gap-2 text-sm"><Package size={15} className="mt-0.5 text-sky-600" /><span><b>{a.p.label}</b> <span className="text-xs text-slate-400">({a.p.ref})</span><br /><span className="text-xs text-slate-500">Demandé à la voix · {a.client}</span></span></li>)}
-            {awaited.map((j) => <li key={j.id} className="flex items-start gap-2 text-sm"><Package size={15} className="mt-0.5 text-amber-600" /><span><b>{j.awaiting_part_label ?? j.awaiting_part}</b> <span className="text-xs text-slate-400">({j.awaiting_part})</span><br /><span className="text-xs text-slate-500">{new Date(j.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })} · {j.client_name}</span></span></li>)}
+            {asked.map((a) => <li key={a.id} className="flex items-start gap-2 text-sm"><Package size={15} className="mt-0.5 text-sky-600" /><span><b>{a.p.label}</b> <span className="text-xs text-slate-400">({a.p.ref})</span><br /><span className="text-xs text-slate-500">Requested by voice · {a.client}</span></span></li>)}
+            {awaited.map((j) => <li key={j.id} className="flex items-start gap-2 text-sm"><Package size={15} className="mt-0.5 text-amber-600" /><span><b>{j.awaiting_part_label ?? j.awaiting_part}</b> <span className="text-xs text-slate-400">({j.awaiting_part})</span><br /><span className="text-xs text-slate-500">{new Date(j.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })} · {j.client_name}</span></span></li>)}
           </ul>
         </div>
         <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
-          <div className="text-xs font-semibold text-slate-700">Nouveau kit proposé (le kit date de 2019)</div>
-          <p className="mt-1 text-xs text-slate-500">Les pièces qui ont le plus souvent obligé à revenir chez le client. À ajouter :</p>
+          <div className="text-xs font-semibold text-slate-700">Proposed new kit (current kit dates from 2019)</div>
+          <p className="mt-1 text-xs text-slate-500">The parts that most often forced a return visit. To add:</p>
           <ul className="mt-2 space-y-1.5">
-            {meta.vanKit.add.slice(0, 8).map((a) => <li key={a.ref} className="flex justify-between gap-2 text-xs"><span className="text-slate-800">{a.label}</span><span className="shrink-0 text-slate-400">{a.returns_caused} retours</span></li>)}
+            {meta.vanKit.add.slice(0, 8).map((a) => <li key={a.ref} className="flex justify-between gap-2 text-xs"><span className="text-slate-800">{a.label}</span><span className="shrink-0 text-slate-400">{a.returns_caused} return visits</span></li>)}
           </ul>
-          <p className="mt-2 text-xs text-slate-500">Et {meta.vanKit.remove_count} des {meta.vanKit.kit_refs} références du kit actuel servent moins d&apos;une fois par mois : à rendre au magasin.</p>
+          <p className="mt-2 text-xs text-slate-500">And {meta.vanKit.remove_count} of the {meta.vanKit.kit_refs} parts in the current kit are used less than once a month: return them to the warehouse.</p>
         </div>
       </>
     );
@@ -211,13 +211,13 @@ export default function TechPage() {
             <div className="mb-4 flex items-center gap-4">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-600 text-white"><Snowflake size={18} /></span>
               <div>
-                <div className="text-xs text-slate-500">Brévane · Planning technicien</div>
+                <div className="text-xs text-slate-500">Brévane · Technician schedule</div>
                 <select value={tech?.id} onChange={(e) => { setTechId(e.target.value); localStorage.setItem("tech", e.target.value); setJobId(null); }} className="-ml-1 bg-transparent text-xl font-semibold outline-none">
                   {techs.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.branch})</option>)}
                 </select>
               </div>
-              <span className="ml-4 text-sm text-slate-500">Semaine du {new Date(days[0] + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} · {jobs.length} interventions</span>
-              <button onClick={() => { setVan(true); setJobId(null); setSent(null); }} className="ml-auto flex items-center gap-1.5 rounded-full bg-sky-600 px-4 py-2 text-sm font-medium text-white"><Package size={15} /> Ma camionnette</button>
+              <span className="ml-4 text-sm text-slate-500">Week of {new Date(days[0] + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" })} · {jobs.length} jobs</span>
+              <button onClick={() => { setVan(true); setJobId(null); setSent(null); }} className="ml-auto flex items-center gap-1.5 rounded-full bg-sky-600 px-4 py-2 text-sm font-medium text-white"><Package size={15} /> My van</button>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white">
               <div className="grid grid-cols-[56px_repeat(5,1fr)] border-b border-slate-200">
@@ -226,7 +226,7 @@ export default function TechPage() {
                   const dt = new Date(d + "T12:00:00");
                   return (
                     <div key={d} className="border-l border-slate-100 py-2 text-center">
-                      <div className="text-[11px] uppercase text-slate-500">{dt.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}</div>
+                      <div className="text-[11px] uppercase text-slate-500">{dt.toLocaleDateString("en-GB", { weekday: "short" }).replace(".", "")}</div>
                       <div className="text-xl font-semibold text-slate-800">{dt.getDate()}</div>
                     </div>
                   );
@@ -246,7 +246,7 @@ export default function TechPage() {
                         <button key={j.id} onClick={() => { setJobId(j.id); setVan(false); setSent(null); }}
                           className={`absolute overflow-hidden rounded-lg border-l-4 p-1.5 text-left shadow-sm transition hover:shadow-md ${finished ? "border-emerald-500 bg-emerald-50 opacity-70" : st.cls} ${jobId === j.id ? "ring-2 ring-sky-500" : ""}`}
                           style={{ top: 8 + (a - H0) * PX + 2, height: (b - a) * PX - 4, left: `calc(${(col / w) * 100}% + 3px)`, width: `calc(${100 / w}% - 6px)` }}>
-                          <div className="flex items-center gap-1 text-[10px] font-medium opacity-80">{j.slot.replace("-", "–")}{j.live && <span className="rounded bg-sky-600 px-1 text-[9px] font-bold text-white">NOUVEAU</span>}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[9px] font-bold text-white">URGENT</span>}{finished && <Check size={11} className="text-emerald-600" />}</div>
+                          <div className="flex items-center gap-1 text-[10px] font-medium opacity-80">{j.slot.replace("-", "–")}{j.live && <span className="rounded bg-sky-600 px-1 text-[9px] font-bold text-white">NEW</span>}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[9px] font-bold text-white">URGENT</span>}{finished && <Check size={11} className="text-emerald-600" />}</div>
                           <div className="text-[12px] font-semibold leading-tight">{st.verb(j)}</div>
                           <div className="truncate text-[11px] opacity-80">{j.client_name}</div>
                           {j.awaiting_part && <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-medium"><Package size={10} className="shrink-0" /> {j.awaiting_part}</div>}
@@ -265,7 +265,7 @@ export default function TechPage() {
             {panel ?? (
               <div className="py-16 text-center text-sm text-slate-500">
                 <Snowflake className="mx-auto mb-3 text-sky-500" />
-                Cliquez sur une intervention pour voir la fiche machine et dicter votre compte-rendu.
+                Click a job to see the machine record and dictate your report.
               </div>
             )}
           </aside>
@@ -278,12 +278,12 @@ export default function TechPage() {
     <Shell>
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <div className="text-xs text-slate-500">Bonjour</div>
+          <div className="text-xs text-slate-500">Hello</div>
           <select value={tech?.id} onChange={(e) => { setTechId(e.target.value); localStorage.setItem("tech", e.target.value); }} className="-ml-1 bg-transparent text-lg font-semibold outline-none">
             {techs.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.branch})</option>)}
           </select>
         </div>
-        <button onClick={() => setVan(true)} className="flex items-center gap-1 rounded-full bg-sky-600 px-3 py-1.5 text-xs font-medium text-white"><Package size={13} /> Ma camionnette</button>
+        <button onClick={() => setVan(true)} className="flex items-center gap-1 rounded-full bg-sky-600 px-3 py-1.5 text-xs font-medium text-white"><Package size={13} /> My van</button>
       </div>
 
       {/* day strip */}
@@ -293,14 +293,14 @@ export default function TechPage() {
           const n = jobs.filter((j) => j.date === d).length;
           return (
             <button key={d} onClick={() => setSelDay(d)} className={`flex min-w-14 flex-1 flex-col items-center rounded-2xl px-3 py-2 ${d === day ? "bg-sky-600 text-white" : "bg-white text-slate-600"}`}>
-              <span className="text-[11px] uppercase">{dt.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}</span>
+              <span className="text-[11px] uppercase">{dt.toLocaleDateString("en-GB", { weekday: "short" }).replace(".", "")}</span>
               <span className="text-lg font-semibold leading-tight">{dt.getDate()}</span>
               <span className={`mt-0.5 h-1.5 w-1.5 rounded-full ${n ? (d === day ? "bg-white" : "bg-sky-500") : "bg-transparent"}`} />
             </button>
           );
         })}
       </div>
-      <div className="mb-2 text-sm font-semibold capitalize text-slate-700">{day ? new Date(day + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : ""}</div>
+      <div className="mb-2 text-sm font-semibold capitalize text-slate-700">{day ? new Date(day + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : ""}</div>
 
       {/* time grid */}
       <div className="relative rounded-2xl border border-slate-200 bg-white" style={{ height: (H1 - H0) * PX + 16 }}>
@@ -319,7 +319,7 @@ export default function TechPage() {
               style={{ top: 8 + (a - H0) * PX + 2, height: (b - a) * PX - 4, left: `calc(3.25rem + (100% - 3.75rem) * ${cols[i] / widths[i]})`, width: `calc((100% - 3.75rem) / ${widths[i]} - 4px)` }}>
               <div className="flex items-center gap-1 text-[11px] font-medium opacity-80">
                 {j.slot.replace("-", " – ")}
-                {j.live && <span className="rounded bg-sky-600 px-1 text-[10px] font-bold text-white">NOUVEAU</span>}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">URGENT</span>}
+                {j.live && <span className="rounded bg-sky-600 px-1 text-[10px] font-bold text-white">NEW</span>}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">URGENT</span>}
                 {finished && <Check size={12} className="text-emerald-600" />}
               </div>
               <div className="mt-0.5 text-[13px] font-semibold leading-tight">{st.verb(j)}</div>
@@ -328,7 +328,7 @@ export default function TechPage() {
             </button>
           );
         })}
-        {todays.length === 0 && <div className="absolute inset-0 grid place-items-center text-sm text-slate-400">Aucune intervention ce jour</div>}
+        {todays.length === 0 && <div className="absolute inset-0 grid place-items-center text-sm text-slate-400">No jobs this day</div>}
       </div>
       <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate-500">
         {Object.entries(TASK).map(([k, v]) => <span key={k} className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-sm ${v.dot}`} />{v.label}</span>)}
@@ -338,10 +338,10 @@ export default function TechPage() {
 }
 
 const TASK: Record<string, { label: string; cls: string; dot: string; verb: (j: Sched) => string }> = {
-  breakdown: { label: "Dépannage", cls: "border-red-500 bg-red-50 text-red-900", dot: "bg-red-500", verb: (j) => `Dépanner : ${j.machine?.type.toLowerCase() ?? (j.live && j.note ? j.note.toLowerCase() : "équipement")}` },
-  return: { label: "Retour avec pièce", cls: "border-amber-500 bg-amber-50 text-amber-900", dot: "bg-amber-500", verb: (j) => `Revenir finir : ${j.machine?.type.toLowerCase() ?? "équipement"}` },
-  preventive: { label: "Entretien préventif", cls: "border-emerald-600 bg-emerald-50 text-emerald-900", dot: "bg-emerald-600", verb: (j) => `Entretien : ${j.machine?.type.toLowerCase() ?? "équipement"}` },
-  leak_check: { label: "Contrôle d'étanchéité", cls: "border-violet-500 bg-violet-50 text-violet-900", dot: "bg-violet-500", verb: () => "Contrôle d'étanchéité" },
+  breakdown: { label: "Breakdown", cls: "border-red-500 bg-red-50 text-red-900", dot: "bg-red-500", verb: (j) => `Repair: ${j.machine?.type.toLowerCase() ?? (j.live && j.note ? j.note.toLowerCase() : "equipment")}` },
+  return: { label: "Return with part", cls: "border-amber-500 bg-amber-50 text-amber-900", dot: "bg-amber-500", verb: (j) => `Come back to finish: ${j.machine?.type.toLowerCase() ?? "equipment"}` },
+  preventive: { label: "Preventive maintenance", cls: "border-emerald-600 bg-emerald-50 text-emerald-900", dot: "bg-emerald-600", verb: (j) => `Maintenance: ${j.machine?.type.toLowerCase() ?? "equipment"}` },
+  leak_check: { label: "Leak check", cls: "border-violet-500 bg-violet-50 text-violet-900", dot: "bg-violet-500", verb: () => "Leak check" },
 };
 
 function Shell({ children }: { children: React.ReactNode }) {

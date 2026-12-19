@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation";
 import { LayoutGrid, X } from "lucide-react";
 
 const PAGES: [string, string, string][] = [
-  ["/", "Accueil", ""], ["/client", "Client", "1 · Capter"], ["/boite", "Emails SAV", "1 · Capter"], ["/techniciens", "Profils techniciens", "2 · Dispatcher"],
-  ["/tech", "Technicien", "2-3 · Planning et dictée"], ["/console", "Grand écran", "3 · Clôturer"], ["/admin", "Administration", "4 · Encaisser"],
-  ["/direction", "Direction", "5 · Développer"], ["/contrat", "Notre offre", ""],
+  ["/", "Home", ""], ["/client", "Client", "1 · Capture"], ["/boite", "Service emails", "1 · Capture"], ["/techniciens", "Technician profiles", "2 · Dispatch"],
+  ["/tech", "Technician", "2-3 · Schedule and dictation"], ["/console", "Big screen", "3 · Close"], ["/admin", "Back office", "4 · Collect"],
+  ["/direction", "Management", "5 · Grow"], ["/contrat", "Our offer", ""],
 ];
 
 /** One menu on every page, so nothing is hard to find during the demo. */
@@ -29,7 +29,7 @@ export function Nav() {
             <Link key={h} href={h} onClick={() => setOpen(false)} className={`flex items-baseline justify-between gap-2 px-3 py-2 ${path === h ? "bg-sky-50 font-semibold text-sky-700" : "hover:bg-slate-50"}`}>{l}<span className="text-[11px] font-normal text-slate-400">{step}</span></Link>
           ))}
           <button onClick={newDemo} className="mt-1 w-full border-t border-slate-100 px-3 py-2 text-left text-[13px] text-slate-500 hover:bg-slate-50">
-            {reset === "idle" ? "Nouvelle démo (archive, ne supprime rien)" : reset === "confirm" ? "Cliquer encore pour confirmer" : "✓ Tout est archivé, démo vierge"}
+            {reset === "idle" ? "New demo (archives, deletes nothing)" : reset === "confirm" ? "Click again to confirm" : "✓ Everything archived, clean demo"}
           </button>
         </div>
       )}
