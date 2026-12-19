@@ -43,6 +43,7 @@ export function Nav() {
   const { reset, click } = useReset();
   const [open, setOpen] = useState(false);
   const isActive = (h: string) => (h === "/" ? path === "/" : path === h || path.startsWith(h + "/"));
+  if (path === "/words") return null; // side screen for the live demo: no chrome
   // the client app and the CEO cockpit have their own full-screen layouts: they only get the floating menu
   if (path === "/client" || path.startsWith("/client/") || path === "/direction") {
     return (
