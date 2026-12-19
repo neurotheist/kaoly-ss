@@ -9,6 +9,12 @@ import type { InvoiceDraft, VisitReport } from "@/lib/ontology";
 
 type Draft = { channel: string; subject: string; message: string; at: string; model: string };
 type Item = Record<string, unknown> & { id: string; amount?: number; decision: DecisionView; draft?: Draft | null };
+const GROUPS: [string, string[]][] = [
+  ["Facturer", ["invoices", "warranties"]],
+  ["Encaisser", ["reminders", "quotes", "contracts", "payers"]],
+  ["Protéger la marge", ["profitability", "leak_checks"]],
+  ["Vérifier", ["callbacks", "duplicates"]],
+];
 const MSG_TABS = ["reminders", "contracts", "invoices", "quotes"];
 type Tab = { label: string; count: number; total_eur: number; items: Item[]; note?: string; [k: string]: unknown };
 type Live = { id: string; status: string; client?: string; branch?: string; createdAt: string; invoice: InvoiceDraft | null; report: VisitReport | null; decision: DecisionView };
@@ -32,6 +38,15 @@ const COLS: Record<string, [string, (i: Item) => React.ReactNode][]> = {
   callbacks: [["Appel", (i) => i.id], ["Qui", (i) => String(i.client_name ?? i.caller)], ["Tél.", (i) => String(i.phone_masked)], ["Appels manqués", (i) => String(i.calls)], ["Dernier", (i) => String(i.last)], ["Motif", (i) => String(i.reason)], ["Attente", (i) => `${Math.round(Number(i.wait_s) / 60)} min`]],
   duplicates: [["Client unifié", (i) => i.id], ["Nom", (i) => String(i.name)], ["Agences", (i) => (i.branches as string[]).join(" + ")], ["Fiches sources", (i) => (i.source_ids as string[]).join(", ")], ["Lien", (i) => String(i.match)]],
 };
+
+function Chips({ items, note }: { items: string[][]; note?: string }) {
+  return (
+    <div className="mb-3">
+      <div className="flex flex-wrap gap-2">{items.map(([v, l]) => <div key={l} className="rounded-xl bg-white/[0.05] px-3 py-2"><div className="text-lg font-semibold text-white">{v}</div><div className="text-xs text-slate-400">{l}</div></div>)}</div>
+      {note && <details className="mt-1.5 text-xs text-slate-400"><summary className="cursor-pointer">Comment c&apos;est calculé</summary><p className="mt-1">{note}</p></details>}
+    </div>
+  );
+}
 
 function Grade({ g }: { g: string }) {
   const cls = g === "A" ? "bg-emerald-500/20 text-emerald-300" : g === "B" ? "bg-sky-500/20 text-sky-300" : g === "C" ? "bg-amber-500/20 text-amber-300" : g === "D" ? "bg-red-500/20 text-red-300" : "bg-white/10 text-slate-400";
@@ -67,7 +82,7 @@ export default function Admin() {
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Zap size={16} className="text-white" /></span>
           <div>
             <div className="text-sm font-semibold text-white">File d&apos;actions · Administration</div>
-            <div className="text-[11px] text-slate-400">L&apos;IA et le moteur de règles proposent. Une personne signe. Tout est journalisé.</div>
+            <div className="text-xs text-slate-400">L&apos;IA propose, vous signez.</div>
           </div>
         </Link>
         <div className="flex w-full items-center justify-between gap-5 sm:ml-auto sm:w-auto">
@@ -82,9 +97,9 @@ export default function Admin() {
       <div className="grid grid-cols-12 gap-4 p-3 sm:p-4">
         <main className="col-span-12 space-y-4 xl:col-span-9">
           {/* live signatures from the technicians' voice reports */}
-          <section className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.04] p-4">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><FileCheck2 size={16} className="text-amber-300" /> À signer maintenant · rapports dictés du jour</h2>
-            {pending.length === 0 && <p className="mt-2 text-sm text-slate-400">Aucun rapport en attente. Dès qu&apos;un technicien dicte sa clôture, la facture préparée arrive ici.</p>}
+          <section className={`rounded-2xl border p-4 ${pending.length ? "border-amber-400/40 bg-amber-400/[0.06]" : "border-white/10 bg-white/[0.02]"}`}>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-white"><FileCheck2 size={17} className="text-amber-300" /> À signer maintenant{pending.length ? ` · ${pending.length}` : ""}</h2>
+            {pending.length === 0 && <p className="mt-1 text-sm text-slate-400">Rien à signer. Les factures dictées par les techniciens arrivent ici.</p>}
             <div className="mt-3 space-y-3">
               {pending.map((l) => (
                 <div key={l.id} className="rounded-xl border border-white/10 bg-black/20 p-4">
@@ -121,12 +136,19 @@ export default function Admin() {
 
           {/* back-office backlog */}
           <section className="rounded-2xl border border-white/10 bg-white/[0.03]">
-            <nav className="flex gap-1 overflow-x-auto border-b border-white/10 p-2">
-              {Object.entries(data?.tabs ?? {}).map(([k, v]) => (
-                <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-lg px-3 py-2 text-left text-sm ${tab === k ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"}`}>
-                  {v.label}
-                  <span className="ml-2 text-xs text-slate-400">{v.count.toLocaleString("fr-FR")}{v.total_eur ? ` · ${eur(v.total_eur)}` : ""}</span>
-                </button>
+            <nav className="grid gap-3 border-b border-white/10 p-3 sm:grid-cols-2 xl:grid-cols-4">
+              {GROUPS.map(([g, keys]) => (
+                <div key={g}>
+                  <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">{g}</div>
+                  <div className="space-y-1.5">
+                    {keys.filter((k) => data?.tabs[k]).map((k) => { const v = data!.tabs[k]; return (
+                      <button key={k} onClick={() => setTab(k)} className={`flex w-full items-baseline justify-between gap-2 rounded-lg px-3 py-2 text-left ${tab === k ? "bg-sky-500/20 text-white ring-1 ring-sky-400/50" : "bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]"}`}>
+                        <span className="text-sm font-medium">{v.label}</span>
+                        <span className="shrink-0 text-right"><span className="block text-sm font-semibold tabular-nums">{v.total_eur ? eur(v.total_eur) : v.count.toLocaleString("fr-FR")}</span>{v.total_eur ? <span className="block text-[11px] text-slate-400">{v.count.toLocaleString("fr-FR")} lignes</span> : null}</span>
+                      </button>
+                    ); })}
+                  </div>
+                </div>
               ))}
             </nav>
             {t && (
@@ -139,17 +161,11 @@ export default function Admin() {
                     ))}
                   </div>
                 )}
-                {tab === "quotes" && (
-                  <p className="mb-2 text-xs text-slate-300">
-                    {Number(t.recent_count).toLocaleString("fr-FR")} devis de moins d&apos;un an n&apos;ont jamais eu de suite ({eur(Number(t.recent_eur))} HT), dont {String(t.never_sent)} jamais envoyés. Délai médian pour envoyer un devis : {String(t.median_send_days)} jours. Envoyé sous 2 jours, un devis est accepté {Math.round(Number(t.accept_fast) * 100)} % du temps, contre {Math.round(Number(t.accept_slow) * 100)} % plus tard. Au taux d&apos;acceptation habituel, la relance vaut environ <b className="text-white">{eur(Number(t.expected_eur))}</b>.
-                  </p>
-                )}
-                {tab === "callbacks" && (
-                  <p className="mb-2 text-xs text-slate-300">
-                    Sur {Number(t.missed_total).toLocaleString("fr-FR")} appels SAV manqués en 2 ans, <b className="text-white">{Number(t.never_followed).toLocaleString("fr-FR")} ({String(t.never_followed_pct)} %)</b> n&apos;ont eu ni rappel ni demande d&apos;intervention dans les 48 h. Voici ceux du dernier mois ({String(t.window)}), les nouvelles pannes d&apos;abord. « Valider » = rappelé, et c&apos;est journalisé.
-                  </p>
-                )}
-                {MSG_TABS.includes(tab) && <p className="mb-2 text-xs text-sky-300">✉ « Rédiger » : l&apos;agent de relance écrit le message ; les montants, dates et références sont insérés par le code. Rien ne part sans votre validation.</p>}
+                {tab === "quotes" && <Chips items={[[eur(Number(t.recent_eur)), "sans suite depuis 1 an"], [String(t.never_sent), "jamais envoyés"], [`${t.median_send_days} j`, "pour envoyer un devis"], [eur(Number(t.expected_eur)), "à récupérer (estimé)"]]} />}
+                {tab === "callbacks" && <Chips items={[[`${t.never_followed_pct} %`, "des appels manqués jamais rappelés"], [Number(t.never_followed).toLocaleString("fr-FR"), "appels en 2 ans"], [String(t.count), "à rappeler ce mois"]]} />}
+                {tab === "profitability" && <Chips items={[[String(t.count), `contrats à perte sur ${t.contracts_checked}`], [eur(Number(t.total_eur)), "perdus par an"], [eur(Number(t.uplift_eur)), "regagnés au renouvellement"], [`${t.hour_cost} €/h`, "coût complet d'une heure"]]} note={String(t.method)} />}
+                {tab === "payers" && <Chips items={Object.entries(t.grades as Record<string, number>).filter(([g]) => g !== "?").map(([g, n]) => [String(n), `clients ${g}${(t.backtest_late_pct as Record<string, number>)[g] != null ? ` · ${(t.backtest_late_pct as Record<string, number>)[g]} % en retard ensuite` : ""}`])} note={String(t.method)} />}
+                {MSG_TABS.includes(tab) && <p className="mb-2 text-xs text-sky-300">✉ « Rédiger » : l&apos;IA écrit, le code met les montants, vous validez.</p>}
                 {draftErr && <p className="mb-2 text-xs text-red-300">{draftErr}</p>}
                 <div className="space-y-2 md:hidden">
                   {rows.map((i) => (

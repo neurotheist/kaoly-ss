@@ -40,16 +40,16 @@ export default function Boite() {
         <Link href="/" className="text-slate-400"><ArrowLeft size={18} /></Link>
         <span className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Inbox size={16} /></span>
         <div>
-          <div className="text-sm font-semibold">Boîte mail SAV · les emails clients entrent dans le même circuit que la voix</div>
-          <div className="text-[11px] text-slate-500">Vrais emails de la boîte Brévane (sav@ et sav-lyon@) · plus personne ne les retape à la main</div>
+          <div className="text-base font-semibold">Emails SAV</div>
+          <div className="text-xs text-slate-500">Même circuit que la voix, zéro ressaisie</div>
         </div>
       </header>
 
       <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-        <Stat v={s.emails.toLocaleString("fr-FR")} l={`emails dans la boîte, dont ${s.from_clients.toLocaleString("fr-FR")} écrits par des clients`} />
-        <Stat v={s.repair_threads.toLocaleString("fr-FR")} l="demandes de dépannage par email, retapées à la main aujourd'hui" />
-        <Stat v={`${Math.round((s.client_found_by_domain / s.repair_threads) * 100)} %`} l="client retrouvé automatiquement par le domaine de l'expéditeur" />
-        <Stat v={(s.by_topic.chaser ?? 0).toLocaleString("fr-FR")} l="relances « où est le technicien ? » (le suivi en direct les évite)" />
+        <Stat v={s.emails.toLocaleString("fr-FR")} l="emails dans la boîte" />
+        <Stat v={s.repair_threads.toLocaleString("fr-FR")} l="demandes de dépannage retapées à la main" />
+        <Stat v={`${Math.round((s.client_found_by_domain / s.repair_threads) * 100)} %`} l="clients retrouvés automatiquement" />
+        <Stat v={(s.by_topic.chaser ?? 0).toLocaleString("fr-FR")} l="« où est le technicien ? »" />
       </div>
 
       <div className="grid gap-4 px-4 pb-8 sm:px-6 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -72,7 +72,7 @@ export default function Boite() {
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500"><Mail size={13} /> De : contact@{mail.from_domain} · À : {mail.mailbox} · {when(mail.date)} · réf. {mail.id}</div>
               <div className="mt-2 font-semibold">{mail.subject}</div>
               <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{mail.body}</p>
-              <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Client trouvé par le code (domaine <b>{mail.from_domain}</b>) : <b>{mail.client}</b>, {mail.branch}. L&apos;adresse email n&apos;est jamais montrée à l&apos;IA.</div>
+              <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Client : <b>{mail.client}</b> ({mail.branch}) · trouvé par le domaine, l&apos;IA ne voit pas l&apos;adresse</div>
               {!jobId && (
                 <button onClick={process} disabled={busy} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
                   {busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} Traiter comme une demande

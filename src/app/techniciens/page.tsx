@@ -41,8 +41,8 @@ export default function Techniciens() {
         <Link href="/" className="text-slate-400"><ArrowLeft size={18} /></Link>
         <span className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Users size={16} /></span>
         <div>
-          <div className="text-sm font-semibold">Techniciens · les profils qu&apos;utilise le dispatch</div>
-          <div className="text-[11px] text-slate-500">Construits à partir de 2 ans d&apos;interventions réelles, du planning RH et du stock des camionnettes</div>
+          <div className="text-base font-semibold">Profils techniciens</div>
+          <div className="text-xs text-slate-500">2 ans d&apos;interventions réelles</div>
         </div>
         <div className="ml-auto flex rounded-lg border border-slate-200 p-0.5 text-xs">
           {(["Paris", "Lyon"] as const).map((b) => <button key={b} onClick={() => { setBranch(b); setSel(null); }} className={`rounded-md px-3 py-1 ${branch === b ? "bg-sky-600 text-white" : "text-slate-500"}`}>{b}</button>)}
@@ -52,7 +52,7 @@ export default function Techniciens() {
       <div className="grid gap-3 px-4 py-4 sm:grid-cols-3 sm:px-6">
         <Kpi v={`${pct(byLevel("senior"))} / ${pct(byLevel("confirmé"))} / ${pct(byLevel("junior"))}`} l="réparé du premier coup : senior / confirmé / junior" />
         <Kpi v={String(data.techs.filter((x) => x.branch === branch).length)} l={`techniciens à ${branch} (frigoristes + cuisine pro)`} />
-        <Kpi v="Qui envoyer ?" l="Le dispatch choisit d'abord qui est présent et libre, puis qui répare le mieux CE type de machine et cette marque, un senior pour les urgences." />
+        <Kpi v="Libre → meilleur sur la machine → senior si urgent" l="comment le dispatch choisit" />
       </div>
 
       <div className="grid gap-4 px-4 pb-8 sm:px-6 lg:grid-cols-[360px_minmax(0,1fr)]">
@@ -135,11 +135,11 @@ export default function Techniciens() {
                       </div>
                     ))}
                   </div>
-                  <p className="mt-2 text-[10px] text-slate-400">Vert : libre, le dispatch peut y placer une demande. Bleu : demande placée par le dispatch. Survolez un créneau pour voir le client.</p>
+                  <p className="mt-2 text-[11px] text-slate-400"><span className="text-emerald-700">■</span> libre · <span className="text-slate-500">■</span> pris · <span className="text-sky-600">■</span> placé par le dispatch</p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"><Languages size={13} /> Langues parlées</div>
-                  <p className="mt-0.5 text-[10px] text-slate-400">Absentes des fichiers Brévane : à renseigner par le responsable planning (journalisé). Le dispatch privilégie un technicien qui parle la langue du client.</p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">Pas dans les fichiers : à cocher par le planning. Le dispatch s&apos;en sert.</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {LANGS.map(([code, label]) => {
                       const cur = langEdit[t.id] ?? t.languages;
