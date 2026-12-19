@@ -2,7 +2,7 @@ import { Snowflake } from "lucide-react";
 
 /** Brévane wordmark: a frost tile with a snowflake, the name, and the trade line. */
 export function Logo({ size = "md", dark = true }: { size?: "sm" | "md" | "lg"; dark?: boolean }) {
-  const box = size === "lg" ? "h-12 w-12 rounded-2xl" : size === "sm" ? "h-8 w-8 rounded-lg" : "h-10 w-10 rounded-xl";
+  const box = size === "lg" ? "h-12 w-12" : size === "sm" ? "h-8 w-8" : "h-10 w-10";
   const icon = size === "lg" ? 24 : size === "sm" ? 16 : 20;
   return (
     <span className="inline-flex items-center gap-3">
