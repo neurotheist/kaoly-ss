@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, ClipboardCheck, Handshake, Home, Inbox, LayoutGrid, MonitorPlay, Phone, RotateCcw, Users, Wrench, X } from "lucide-react";
+import { BarChart3, BookUser, ClipboardCheck, Handshake, Home, Inbox, LayoutGrid, MonitorPlay, Phone, RotateCcw, Users, Wrench, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ROLE_UI, useRole, type RoleKey } from "@/components/Role";
 
@@ -15,6 +15,7 @@ const PAGES = [
   { h: "/tech", l: "Technician", icon: Wrench, step: "2-3 · Schedule" },
   { h: "/console", l: "Big screen", icon: MonitorPlay, step: "3 · Close" },
   { h: "/admin", l: "Back office", icon: ClipboardCheck, step: "4 · Collect" },
+  { h: "/clients", l: "Clients", icon: BookUser, step: "Files" },
   { h: "/direction", l: "Management", icon: BarChart3, step: "5 · Grow" },
   { h: "/contrat", l: "Our offer", icon: Handshake, step: "" },
 ];
@@ -35,9 +36,9 @@ export function Nav() {
   const path = usePathname();
   const { reset, click } = useReset();
   const [open, setOpen] = useState(false);
-  const isActive = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
+  const isActive = (h: string) => (h === "/" ? path === "/" : path === h || path.startsWith(h + "/"));
   // the client app and the CEO cockpit have their own full-screen layouts: they only get the floating menu
-  if (path.startsWith("/client") || path === "/direction") {
+  if (path === "/client" || path.startsWith("/client/") || path === "/direction") {
     return (
       <div className="fixed bottom-3 left-3 z-50 print:hidden">
         {open && (

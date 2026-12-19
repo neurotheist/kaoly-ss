@@ -620,6 +620,23 @@ desk = {
 }
 (OUT / "desk.json").write_text(json.dumps(clean(desk), ensure_ascii=False, default=str, allow_nan=False, separators=(",", ":")))
 
+# =============================================================== PER-CLIENT SCORES FOR THE CLIENTS PAGE (data/client_scores.json)
+# payer grade for every client with invoices (both branches), and the yearly margin of every active Paris contract
+scores = {"as_of": str(TODAY.date()), "payer": {}, "contract_margin": {}}
+for code, r in sc.iterrows():
+    cid = _nm(code)[0]
+    if not cid:
+        continue
+    prev = scores["payer"].get(cid)
+    if prev and prev["invoices"] >= int(r.invoices):
+        continue
+    scores["payer"][cid] = {"grade": r.grade, "invoices": int(r.invoices), "late_pct": round(float(r.late_rate) * 100), "avg_late_d": round(float(r.avg_late)),
+                            "open_late": int(r.open_late), "open_late_eur": round(float(r.open_eur), 2)}
+for x in act.itertuples():
+    scores["contract_margin"][x.contrat_id] = {"fee": round(float(x.fee)), "extra_y": round(float(x.extra_y)), "cost_y": round(float(x.cost_y)),
+                                               "margin_y": round(float(x.margin_y)), "visits_y": round(float(x.visits / x.years_in), 1), "proposed": float(x.proposed)}
+(OUT / "client_scores.json").write_text(json.dumps(clean(scores), ensure_ascii=False, default=str, allow_nan=False, separators=(",", ":")))
+
 for name, obj in [("shadow", shadow), ("actions", actions), ("losses", losses)]:
     (OUT / f"{name}.json").write_text(json.dumps(clean(obj), ensure_ascii=False, default=str, allow_nan=False))
 print(json.dumps({"shadow": {k: shadow[k] for k in ("invoices_replayed", "agreement_rate", "agreement_rate_with_saturday")},

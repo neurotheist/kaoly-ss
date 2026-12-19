@@ -62,6 +62,13 @@ flowchart LR
 
 What we admit: roles are chosen without a password in the demo (anyone can pick one, but the server still refuses every action outside that role); production adds sign-in on top of the same check. Double signature is built on the Administration desks (from EUR 5,000 a second, different signer must confirm; signing as the Direction needs the Management role). Cancelling an issued invoice by credit note is not built, so it is not claimed. Speech-to-text can be wrong, so every dictation is shown before signature. In Lyon, contract coverage is judged by client code (approximate).
 
+## Clients page (`/clients`): the client file
+
+All 5,290 merged clients (Paris Sellsy + Lyon EBP), searchable by name or code, filtered by contract plan, branch, payer score and loss-making contract. Each file shows the contract (plan, price, next renewal), every machine, the last jobs, overdue invoices, jobs not invoiced and quotes with no follow-up.
+- **Payer score** (A to D, `pipeline/backoffice.py`): from every invoice due in Sage and EBP. Late = paid more than 15 days after the due date. D = 60%+ late or 45+ days late on average. Fewer than 3 invoices = no grade.
+- **Contract margin**: Paris contracts with visit records. Price + extra jobs minus (travel + time on site at full hourly cost + parts at purchase price), per year.
+- **Rights, on the server**: any chosen role can open a file (`clients.view`); the payer score, margins and invoices are sent only to Back office and Management. Technicians get machines and history, no money. Phone numbers are masked.
+
 ## Data pipeline (run once, outputs committed in `data/`)
 
 ```bash

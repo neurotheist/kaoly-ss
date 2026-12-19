@@ -20,6 +20,7 @@ export const RIGHTS = {
   "job.track": ["technician"], // on the way / arrived / done
   "report.dictate": ["technician"], // technician voice report
   "technician.edit": ["planner", "management"], // languages on a profile
+  "clients.view": ["technician", "backoffice", "planner", "management"], // client file (technicians: machines and history only, no money)
   "direction.decide": ["management"], // CEO decisions, assumptions, heatwave simulation
 } as const satisfies Record<string, readonly Role[]>;
 export type Right = keyof typeof RIGHTS;

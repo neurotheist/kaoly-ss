@@ -10,7 +10,7 @@ import { MachineIcon } from "@/components/MachineIcon";
 import { NeedRole } from "@/components/Role";
 
 type Sched = {
-  id: string; date: string; slot: string; branch: string; client_name: string; client_address: string | null; client_sources: string[];
+  id: string; date: string; slot: string; branch: string; client_id?: string; client_name: string; client_address: string | null; client_sources: string[];
   type: string; priority: string; tech_id: string; status: string; awaiting_part: string | null; note: string | null;
   machine: { type: string; location: string; brand: string; model: string; refrigerant: string | null; installed: string | null; breakdowns: number; returns: number } | null;
   history: string[];
@@ -115,6 +115,7 @@ export default function TechPage() {
           <div className="flex items-center gap-2 text-xs text-sky-300"><Clock size={13} /> {job.date} · {job.slot} · {TYPE_FR[job.type] ?? job.type} · {job.priority}</div>
           <h1 className="mt-1 text-lg font-semibold">{job.client_name}</h1>
           <div className="mt-1 flex items-start gap-1 text-xs text-slate-300"><MapPin size={13} className="mt-0.5 shrink-0" /> {job.client_address}</div>
+          {job.client_id && <a href={`/clients?id=${job.client_id}`} className="mt-2 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-sky-200 hover:bg-white/20">Open client file: all machines and past jobs</a>}
         </div>
         <div className="mt-3 space-y-2 text-sm">
           {m && (
