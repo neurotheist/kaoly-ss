@@ -30,20 +30,20 @@ export async function POST(req: Request) {
   const body = (await req.json()) as DecisionInput & { id: string; tab: string; by?: string; batch?: string[] };
   // one signature for a batch of small, standard reminders (above the threshold: one signature each)
   if (body.batch) {
-    if (body.tab !== "reminders") return Response.json({ error: "Signature par lot : relances uniquement" }, { status: 422 });
+    if (body.tab !== "reminders") return Response.json({ error: "Batch signing: reminders only" }, { status: 422 });
     const done = new Set((await listDecisions()).map((d) => `${d.tab}:${d.id}`));
     const items = actions().reminders.items.filter((i) => body.batch!.includes(String(i.id)) && Number(i.amount) < SMALL && !done.has(`reminders:${i.id}`));
     const at = new Date().toISOString();
     const by = body.by || "Administration";
     for (const i of items) await saveDecision({ id: String(i.id), tab: "reminders", decision: "validate", amount: Number(i.amount), grid_amount: Number(i.amount), at, by, label: "Relance (lot)", branch: i.branch as string, client: i.client as string });
-    await journal({ at, actor: by, action: "validate", object: "Relances (lot)", id: `LOT-${at.slice(11, 19)}`, detail: `${items.length} relances de moins de ${SMALL} € signées en une fois · ${items.reduce((a, i) => a + Number(i.amount), 0).toFixed(2)} €` });
+    await journal({ at, actor: by, action: "validate", object: "Reminders (batch)", id: `LOT-${at.slice(11, 19)}`, detail: `${items.length} reminders under €${SMALL} signed at once · ${items.reduce((a, i) => a + Number(i.amount), 0).toFixed(2)} €` });
     return Response.json({ ok: true, signed: items.length });
   }
   const tab = actions()[body.tab];
   const item = tab?.items.find((i) => String(i.id) === body.id);
   if (!item) return Response.json({ error: "unknown action" }, { status: 404 });
   // a decision is never overwritten: a second click is refused instead of being journaled twice
-  if ((await listDecisions()).some((d) => d.id === body.id && d.tab === body.tab)) return Response.json({ error: "Déjà décidé" }, { status: 409 });
+  if ((await listDecisions()).some((d) => d.id === body.id && d.tab === body.tab)) return Response.json({ error: "Already decided" }, { status: 409 });
   const grid = Number(item.amount ?? 0);
   const blocked = item.within_6w === false ? ["Plus de 6 semaines : la règle de clôture de Brévane interdit de la facturer"] : item.in_time === false ? ["Garantie hors du délai de 60 jours"] : [];
   const err = checkDecision(body, grid, blocked);
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
   await saveDecision({ id: body.id, tab: body.tab, decision: body.decision, amount, grid_amount: grid, reason: body.reason, at, by,
     label: tab.label, branch: item.branch as string | undefined, client: (item.client ?? item.machine) as string | undefined });
   const sent = body.decision !== "refuse" && ["reminders", "contracts", "invoices"].includes(body.tab) && (await listDrafts()).some((d) => d.id === body.id && d.tab === body.tab);
-  if (sent) await journal({ at, actor: by, action: "send", object: "ClientMessage", id: body.id, detail: "envoi validé (démo : données fictives, rien n'est envoyé)" });
-  await journal({ at, actor: by, action: body.decision, object: tab.label, id: body.id, detail: `${amount} €${body.reason ? ` · ${body.reason}` : ""}`, model: `montant : moteur de règles · texte : ${MODEL}` });
+  if (sent) await journal({ at, actor: by, action: "send", object: "ClientMessage", id: body.id, detail: "sending approved (demo: synthetic data, nothing is sent)" });
+  await journal({ at, actor: by, action: body.decision, object: tab.label, id: body.id, detail: `${amount} €${body.reason ? ` · ${body.reason}` : ""}`, model: `amount: rule engine · texte : ${MODEL}` });
   return Response.json({ ok: true });
 }

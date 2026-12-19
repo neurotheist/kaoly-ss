@@ -63,10 +63,10 @@ export function redact(text: string): {
 const RATES = RULES.branches;
 export function coverageText(tier: string | null | undefined, branch: "Paris" | "Lyon") {
   const r = RATES[branch];
-  if (tier === "Premium") return "déplacement, main-d'œuvre et pièces inclus";
-  if (tier === "Confort") return "déplacement et main-d'œuvre inclus, pièces facturées";
-  if (tier) return "déplacement inclus, main-d'œuvre et pièces facturées";
-  return `hors contrat : ${r.travel} € de déplacement + ${r.hour} €/h + pièces (grille ${branch} 2026)`;
+  if (tier === "Premium") return "travel, labour and parts included";
+  if (tier === "Confort") return "travel and labour included, parts billed";
+  if (tier) return "travel included, labour and parts billed";
+  return `no contract: €${r.travel} travel + €${r.hour}/h + parts (${branch} 2026 rate card)`;
 }
 
 export function bill(
@@ -79,8 +79,8 @@ export function bill(
 ): InvoiceDraft {
   const warranty: InvoiceDraft["warranty"] = [];
   const blocked: string[] = [];
-  if (!machine) blocked.push("Machine non identifiée : une personne doit vérifier avant toute proposition");
-  else if (matchConfidence < 0.6) blocked.push(`Rapprochement machine incertain (${Math.round(matchConfidence * 100)} %) : envoyé à une personne`);
+  if (!machine) blocked.push("Machine not identified: a person must check before any proposal");
+  else if (matchConfidence < 0.6) blocked.push(`Uncertain machine match (${Math.round(matchConfidence * 100)}%): sent to a person`);
   const r = RATES[branch];
   const tier = contract?.tier ?? "Hors contrat";
   const lines: InvoiceLine[] = [];
@@ -124,7 +124,7 @@ export function bill(
       cands.find((c) => /-UNI-/.test(c.ref)) ??
       cands[0];
     if (!found) {
-      blocked.push(`Pièce « ${p.ref_or_label} » absente du catalogue : une personne doit la chiffrer`);
+      blocked.push(`Part “${p.ref_or_label}” not in the catalogue: a person must price it`);
       continue;
     }
     // Manufacturer warranty (garanties_fabricants.md): non-consumable part on a machine still under warranty
@@ -154,16 +154,16 @@ export function bill(
   }
   if (report.outcome === "piece_a_commander")
     notes.push(
-      "Pièce à commander : revisite à planifier (déplacement non refacturé).",
+      "Part to order: return visit to schedule (travel not re-billed).",
     );
   if (!contract)
     notes.push(
-      "Client hors contrat : offre de contrat proposée par l'agent de prévision.",
+      "Client without contract: contract offer proposed by the forecast agent.",
     );
 
   if (new Date().getDay() === 6)
-    notes.push("Samedi : majoration de 50 % possible sur la main-d'œuvre (hypothèse, non appliquée).");
-  notes.push(`Règle des ${RULES.late_billing_weeks} semaines : facture préparée le jour même.`);
+    notes.push("Saturday: possible 50% labour surcharge (assumption, not applied).");
+  notes.push(`${RULES.late_billing_weeks}-week rule: invoice prepared the same day.`);
   const total_ht = +lines.reduce((a, l) => a + l.total, 0).toFixed(2);
   const vat = +(total_ht * RULES.vat).toFixed(2);
   return {

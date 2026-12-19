@@ -31,6 +31,6 @@ export async function POST(req: Request) {
   const clean = [...new Set((languages ?? []).map((l) => l.trim().toLowerCase()).filter((l) => /^[a-z]{2}$/.test(l)))].slice(0, 8);
   const at = new Date().toISOString();
   await saveTechEdit(id, { languages: clean, by: "Responsable planification", at });
-  await journal({ at, actor: "Responsable planification (human)", action: "edit", object: "TechnicianProfile", id, detail: `langues : ${clean.join(", ") || "aucune"}` });
+  await journal({ at, actor: "Planning manager (human)", action: "edit", object: "TechnicianProfile", id, detail: `languages: ${clean.join(", ") || "none"}` });
   return Response.json({ ok: true, languages: clean });
 }

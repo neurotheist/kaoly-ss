@@ -29,12 +29,12 @@ export function dispatchData(): DispatchData {
 const KITCHEN = /lave-vaisselle|four|hotte|fourneau|plaque/i;
 export const skillFor = (machineType?: string | null): "froid" | "cuisine" => (machineType && KITCHEN.test(machineType) ? "cuisine" : "froid");
 
-const DAY_FR = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const DAY_FR = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const dayLabel = (d: string) => `${DAY_FR[new Date(d + "T12:00:00").getDay()]} ${Number(d.slice(8))}`;
-const STATUS_FR: Record<string, string> = { conge: "en congé", maladie: "en arrêt maladie", formation: "en formation" };
+const STATUS_FR: Record<string, string> = { conge: "on leave", maladie: "off sick", formation: "in training" };
 
 export type DispatchInput = { branch: string; priority: string; machineType?: string | null; brand?: string | null; clientId?: string | null; language?: string | null; languages?: Record<string, string[]> };
-const LANG_FR: Record<string, string> = { fr: "français", en: "anglais", es: "espagnol", ar: "arabe", pt: "portugais", it: "italien", de: "allemand", zh: "chinois", tr: "turc", ro: "roumain", pl: "polonais" };
+const LANG_FR: Record<string, string> = { fr: "French", en: "English", es: "Spanish", ar: "Arabic", pt: "Portuguese", it: "Italian", de: "German", zh: "Chinese", tr: "Turkish", ro: "Romanian", pl: "Polish" };
 export type DispatchResult = Pick<Assignment, "tech_id" | "tech_name" | "date" | "slot" | "reasons" | "alternatives"> & { checked: number };
 
 export function pickTechnician(input: DispatchInput, live: Assignment[]): DispatchResult | null {
@@ -68,23 +68,23 @@ export function pickTechnician(input: DispatchInput, live: Assignment[]): Dispat
       const si = slots.findIndex((s) => !busy.has(`${t.id}|${d}|${s}`));
       if (si >= 0) found = { date: d, slot: slots[si], si, di };
     });
-    if (!found) { rejected.push({ tech: t.name, why_not: absent || "planning complet" }); continue; }
+    if (!found) { rejected.push({ tech: t.name, why_not: absent || "schedule full" }); continue; }
     const f = found as { date: string; slot: string; si: number; di: number };
     const l = load.get(`${t.id}|${f.date}`) ?? 0;
     const p = profiles().get(t.id);
-    const why = [`${t.skill === "froid" ? "frigoriste" : "cuisine pro"}${p?.level ? ` ${p.level}` : ""}${p ? `, ${Math.round(p.years)} ans de maison` : ""}`, `présent ${dayLabel(f.date)} (planning RH)`, `libre ${f.slot.replace("-", "–")}`];
+    const why = [`${t.skill === "froid" ? "refrigeration" : "pro kitchen"}${p?.level ? ` ${p.level}` : ""}${p ? `, ${Math.round(p.years)} years with the company` : ""}`, `at work ${dayLabel(f.date)} (HR roster)`, `free ${f.slot.replace("-", "–")}`];
     let score = f.di * 10 + f.si * 2 + l;
     if (t.skill !== skill) score += 6; // wrong trade: only if nobody else
     const exp = mtype ? p?.types.find((x) => x.type === mtype) : undefined;
-    if (exp && exp.n >= 10) { score -= exp.fix * 15; why.push(`${(mtype ?? "").toLowerCase()} : réparé du 1er coup ${pct(exp.fix)} (${exp.n} dépannages)`); }
-    else if (p?.first_time_fix != null) { score -= p.first_time_fix * 12; why.push(`réparé du 1er coup ${pct(p.first_time_fix)} en général`); }
+    if (exp && exp.n >= 10) { score -= exp.fix * 15; why.push(`${(mtype ?? "").toLowerCase()}: fixed first time ${pct(exp.fix)} (${exp.n} repairs)`); }
+    else if (p?.first_time_fix != null) { score -= p.first_time_fix * 12; why.push(`fixed first time ${pct(p.first_time_fix)} overall`); }
     const br = input.brand ? p?.brands.find((x) => x.brand === input.brand) : undefined;
-    if (br && br.n >= 10) { score -= 1; why.push(`connaît ${input.brand} (${br.n} dépannages)`); }
-    if (input.language && input.language !== "fr" && input.languages?.[t.id]?.includes(input.language)) { score -= 4; why.push(`parle ${LANG_FR[input.language] ?? input.language}, comme le client`); }
-    if (input.priority === "P1" && p?.level === "senior") { score -= 2; why.push("senior pour une urgence"); }
-    if (knows.has(t.id)) { score -= 1.5; why.push("connaît déjà ce client"); }
-    if (input.priority === "P1" && t.oncall[f.date]) { score -= 1; why.push("d'astreinte"); }
-    why.push(`${l} intervention${l > 1 ? "s" : ""} ce jour-là`);
+    if (br && br.n >= 10) { score -= 1; why.push(`knows ${input.brand} (${br.n} repairs)`); }
+    if (input.language && input.language !== "fr" && input.languages?.[t.id]?.includes(input.language)) { score -= 4; why.push(`speaks ${LANG_FR[input.language] ?? input.language}, like the client`); }
+    if (input.priority === "P1" && p?.level === "senior") { score -= 2; why.push("senior for an emergency"); }
+    if (knows.has(t.id)) { score -= 1.5; why.push("already knows this client"); }
+    if (input.priority === "P1" && t.oncall[f.date]) { score -= 1; why.push("on call"); }
+    why.push(`${l} job${l === 1 ? "" : "s"} that day`);
     options.push({ t, date: f.date, slot: f.slot, score, why, fix: exp && exp.n >= 10 ? exp.fix : p?.first_time_fix ?? null, load: l, knows: knows.has(t.id), senior: p?.level === "senior" });
   }
   options.sort((a, b) => a.score - b.score || a.t.id.localeCompare(b.t.id));
@@ -93,12 +93,12 @@ export function pickTechnician(input: DispatchInput, live: Assignment[]): Dispat
   // why each runner-up lost, in the order the engine weighs things
   const alts = options.slice(1, 3).map((o) => {
     let why: string;
-    if (o.date !== best.date || o.slot !== best.slot) why = `pas libre plus tôt (${dayLabel(o.date)} ${o.slot.replace("-", "–")})`;
-    else if (o.t.skill !== best.t.skill) why = "autre métier";
-    else if (best.fix != null && o.fix != null && pct(o.fix) !== pct(best.fix)) why = o.fix < best.fix ? `moins bon sur ce matériel (${pct(o.fix)})` : `meilleur sur ce matériel (${pct(o.fix)}) mais ${best.knows && !o.knows ? "ne connaît pas ce client" : best.senior && !o.senior ? "pas senior" : o.load > best.load ? "journée plus chargée" : "moins d'historique sur ce matériel précis"}`;
-    else if (best.knows && !o.knows) why = "ne connaît pas ce client";
-    else if (o.load > best.load) why = `journée plus chargée (${o.load} interventions)`;
-    else why = "à égalité : gardé en réserve";
+    if (o.date !== best.date || o.slot !== best.slot) why = `not free earlier (${dayLabel(o.date)} ${o.slot.replace("-", "–")})`;
+    else if (o.t.skill !== best.t.skill) why = "different trade";
+    else if (best.fix != null && o.fix != null && pct(o.fix) !== pct(best.fix)) why = o.fix < best.fix ? `weaker on this equipment (${pct(o.fix)})` : `better on this equipment (${pct(o.fix)}) but ${best.knows && !o.knows ? "does not know this client" : best.senior && !o.senior ? "not senior" : o.load > best.load ? "busier day" : "less history on this exact equipment"}`;
+    else if (best.knows && !o.knows) why = "does not know this client";
+    else if (o.load > best.load) why = `busier day (${o.load} jobs)`;
+    else why = "tied: kept in reserve";
     return { tech: o.t.name, why_not: why };
   });
   return { tech_id: best.t.id, tech_name: best.t.name, date: best.date, slot: best.slot, reasons: best.why, alternatives: [...alts, ...rejected.slice(0, 2)], checked: pool.length };
