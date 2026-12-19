@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { PageHeader } from "@/components/PageHeader";
 import { ArrowLeft, Check, Inbox, Loader2, Mail, Send, Sparkles } from "lucide-react";
 import { post, usePoll } from "@/lib/useApi";
 import type { Job } from "@/lib/store";
@@ -37,14 +38,7 @@ export default function Boite() {
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-800">
-      <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
-        <Link href="/" className="text-slate-400"><ArrowLeft size={18} /></Link>
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Inbox size={16} /></span>
-        <div>
-          <div className="text-base font-semibold">Service emails</div>
-          <div className="text-xs text-slate-500">Same flow as voice, zero retyping</div>
-        </div>
-      </header>
+      <PageHeader icon={Inbox} title="Service emails" sub="Same flow as voice, zero retyping"></PageHeader>
 
       <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <Stat v={s.emails.toLocaleString("en-GB")} l="emails in the inbox" />
@@ -119,5 +113,5 @@ export default function Boite() {
 }
 
 function Stat({ v, l }: { v: string; l: string }) {
-  return <div className="rounded-2xl border border-slate-200 bg-white p-3"><div className="text-lg font-semibold">{v}</div><div className="text-[11px] leading-tight text-slate-500">{l}</div></div>;
+  return <div className="border-l-4 border-sky-400 pl-3"><div className="text-2xl font-semibold tabular-nums text-slate-900">{v}</div><div className="text-xs leading-tight text-slate-500">{l}</div></div>;
 }

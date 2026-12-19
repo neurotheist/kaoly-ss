@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { PageHeader } from "@/components/PageHeader";
 import { ArrowLeft, Award, Clock, Languages, Loader2, Package, Search, Users, Wrench } from "lucide-react";
 import { post, usePoll } from "@/lib/useApi";
 import type { Profile } from "@/lib/dispatch";
@@ -38,17 +39,11 @@ export default function Techniciens() {
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-800">
-      <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
-        <Link href="/" className="text-slate-400"><ArrowLeft size={18} /></Link>
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Users size={16} /></span>
-        <div>
-          <div className="text-base font-semibold">Technician profiles</div>
-          <div className="text-xs text-slate-500">2 years of real jobs</div>
+      <PageHeader icon={Users} title="The team" sub="2 years of real jobs: skills, machines, availability">
+        <div className="flex rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-200">
+          {(["Paris", "Lyon"] as const).map((b) => <button key={b} onClick={() => { setBranch(b); setSel(null); }} className={`rounded-full px-4 py-1 ${branch === b ? "bg-sky-600 text-white" : "text-slate-500"}`}>{b}</button>)}
         </div>
-        <div className="ml-auto flex rounded-lg border border-slate-200 p-0.5 text-xs">
-          {(["Paris", "Lyon"] as const).map((b) => <button key={b} onClick={() => { setBranch(b); setSel(null); }} className={`rounded-md px-3 py-1 ${branch === b ? "bg-sky-600 text-white" : "text-slate-500"}`}>{b}</button>)}
-        </div>
-      </header>
+      </PageHeader>
 
       <div className="grid gap-3 px-4 py-4 sm:grid-cols-3 sm:px-6">
         <Kpi v={`${pct(byLevel("senior"))} / ${pct(byLevel("confirmé"))} / ${pct(byLevel("junior"))}`} l="first-time fix: senior / confirmed / junior" />
@@ -170,7 +165,7 @@ export default function Techniciens() {
 }
 
 function Kpi({ v, l }: { v: string; l: string }) {
-  return <div className="rounded-2xl border border-slate-200 bg-white p-3"><div className="text-base font-semibold">{v}</div><div className="text-[11px] leading-tight text-slate-500">{l}</div></div>;
+  return <div className="border-l-4 border-sky-400 pl-3"><div className="text-2xl font-semibold tabular-nums text-slate-900">{v}</div><div className="text-xs leading-tight text-slate-500">{l}</div></div>;
 }
 function Dark({ v, l, icon }: { v: string; l: string; icon: React.ReactNode }) {
   return <div className="rounded-lg bg-white/10 p-2"><div className="flex items-center gap-1 text-sm font-semibold">{icon} {v}</div><div className="text-[10px] leading-tight text-slate-300">{l}</div></div>;
