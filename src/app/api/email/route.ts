@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const call = job.steps.find((s) => s.key === "call");
   if (call) call.status = "skipped";
   const cap = job.steps.find((s) => s.key === "capture");
-  if (cap) cap.label = "Email received (client found from the sender's domain)";
+  if (cap) cap.label = "Email reçu (client retrouvé par le domaine de l'expéditeur)";
   await saveJob(job);
   await linkEmail(id, job.id);
   await journal({ at: new Date().toISOString(), actor: "Email intake (code)", action: "receive", object: "Request", id: job.id, detail: `${m.id} · ${m.mailbox} · ${m.client}` });

@@ -338,7 +338,7 @@ export default function TechPage() {
 }
 
 const TASK: Record<string, { label: string; cls: string; dot: string; verb: (j: Sched) => string }> = {
-  breakdown: { label: "Dépannage", cls: "border-red-500 bg-red-50 text-red-900", dot: "bg-red-500", verb: (j) => `Dépanner : ${j.machine?.type.toLowerCase() ?? "équipement"}` },
+  breakdown: { label: "Dépannage", cls: "border-red-500 bg-red-50 text-red-900", dot: "bg-red-500", verb: (j) => `Dépanner : ${j.machine?.type.toLowerCase() ?? (j.live && j.note ? j.note.toLowerCase() : "équipement")}` },
   return: { label: "Retour avec pièce", cls: "border-amber-500 bg-amber-50 text-amber-900", dot: "bg-amber-500", verb: (j) => `Revenir finir : ${j.machine?.type.toLowerCase() ?? "équipement"}` },
   preventive: { label: "Entretien préventif", cls: "border-emerald-600 bg-emerald-50 text-emerald-900", dot: "bg-emerald-600", verb: (j) => `Entretien : ${j.machine?.type.toLowerCase() ?? "équipement"}` },
   leak_check: { label: "Contrôle d'étanchéité", cls: "border-violet-500 bg-violet-50 text-violet-900", dot: "bg-violet-500", verb: () => "Contrôle d'étanchéité" },

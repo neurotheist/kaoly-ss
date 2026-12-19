@@ -73,7 +73,7 @@ export default function ClientPage() {
         <div className="space-y-3 px-4 py-5">
           <Bubble>Bonjour 👋 Décrivez votre problème par message vocal. Nous vous envoyons un récapitulatif à confirmer avant d&apos;envoyer un technicien.</Bubble>
 
-          {job && !job.call && <Bubble me>{job.transcript}</Bubble>}
+          {job && !job.call && <Bubble me><span className="whitespace-pre-line">{job.transcript}</span></Bubble>}
           {job?.call?.map((t, i) => <Bubble key={i} me={t.who === "client"}>{t.who === "ai" ? "🤖 " : ""}{t.text}</Bubble>)}
 
           {job && !cov && job.status !== "failed" && (
@@ -91,7 +91,7 @@ export default function ClientPage() {
                 <Row k="Urgence" v={req.priority === "P1" ? "🔴 Urgent (P1)" : req.priority === "P2" ? "🟠 P2" : "🟢 P3"} />
                 <Row k="Contrat" v={cov.tier ? `${cov.tier}: ${cov.coverage}` : cov.coverage} />
                 <Row k="Délai garanti" v={cov.response_promise} />
-                <Row k="Créneau proposé" v={cov.proposed_slot} />
+                {(() => { const a = job?.objects?.Assignment as Asg | undefined; return <Row k={a ? "Créneau" : "Créneau proposé"} v={a ? `${new Date(a.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" })}, ${a.slot.replace("-", "–")}` : cov.proposed_slot} />; })()}
               </div>
               {(job?.status === "awaiting_client" || job?.status === "processing") && (
                 <div className="mt-3 grid grid-cols-2 gap-2">

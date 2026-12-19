@@ -12,24 +12,24 @@ import { MODEL } from "./agents/llm";
 
 const STEPS = {
   client_request: [
-    ["call", "Phone conversation (AI asks questions)", "Reception agent (AI)"],
-    ["capture", "Voice note captured", "Client phone"],
-    ["redact", "Personal data tokenised", "Redactor (code)"],
-    ["understand", "Request understood", "Intake agent (AI)"],
-    ["match", "Client & machine matched (Paris + Lyon)", "Matcher agent (AI)"],
-    ["contract", "Contract coverage checked", "Billing engine (code)"],
-    ["confirm", "Waiting for client confirmation", "Client"],
-    ["dispatch", "Best available technician assigned", "Dispatch engine (code)"],
+    ["call", "Appel : l'IA pose ses questions", "Reception agent (AI)"],
+    ["capture", "Message vocal reçu", "Client phone"],
+    ["redact", "Données personnelles masquées", "Redactor (code)"],
+    ["understand", "Demande comprise", "Intake agent (AI)"],
+    ["match", "Client et machine retrouvés (Paris + Lyon)", "Matcher agent (AI)"],
+    ["contract", "Contrat vérifié", "Billing engine (code)"],
+    ["confirm", "Confirmation du client", "Client"],
+    ["dispatch", "Meilleur technicien disponible assigné", "Dispatch engine (code)"],
   ],
   tech_report: [
-    ["capture", "Voice note captured", "Technician phone"],
-    ["redact", "Personal data tokenised", "Redactor (code)"],
-    ["understand", "Visit report extracted", "Field agent (AI)"],
-    ["match", "Client & machine matched (Paris + Lyon)", "Matcher agent (AI)"],
-    ["bill", "Invoice drafted from contract rules", "Billing engine (code)"],
-    ["forecast", "Risk forecast & proactive offer", "Forecast agent (AI)"],
-    ["van", "Part for next visit added to the van list", "Stock (code)"],
-    ["approve", "Waiting for human approval", "DG / Admin (human)"],
+    ["capture", "Message vocal reçu", "Technician phone"],
+    ["redact", "Données personnelles masquées", "Redactor (code)"],
+    ["understand", "Rapport d'intervention extrait", "Field agent (AI)"],
+    ["match", "Client et machine retrouvés (Paris + Lyon)", "Matcher agent (AI)"],
+    ["bill", "Facture préparée selon le contrat", "Billing engine (code)"],
+    ["forecast", "Prévision de risque et offre", "Forecast agent (AI)"],
+    ["van", "Pièce ajoutée à la camionnette", "Stock (code)"],
+    ["approve", "Validation humaine", "DG / Admin (human)"],
   ],
 } as const;
 
@@ -146,7 +146,7 @@ export async function confirmClientRequest(job: Job, decision: "confirm" | "modi
     await saveJob(job);
     return;
   }
-  if (!job.steps.find((x) => x.key === "dispatch")) job.steps.push({ key: "dispatch", label: "Best available technician assigned", actor: "Dispatch engine (code)", status: "pending" });
+  if (!job.steps.find((x) => x.key === "dispatch")) job.steps.push({ key: "dispatch", label: "Meilleur technicien disponible assigné", actor: "Dispatch engine (code)", status: "pending" });
   await saveJob(job);
   try { await dispatchStep(job); } catch {
     job.status = "confirmed"; // confirmed by the client, waiting for a human dispatcher; nothing is lost
