@@ -98,16 +98,16 @@ def why(x):
     if x.ok:
         return "agrees"
     if x.sat and abs(x.actual - x.expected_sat) <= max(1, tol * x.actual):
-        return "Saturday +50% labour applied"
+        return "Majoration samedi +50 % appliquée"
     if x.tier in ("Confort", "Premium") and x.actual > x.expected:
-        return "Contract client billed for covered work"
+        return "Client sous contrat facturé pour du couvert"
     if x.kind == "return" and x.actual > x.expected:
-        return "Return visit billed travel again"
+        return "Revisite : déplacement refacturé"
     if x.e_parts > 0 and abs(x.gap + x.e_parts) <= max(1, tol * x.actual):
-        return "Parts used but not invoiced"
+        return "Ligne manquante (main-d'œuvre ou pièce)"
     if x.actual < x.expected:
-        return "Under-billed vs the grid (discount or missing line)"
-    return "Over-billed vs the grid"
+        return "Facturé sous la grille (remise ou ligne oubliée)"
+    return "Facturé au-dessus de la grille"
 
 
 sh["why"] = sh.apply(why, axis=1)
@@ -198,9 +198,9 @@ actions["invoices"] = {
     "still_billable_count": int(un.within_6w.sum()),
     "still_billable_eur": round(float(un[un.within_6w].expected.sum()), 2),
     "by_branch": {b: {"count": int(len(g)), "eur": round(float(g.expected.sum()), 2)} for b, g in un.groupby("branch")},
-    "note": "Lyon contract coverage judged by client code (approximate). Older than 6 weeks = blocked by Brévane's own closing rule; the DG can lift it.",
+    "note": "À Lyon, le contrat est jugé par code client (approximatif). Plus de 6 semaines = bloqué par la règle de clôture de Brévane : la direction peut la lever.",
     "items": [{"id": x.id, "branch": x.branch, "client": x.client, "date": str(x.start.date()) if pd.notna(x.start) else None,
-               "kind": x.kind, "tier": x.tier or "Hors contrat", "hours": float(x.h), "parts_eur": round(float(x.parts), 2),
+               "kind": x.kind, "tier": x.tier if isinstance(x.tier, str) else "Hors contrat", "hours": float(x.h), "parts_eur": round(float(x.parts), 2),
                "amount": float(x.expected), "within_6w": bool(x.within_6w), "age_days": int(x.age) if pd.notna(x.age) else None}
               for x in un.head(120).itertuples()],
 }
@@ -317,10 +317,69 @@ losses = {
     ],
     "cash_stuck": {"label": "Impayés échus jamais relancés (trésorerie)", "eur": actions["reminders"]["never_reminded_eur"]},
 }
+# =============================================================== BOTTLENECKS + TIME BANK
+pinv = pv[pv.actual.notna()].copy()
+pinv["lag"] = (pd.to_datetime(pinv.invoiced_on) - pinv.start).dt.days
+fl_i = fl[fl.Nature == "INTERVENTION"].copy()
+fl_i["d"] = date(fl_i["Date"])
+lj = vl.merge(fl_i[["Réf. bon", "d"]], left_on="N° bon", right_on="Réf. bon", how="inner")
+lj["lag"] = (lj.d - lj.start).dt.days
+vl["keyed"] = date(vl["Saisi le"])
+p1p = pv[(pv.priorite == "P1") & pv.start.notna()]
+p1p_h = ((p1p.start - p1p.asked).dt.total_seconds() / 3600).median()
+p1l = vl[(vl.Prio == "P1") & vl.start.notna()]
+ret_p = pv[pv.kind == "return"]
+losses["bottlenecks"] = [
+    {"label": "Délai visite → facture (médiane)", "Paris": f"{pinv.lag.median():.0f} j", "Lyon": f"{lj.lag.median():.0f} j", "source": f"{len(pinv)} factures Paris, {len(lj)} factures Lyon"},
+    {"label": "Délai visite → saisie du bon (médiane)", "Paris": "0 j (app)", "Lyon": f"{(vl.keyed - vl.start).dt.days.median():.0f} j", "source": "colonne « Saisi le » des bons papier"},
+    {"label": "Demande P1 → technicien sur place (médiane)", "Paris": f"{p1p_h:.0f} h", "Lyon": "≈ 1 j (date seule)", "source": "date_demande → debut_intervention", "promise": "Premium promet 4 h"},
+    {"label": "Part des revisites", "Paris": f"{(pv.kind == 'return').mean():.0%}", "Lyon": f"{(vl.kind == 'return').mean():.0%}", "source": "type revisite / RETOUR"},
+]
+losses["time_bank"] = {
+    "lyon_slips": int(vl["N° bon"].nunique()),
+    "minutes_per_slip": 5,
+    "return_visits_paris": int(len(ret_p)),
+    "return_hours_paris": round(float((ret_p.trajet_min.fillna(0) + ret_p.duree_sur_site_min.fillna(0)).sum() / 60), 0),
+    "return_visits_lyon": int((vl.kind == "return").sum()),
+    "parts_cause_share": round(float((pv[pv.kind != "return"].resultat == "piece_a_commander").sum() / max(1, len(ret_p))), 2),
+    "hour_value": R["branches"]["Paris"]["hour"],
+}
+# =============================================================== RISK SCORE BACKTEST
+# Score each Paris machine with ONLY what was known on the cutoff date, then count real breakdowns after it.
+cut = pd.Timestamp("2026-06-01")
+bk = vi[vi.kind == "breakdown"]
+before = bk[bk.start < cut].groupby("equipement_id").size()
+rets = vi[(vi.kind == "return") & (vi.start < cut)].groupby("equipement_id").size()
+after = bk[bk.start >= cut].groupby("equipement_id").size()
+pe = eq[eq.agence == "Gennevilliers"].set_index("equipement_id")
+age = (cut - pe.installed).dt.days / 365.25
+b0 = before.reindex(pe.index).fillna(0)
+score = ((age > 10) * .25 + ((age > 6) & (age <= 10)) * .12 + (pe.fluide == "R404A") * .2 + (b0 >= 4) * .25 + ((b0 >= 2) & (b0 < 4)) * .12
+         + (rets.reindex(pe.index).fillna(0) >= 2) * .1 + pe.contrat_id.isna() * .05)
+bt = pd.DataFrame({"score": score, "after": after.reindex(pe.index).fillna(0)})
+bt["bucket"] = pd.cut(bt.score, [-.01, .2, .4, 1.01], labels=["faible", "moyen", "élevé"])
+res = bt.groupby("bucket", observed=True).agg(machines=("after", "size"), broke=("after", lambda x: float((x > 0).mean())))
+losses["risk_backtest"] = {
+    "cutoff": str(cut.date()), "after_until": str(vi.start.max().date()),
+    "buckets": [{"bucket": k, "machines": int(v.machines), "broke_after": round(v.broke, 3)} for k, v in res.iterrows()],
+    "lift": round(float(res.broke.iloc[-1] / max(1e-9, res.broke.iloc[0])), 1),
+}
 losses["total_eur"] = round(sum(b["eur"] for b in losses["bars"]), 2)
 
+def clean(o):
+    if isinstance(o, dict):
+        return {k: clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [clean(v) for v in o]
+    if isinstance(o, float) and o != o:
+        return None
+    if o is pd.NaT:
+        return None
+    return o
+
+
 for name, obj in [("shadow", shadow), ("actions", actions), ("losses", losses)]:
-    (OUT / f"{name}.json").write_text(json.dumps(obj, ensure_ascii=False, default=str))
+    (OUT / f"{name}.json").write_text(json.dumps(clean(obj), ensure_ascii=False, default=str, allow_nan=False))
 print(json.dumps({"shadow": {k: shadow[k] for k in ("invoices_replayed", "agreement_rate", "agreement_rate_with_saturday")},
                   "cases": [(c["why"], c["n"], c["gap_eur"]) for c in shadow["cases"]],
                   "actions": {k: (v["count"], v["total_eur"]) for k, v in actions.items()},

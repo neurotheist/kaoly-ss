@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Brévane 2.0 · voice-first operations",
+  title: "Cockpit Brévane · Paris + Lyon",
   description: "Technicians and clients talk, AI agents do the paperwork, the director sees everything.",
 };
 

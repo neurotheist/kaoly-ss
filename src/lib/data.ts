@@ -84,3 +84,4 @@ export const actions = () => load<Record<string, ActionTab>>("actions");
 export const shadow = () => load<Record<string, unknown>>("shadow");
 export const losses = () => load<{ as_of: string; total_eur: number; bars: { key: string; label: string; eur: number; source: string; detail?: unknown }[]; cash_stuck: { label: string; eur: number } }>("losses");
 export const forecast = () => load<Record<string, unknown>>("forecast");
+export const traps = () => load<{ runs: number; stable: boolean; tests: { name: string; expect: string; ok: boolean }[] }>("traps");

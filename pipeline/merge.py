@@ -246,7 +246,8 @@ for r in eq.itertuples():
 
 # ---------------------------------------------------------------- parts catalog + live schedule
 cat = pd.read_csv(D / "stock/catalogue_pieces.csv")
-parts = cat.rename(columns={"ref": "ref", "libelle": "label", "famille": "family", "marque": "brand", "prix_vente_ht": "price", "prix_achat_ht": "cost"})[["ref", "label", "family", "brand", "price", "cost"]].to_dict("records")
+parts = cat.rename(columns={"ref": "ref", "libelle": "label", "famille": "family", "marque": "brand", "prix_vente_ht": "price", "prix_achat_ht": "cost"})[["ref", "label", "family", "brand", "price", "cost"]]
+parts = parts.astype(object).where(parts.notna(), None).to_dict("records")
 pl = pd.read_csv(D / "interventions/interventions_planifiees.csv")
 schedule = [{
     "id": r.planif_id, "date": r.date_prevue, "slot": r.creneau_prevu, "branch": "Paris" if r.agence == "Gennevilliers" else "Lyon",
