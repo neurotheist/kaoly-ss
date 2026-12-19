@@ -25,8 +25,8 @@ type Dir = {
 };
 type Conf = { rules: { runs: number; stable: boolean; tests: { name: string; expect: string; ok: boolean }[]; at: string }; data: { runs: number; stable: boolean; tests: { name: string; expect: string; ok: boolean }[] } };
 
-const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-const pct = (n: number) => `${(n * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+const eur = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const pct = (n: number) => `${(n * 100).toLocaleString("en-GB", { maximumFractionDigits: 1 })} %`;
 
 
 export default function Direction() {
@@ -37,7 +37,7 @@ export default function Direction() {
   const [realloc, setRealloc] = useState(50);
   const [retAvoid, setRetAvoid] = useState(25);
 
-  if (!d) return <div className="grid min-h-dvh place-items-center bg-[#0b1020] text-slate-400">Chargement des données Brévane…</div>;
+  if (!d) return <div className="grid min-h-dvh place-items-center bg-[#0b1020] text-slate-400">Loading Brévane data…</div>;
   const L = d.losses;
   const max = L.total_eur;
   const offsets = L.bars.map((_, i) => L.bars.slice(0, i).reduce((a, b) => a + b.eur, 0));
@@ -55,30 +55,30 @@ export default function Direction() {
         <Link href="/" className="flex items-center gap-2.5">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500"><Zap size={16} className="text-white" /></span>
           <div>
-            <div className="text-sm font-semibold text-white">Direction · où part l&apos;argent, et ce qu&apos;on récupère</div>
-            <div className="text-[11px] text-slate-400">Paris + Lyon réunis · chaque chiffre renvoie à ses lignes sources · données au {L.as_of}</div>
+            <div className="text-sm font-semibold text-white">Management · where the money goes, and what we recover</div>
+            <div className="text-[11px] text-slate-400">Paris + Lyon together · every figure links to its source rows · data as of {L.as_of}</div>
           </div>
         </Link>
         <div className="ml-auto flex gap-2">
           <Link href="/direction" className="rounded-lg border border-white/15 px-3 py-2 text-sm">← Cockpit</Link>
-          <Link href="/contrat" className="rounded-lg border border-white/15 px-3 py-2 text-sm">Notre offre</Link>
-          <Link href="/dossier" className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-900"><FileText size={15} /> Dossier pour l&apos;administratrice</Link>
+          <Link href="/contrat" className="rounded-lg border border-white/15 px-3 py-2 text-sm">Our offer</Link>
+          <Link href="/dossier" className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-900"><FileText size={15} /> Report for the administrator</Link>
         </div>
       </header>
 
       <div className="space-y-4 p-3 sm:p-4">
         {/* KPIs */}
         <div className="grid gap-3 md:grid-cols-4">
-          <Kpi label="Pertes identifiées dans les données" value={eur(L.total_eur)} hint="5 fuites, détail ci-dessous" />
-          <Kpi label="Euros signés" value={eur(d.signed_eur ?? 0)} hint={`dont sauvés ${eur(d.saved_eur ?? 0)} · ${d.validated} actions validées`} tone="text-emerald-400" />
-          <Kpi label="Retour sur frais" value={d.saved_eur ? `× ${(d.saved_eur / fees).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}` : "—"} hint={`sauvé ÷ (forfait ${FEE.monthly} € + 10 % du sauvé)`} />
-          <Kpi label="Accord avec les vraies factures" value={pct(d.shadow.agreement_rate)} hint={`mode ombre sur ${d.shadow.invoices_replayed.toLocaleString("fr-FR")} factures Paris`} tone="text-sky-300" />
+          <Kpi label="Losses found in the data" value={eur(L.total_eur)} hint="5 leaks, details below" />
+          <Kpi label="Euros signed" value={eur(d.signed_eur ?? 0)} hint={`of which saved ${eur(d.saved_eur ?? 0)} · ${d.validated} actions approved`} tone="text-emerald-400" />
+          <Kpi label="Return on fees" value={d.saved_eur ? `× ${(d.saved_eur / fees).toLocaleString("en-GB", { maximumFractionDigits: 1 })}` : "—"} hint={`saved ÷ (€${FEE.monthly} fee + 10% of saved)`} />
+          <Kpi label="Agreement with real invoices" value={pct(d.shadow.agreement_rate)} hint={`shadow mode on ${d.shadow.invoices_replayed.toLocaleString("en-GB")} Paris invoices`} tone="text-sky-300" />
         </div>
 
         <div className="grid gap-4 xl:grid-cols-12">
           {/* Waterfall */}
           <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 xl:col-span-7">
-            <h2 className="text-sm font-semibold text-white">Cascade des pertes · cliquez une barre pour voir ses lignes</h2>
+            <h2 className="text-sm font-semibold text-white">Loss waterfall · click a bar to see its rows</h2>
             <div className="mt-4 space-y-2">
               {L.bars.map((b, i) => {
                 const left = (offsets[i] / max) * 100;
@@ -97,12 +97,12 @@ export default function Direction() {
                 <span className="relative h-7"><span className="absolute inset-y-0 left-0 w-full rounded-[4px] bg-slate-500/60" /></span>
                 <span className="text-right text-sm font-semibold tabular-nums text-white">{eur(L.total_eur)}</span>
               </div>
-              <p className="pt-1 text-xs text-slate-400">En plus, trésorerie bloquée : {L.cash_stuck.label.toLowerCase()} = <b className="text-white">{eur(L.cash_stuck.eur)}</b> TTC.</p>
+              <p className="pt-1 text-xs text-slate-400">On top of that, cash tied up: {L.cash_stuck.label.toLowerCase()} = <b className="text-white">{eur(L.cash_stuck.eur)}</b> incl. VAT.</p>
             </div>
 
             {bar && (
               <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3">
-                <div className="text-xs text-slate-400">Lignes sources · {bar.label}</div>
+                <div className="text-xs text-slate-400">Source rows · {bar.label}</div>
                 {bar.source === "shadow" ? (
                   <div className="overflow-x-auto">
                   <table className="mt-2 w-full text-xs">
@@ -120,7 +120,7 @@ export default function Direction() {
                         <td className="text-right tabular-nums text-white">{eur(Number(i.amount ?? 0))}</td></tr>))}</tbody>
                   </table></div>
                 )}
-                <Link href="/admin" className="mt-2 inline-block text-xs text-sky-400">Traiter ces lignes dans la file d&apos;actions →</Link>
+                <Link href="/admin" className="mt-2 inline-block text-xs text-sky-400">Handle these rows in the action queue →</Link>
               </div>
             )}
           </section>
@@ -139,16 +139,16 @@ export default function Direction() {
                 </tr>))}</tbody>
             </table></div>
 
-            <h2 className="mt-6 flex items-center gap-2 text-sm font-semibold text-white"><Gauge size={15} /> Temps réalloué, sans embauche</h2>
-            <p className="mt-1 text-[11px] text-slate-400">Hypothèses réglables par la direction. Gain = heures libérées × taux de réallocation.</p>
-            <Slider label="Minutes de ressaisie par bon papier (Lyon)" v={minSlip} set={setMinSlip} min={1} max={15} unit=" min" />
-            <Slider label="Revisites évitées (pièce déjà dans la camionnette)" v={retAvoid} set={setRetAvoid} min={0} max={60} unit=" %" />
-            <Slider label="Part des heures réellement réaffectées" v={realloc} set={setRealloc} min={10} max={100} unit=" %" />
+            <h2 className="mt-6 flex items-center gap-2 text-sm font-semibold text-white"><Gauge size={15} /> Time reallocated, no hiring</h2>
+            <p className="mt-1 text-[11px] text-slate-400">Assumptions set by management. Gain = hours freed × reallocation rate.</p>
+            <Slider label="Retyping minutes per paper slip (Lyon)" v={minSlip} set={setMinSlip} min={1} max={15} unit=" min" />
+            <Slider label="Return visits avoided (part already in the van)" v={retAvoid} set={setRetAvoid} min={0} max={60} unit=" %" />
+            <Slider label="Share of hours actually reassigned" v={realloc} set={setRealloc} min={10} max={100} unit=" %" />
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              <div className="rounded-lg bg-black/20 p-2.5"><div className="text-[11px] text-slate-400">{tb.lyon_slips.toLocaleString("fr-FR")} bons Lyon ressaisis</div><div className="font-semibold text-white">{Math.round(hSlips).toLocaleString("fr-FR")} h</div></div>
-              <div className="rounded-lg bg-black/20 p-2.5"><div className="text-[11px] text-slate-400">{tb.return_visits_paris.toLocaleString("fr-FR")} revisites Paris ({Math.round(tb.return_hours_paris).toLocaleString("fr-FR")} h)</div><div className="font-semibold text-white">{Math.round(hReturns).toLocaleString("fr-FR")} h</div></div>
+              <div className="rounded-lg bg-black/20 p-2.5"><div className="text-[11px] text-slate-400">{tb.lyon_slips.toLocaleString("en-GB")} bons Lyon ressaisis</div><div className="font-semibold text-white">{Math.round(hSlips).toLocaleString("en-GB")} h</div></div>
+              <div className="rounded-lg bg-black/20 p-2.5"><div className="text-[11px] text-slate-400">{tb.return_visits_paris.toLocaleString("en-GB")} revisites Paris ({Math.round(tb.return_hours_paris).toLocaleString("en-GB")} h)</div><div className="font-semibold text-white">{Math.round(hReturns).toLocaleString("en-GB")} h</div></div>
             </div>
-            <div className="mt-2 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-200">≈ <b>{Math.round(hTotal).toLocaleString("fr-FR")} h</b> réaffectées sur 24 mois, soit {(hTotal / 1600 / 2).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} équivalent temps plein par an, transformées en missions nommées : relances, contrôles d&apos;étanchéité, préventif avant canicule.</div>
+            <div className="mt-2 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-200">≈ <b>{Math.round(hTotal).toLocaleString("en-GB")} h</b> reassigned over 24 months, i.e. {(hTotal / 1600 / 2).toLocaleString("en-GB", { maximumFractionDigits: 1 })} full-time equivalents a year, turned into named tasks: reminders, leak checks, preventive work before heatwaves.</div>
           </section>
         </div>
 
@@ -156,18 +156,18 @@ export default function Direction() {
           <HeatSection />
           {/* Risk */}
           <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 xl:col-span-7">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ThermometerSun size={15} /> Machines à risque · le score est-il fiable ?</h2>
-            <p className="mt-1 text-xs text-slate-400">Score calculé avec ce qu&apos;on savait au {L.risk_backtest.cutoff}, comparé aux vraies pannes jusqu&apos;au {L.risk_backtest.after_until} (parc Paris).</p>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ThermometerSun size={15} /> At-risk machines · is the score reliable?</h2>
+            <p className="mt-1 text-xs text-slate-400">Score computed with what was known on {L.risk_backtest.cutoff}, compared with real breakdowns until {L.risk_backtest.after_until} (Paris fleet).</p>
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
               {L.risk_backtest.buckets.map((b) => (
                 <div key={b.bucket} className="rounded-lg bg-black/20 p-3">
-                  <div className="text-[11px] text-slate-400">Risque {b.bucket} · {b.machines.toLocaleString("fr-FR")} machines</div>
+                  <div className="text-[11px] text-slate-400">Risque {b.bucket} · {b.machines.toLocaleString("en-GB")} machines</div>
                   <div className="text-xl font-semibold text-white">{pct(b.broke_after)}</div>
-                  <div className="text-[11px] text-slate-500">sont tombées en panne ensuite</div>
+                  <div className="text-[11px] text-slate-500">broke down afterwards</div>
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-xs text-sky-300">Les machines classées « risque élevé » sont tombées en panne {L.risk_backtest.lift.toLocaleString("fr-FR")} fois plus souvent.</p>
+            <p className="mt-2 text-xs text-sky-300">Machines rated “high risk” broke down {L.risk_backtest.lift.toLocaleString("en-GB")} times more often.</p>
             <div className="overflow-x-auto">
             <table className="mt-3 w-full text-xs">
               <thead className="text-left text-slate-400"><tr><th className="py-1">Machine</th><th>Client</th><th>Âge</th><th>Fluide</th><th className="text-right">Pannes</th><th className="text-right">Risque</th></tr></thead>
@@ -178,19 +178,19 @@ export default function Direction() {
 
           {/* Van kit */}
           <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 xl:col-span-12 xl:order-last">
-            <h2 className="text-sm font-semibold text-white">Kit camionnette : révision du kit de 2019</h2>
+            <h2 className="text-sm font-semibold text-white">Van kit: revising the 2019 kit</h2>
             <p className="mt-1 text-xs text-slate-400">{L.van_kit.method}</p>
             <div className="mt-3 grid gap-3 md:grid-cols-4">
-              <Kpi label="Revisites évitables (24 mois)" value={L.van_kit.returns_avoidable.toLocaleString("fr-FR")} hint={`≈ ${Math.round(L.van_kit.returns_avoidable * L.van_kit.hours_per_return).toLocaleString("fr-FR")} h de technicien`} />
-              <Kpi label="Stock à ajouter (62 camionnettes)" value={eur(L.van_kit.stock_cost_all_vans)} hint="au prix d'achat" />
-              <Kpi label="Stock rendu au magasin" value={eur(L.van_kit.freed_stock_value)} hint={`${L.van_kit.remove_count} références du kit 2019 peu utilisées`} />
-              <Kpi label="Coût net de l'échange" value={eur(L.van_kit.stock_cost_all_vans - L.van_kit.freed_stock_value)} hint={L.van_kit.stock_cost_all_vans - L.van_kit.freed_stock_value < L.van_kit.safeguard_limit ? "sous le seuil de 10 000 € de la sauvegarde" : "au-dessus du seuil : accord de l'administratrice"} tone="text-emerald-400" />
+              <Kpi label="Avoidable return visits (24 months)" value={L.van_kit.returns_avoidable.toLocaleString("en-GB")} hint={`≈ ${Math.round(L.van_kit.returns_avoidable * L.van_kit.hours_per_return).toLocaleString("en-GB")} technician hours`} />
+              <Kpi label="Stock to add (62 vans)" value={eur(L.van_kit.stock_cost_all_vans)} hint="at purchase price" />
+              <Kpi label="Stock returned to warehouse" value={eur(L.van_kit.freed_stock_value)} hint={`${L.van_kit.remove_count} rarely used parts from the 2019 kit`} />
+              <Kpi label="Net cost of the swap" value={eur(L.van_kit.stock_cost_all_vans - L.van_kit.freed_stock_value)} hint={L.van_kit.stock_cost_all_vans - L.van_kit.freed_stock_value < L.van_kit.safeguard_limit ? "under the €10,000 safeguard threshold" : "above the threshold: administrator approval needed"} tone="text-emerald-400" />
             </div>
             <div className="overflow-x-auto">
             <table className="mt-3 w-full text-xs">
-              <thead className="text-left text-slate-400"><tr><th className="py-1">À ajouter au kit</th><th>Réf.</th><th className="text-right">Revisites causées</th><th className="text-right">Par mois</th><th className="text-right">Coût unitaire</th></tr></thead>
+              <thead className="text-left text-slate-400"><tr><th className="py-1">Add to kit</th><th>Ref.</th><th className="text-right">Return visits caused</th><th className="text-right">Per month</th><th className="text-right">Unit cost</th></tr></thead>
               <tbody>{L.van_kit.add.slice(0, 10).map((a) => (
-                <tr key={a.ref} className="border-t border-white/5"><td className="py-1">{a.label}</td><td className="font-mono text-slate-400">{a.ref}</td><td className="text-right">{a.returns_caused}</td><td className="text-right">{a.per_month.toLocaleString("fr-FR")}</td><td className="text-right">{eur(a.unit_cost)}</td></tr>))}</tbody>
+                <tr key={a.ref} className="border-t border-white/5"><td className="py-1">{a.label}</td><td className="font-mono text-slate-400">{a.ref}</td><td className="text-right">{a.returns_caused}</td><td className="text-right">{a.per_month.toLocaleString("en-GB")}</td><td className="text-right">{eur(a.unit_cost)}</td></tr>))}</tbody>
             </table></div>
           </section>
 
@@ -198,11 +198,11 @@ export default function Direction() {
           <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 xl:col-span-5">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ShieldCheck size={15} /> Panneau Confiance</h2>
             <div className="mt-3 rounded-lg bg-black/20 p-3 text-sm">
-              <b className="text-white">Mode ombre :</b> notre moteur recalcule chacune des {d.shadow.invoices_replayed.toLocaleString("fr-FR")} factures d&apos;intervention de Paris. Il tombe juste (±10 %) sur <b className="text-sky-300">{pct(d.shadow.agreement_rate)}</b>. Les écarts sont listés un par un dans la barre « Facturé sous la grille ».
+              <b className="text-white">Shadow mode:</b> our engine recomputes each of the {d.shadow.invoices_replayed.toLocaleString("en-GB")} Paris job invoices. It is right (±10%) on <b className="text-sky-300">{pct(d.shadow.agreement_rate)}</b>. Each gap is listed in the “Billed below the rate card” bar.
             </div>
             {conf && (
               <>
-                <div className="mt-3 text-xs text-slate-400">Banc de tests de pièges · moteur de règles rejoué {conf.rules.runs} fois à l&apos;instant {conf.rules.stable ? "(résultats identiques)" : "(INSTABLE)"} · données rejouées {conf.data.runs} fois</div>
+                <div className="mt-3 text-xs text-slate-400">Trap test bench · rule engine replayed {conf.rules.runs} times just now {conf.rules.stable ? "(identical results)" : "(UNSTABLE)"} · data replayed {conf.data.runs} times</div>
                 <ul className="mt-2 max-h-80 space-y-1 overflow-auto text-xs">
                   {[...conf.rules.tests, ...conf.data.tests].map((t) => (
                     <li key={t.name} className="flex items-start gap-2">
@@ -214,7 +214,7 @@ export default function Direction() {
                 <div className="mt-2 text-xs font-semibold text-emerald-300">{[...conf.rules.tests, ...conf.data.tests].filter((t) => t.ok).length} / {conf.rules.tests.length + conf.data.tests.length} verts</div>
               </>
             )}
-            <p className="mt-3 text-[11px] text-slate-500">Ce qu&apos;on admet : à Lyon, le contrat est jugé par code client (approximatif) ; la dictée peut se tromper, donc elle est relue avant signature ; un doute bloque la proposition.</p>
+            <p className="mt-3 text-[11px] text-slate-500">What we admit: in Lyon the contract is matched by client code (approximate); dictation can be wrong, so it is reviewed before signing; any doubt blocks the proposal.</p>
           </section>
         </div>
       </div>

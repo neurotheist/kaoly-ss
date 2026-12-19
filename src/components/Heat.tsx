@@ -14,8 +14,8 @@ type Heat = {
 };
 type Draft = { subject: string; message: string; channel: string };
 
-const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-const num = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+const eur = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
 
 export function HeatSection() {
   const [sim, setSim] = useState(false);
@@ -47,12 +47,12 @@ export function HeatSection() {
   return (
     <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 xl:col-span-12">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ThermometerSun size={15} /> Avant la canicule · météo réelle + historique Brévane</h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ThermometerSun size={15} /> Before the heatwave · real weather + Brévane history</h2>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${C.status === "active" ? "bg-red-500/20 text-red-300" : "bg-emerald-500/15 text-emerald-300"}`}>
-          {C.status === "active" ? (h.simulated ? "SIMULATION · canicule réelle rejouée : campagne déclenchée" : "Chaleur prévue : campagne à lancer") : `Aucun jour ≥ ${h.threshold} °C sur 16 jours : campagne prête`}
+          {C.status === "active" ? (h.simulated ? "SIMULATION · real heatwave replayed: campaign triggered" : "Heat forecast: launch the campaign") : `No day ≥ ${h.threshold} °C in the next 16 days: campaign ready`}
         </span>
         <button onClick={toggleSim} className={`ml-auto rounded-lg px-3 py-1.5 text-xs font-medium ${sim ? "bg-red-500 text-white" : "border border-red-400/40 text-red-300 hover:bg-red-500/10"}`}>
-          {sim ? "Arrêter la simulation" : "Simuler une canicule"}
+          {sim ? "Stop the simulation" : "Simulate a heatwave"}
         </button>
         <div className="flex rounded-lg border border-white/10 p-0.5 text-xs">
           {(["Paris", "Lyon"] as const).map((b) => <button key={b} onClick={() => setBranch(b)} className={`rounded-md px-3 py-1 ${branch === b ? "bg-white/10 text-white" : "text-slate-400"}`}>{b}</button>)}
@@ -62,16 +62,16 @@ export function HeatSection() {
       <div className="mt-4 grid gap-4 lg:grid-cols-12">
         {/* what summer costs today, from Brévane's own data */}
         <div className="lg:col-span-4">
-          <div className="text-xs font-medium text-slate-300">Ce que l&apos;été fait à Brévane (2 étés réels)</div>
+          <div className="text-xs font-medium text-slate-300">What summer does to Brévane (2 real summers)</div>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <Kpi v={`×${num(E.breakdowns_uplift)}`} l="pannes en juillet-août" />
-            <Kpi v={`×${num(E.calls_uplift)}`} l="appels reçus" />
-            <Kpi v={`${num(E.missed_rest)} → ${num(E.missed_summer)} %`} l="appels sans réponse" />
-            <Kpi v={`${Math.round(E.delay_rest)} h → ${Math.round(E.delay_summer)} h`} l="délai médian avant visite (Paris)" />
+            <Kpi v={`×${num(E.breakdowns_uplift)}`} l="breakdowns in July-August" />
+            <Kpi v={`×${num(E.calls_uplift)}`} l="calls received" />
+            <Kpi v={`${num(E.missed_rest)} → ${num(E.missed_summer)} %`} l="unanswered calls" />
+            <Kpi v={`${Math.round(E.delay_rest)} h → ${Math.round(E.delay_summer)} h`} l="median delay before visit (Paris)" />
           </div>
           {L.bands && (
             <div className="mt-4">
-              <div className="text-xs font-medium text-slate-300">Demandes de dépannage par jour ouvré, selon la température du jour</div>
+              <div className="text-xs font-medium text-slate-300">Repair requests per working day, by that day's temperature</div>
               <div className="mt-2 space-y-1.5">
                 {L.bands.map((b, i) => (
                   <div key={b.band} className="flex items-center gap-2 text-[11px]">
@@ -81,14 +81,14 @@ export function HeatSection() {
                   </div>
                 ))}
               </div>
-              {L.factor_hot && <p className="mt-2 text-[11px] text-slate-400">À {branch}, un jour à ≥ {h.threshold} °C amène <b className="text-white">×{num(L.factor_hot)}</b> demandes par rapport à un jour sous 25 °C. Mesuré sur les températures réelles de chaque jour (archives Open-Meteo).</p>}
+              {L.factor_hot && <p className="mt-2 text-[11px] text-slate-400">In {branch}, a day at ≥ {h.threshold} °C brings <b className="text-white">×{num(L.factor_hot)}</b> requests compared with a day under 25 °C. Measured on each day's real temperature (Open-Meteo archive).</p>}
             </div>
           )}
         </div>
 
         {/* the live forecast */}
         <div className="lg:col-span-4">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300"><CloudSun size={13} /> {h.simulated && L.replay ? <span className="text-red-300">SIMULATION : vraies températures du {L.replay.from} au {L.replay.to} à {branch} (archives Open-Meteo), rejouées comme prévision</span> : <>Prévision {branch}, 16 jours (Open-Meteo, en direct)</>}</div>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300"><CloudSun size={13} /> {h.simulated && L.replay ? <span className="text-red-300">SIMULATION: real temperatures from {L.replay.from} to {L.replay.to} in {branch} (Open-Meteo archive), replayed as a forecast</span> : <>{branch} forecast, 16 days (Open-Meteo, live)</>}</div>
           {L.forecast ? (
             <div className="relative mt-3 h-40">
               <div className="absolute inset-x-0 border-t border-dashed border-red-400/60" style={{ bottom: `${(h.threshold / maxT) * 100}%` }}>
@@ -107,30 +107,30 @@ export function HeatSection() {
           ) : <p className="mt-3 text-xs text-amber-300">{L.error}</p>}
           <p className="mt-6 text-[11px] text-slate-400">
             {L.hot_days_ahead > 0
-              ? <>{L.hot_days_ahead} jour(s) ≥ {h.threshold} °C prévus : environ <b className="text-white">{L.extra_breakdowns} pannes en plus</b> attendues d&apos;après l&apos;historique. Lancer la campagne maintenant.
-                  {L.replay && <> Ce qui s&apos;est vraiment passé ces jours-là : <b className="text-white">{L.replay.actual_requests} demandes de dépannage</b> en jours ouvrés, contre environ {L.replay.normal_requests} par temps frais.</>}</>
-              : <>Max prévu : {L.forecast ? Math.round(Math.max(...L.forecast.map((d) => d.tmax))) : "?"} °C. Rien à craindre à 16 jours : c&apos;est le bon moment pour faire les visites préventives, au calme.</>}
+              ? <>{L.hot_days_ahead} day(s) ≥ {h.threshold} °C forecast: about <b className="text-white">{L.extra_breakdowns} extra breakdowns</b> expected from history. Launch the campaign now.
+                  {L.replay && <> What really happened on those days: <b className="text-white">{L.replay.actual_requests} repair requests</b> on working days, against about {L.replay.normal_requests} in cool weather.</>}</>
+              : <>Forecast max: {L.forecast ? Math.round(Math.max(...L.forecast.map((d) => d.tmax))) : "?"} °C. Nothing to fear in the next 16 days: the right time for preventive visits, while it is quiet.</>}
           </p>
         </div>
 
         {/* capacity: no hiring */}
         <div className="lg:col-span-4">
-          <div className="text-xs font-medium text-slate-300">La campagne, sans embaucher</div>
+          <div className="text-xs font-medium text-slate-300">The campaign, without hiring</div>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <Kpi v={num(C.by_branch[branch].machines)} l={`machines froid à risque élevé (${C.by_branch[branch].clients} clients)`} />
+            <Kpi v={num(C.by_branch[branch].machines)} l={`high-risk cold machines (${C.by_branch[branch].clients} clients)`} />
             <Kpi v={eur(C.by_branch[branch].value)} l="de contrats par an si tous signent" />
-            <Kpi v={num(C.free_slots_week[branch])} l="créneaux libres / semaine (planning réel)" />
-            <Kpi v={`${num(weeks)} sem.`} l="pour tout voir avant l'été" />
+            <Kpi v={num(C.free_slots_week[branch])} l="free slots / week (real schedule)" />
+            <Kpi v={`${num(weeks)} wks`} l="to see them all before summer" />
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">Ces visites se font sur des créneaux déjà libres. Elles évitent des urgences en juillet, quand l&apos;équipe ne suit plus.</p>
+          <p className="mt-2 text-[11px] text-slate-500">These visits use slots that are already free. They prevent emergencies in July, when the team cannot keep up.</p>
         </div>
       </div>
 
       <div className="mt-5">
-        <div className="text-xs font-medium text-slate-300">Qui appeler en premier ({branch}) · {C.total_targets} clients ciblés au total</div>
+        <div className="text-xs font-medium text-slate-300">Who to call first ({branch}) · {C.total_targets} clients targeted in total</div>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="text-slate-500"><tr><th className="py-1.5 font-medium">Client</th><th className="font-medium">Machine la plus fragile</th><th className="font-medium">Risque</th><th className="font-medium">Contrat</th><th className="font-medium">Offre</th><th className="text-right font-medium">€ / an</th><th /></tr></thead>
+            <thead className="text-slate-500"><tr><th className="py-1.5 font-medium">Client</th><th className="font-medium">Most fragile machine</th><th className="font-medium">Risk</th><th className="font-medium">Contract</th><th className="font-medium">Offer</th><th className="text-right font-medium">€ / yr</th><th /></tr></thead>
             <tbody>
               {C.targets.filter((t) => t.branch === branch).slice(0, 8).map((t) => {
                 const dr = drafts[t.client_id];
@@ -144,7 +144,7 @@ export function HeatSection() {
                     <td className="text-right">{t.value ? eur(t.value) : "inclus"}</td>
                     <td className="pl-2 text-right">
                       <button onClick={() => draft(t)} disabled={busy === t.client_id} className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-2 py-1 text-sky-300 hover:bg-sky-500/25 disabled:opacity-50">
-                        {busy === t.client_id ? <Loader2 size={12} className="animate-spin" /> : <Mail size={12} />} Rédiger
+                        {busy === t.client_id ? <Loader2 size={12} className="animate-spin" /> : <Mail size={12} />} Draft
                       </button>
                     </td>
                   </tr>,
@@ -152,7 +152,7 @@ export function HeatSection() {
                     <tr key={t.client_id + "d"}><td colSpan={7} className="pb-3">
                       {"error" in dr ? <p className="text-amber-300">{dr.error}</p> : (
                         <div className="rounded-lg border border-white/10 bg-black/20 p-3 text-slate-200">
-                          <div className="text-[11px] text-slate-400">Brouillon IA ({dr.channel}) · prix insérés par le code · rien n&apos;est envoyé sans validation</div>
+                          <div className="text-[11px] text-slate-400">AI draft in French ({dr.channel}) · prices inserted by code · nothing is sent without approval</div>
                           <div className="mt-1 font-medium">{dr.subject}</div>
                           <p className="mt-1 whitespace-pre-line">{dr.message}</p>
                         </div>
@@ -164,7 +164,7 @@ export function HeatSection() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[10px] text-slate-500">Sources : {h.source}. Le risque vient du score déjà validé sur les pannes passées.</p>
+        <p className="mt-2 text-[10px] text-slate-500">Sources: {h.source}. Risk comes from the score already validated on past breakdowns.</p>
       </div>
     </section>
   );
