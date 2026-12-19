@@ -67,6 +67,7 @@ What we admit: speech-to-text can be wrong, so every dictation is shown before s
 python3 -I pipeline/merge.py      <kaoly-data-room>/data   # one record: 5,381 client rows → 5,290 clients (38 cross-branch)
 python3 -I pipeline/backoffice.py <kaoly-data-room>/data   # shadow mode, action queue, losses, bottlenecks, risk backtest
 python3 -I pipeline/forecast.py   <kaoly-data-room>/data   # revenue opportunities
+python3 -I pipeline/receivables.py <kaoly-data-room>/data  # receivables: aging, DSO, by customer (data/receivables.json)
 python3 -I pipeline/test_traps.py <kaoly-data-room>/data 3 # data trap bench, 3 runs
 ```
 
@@ -79,3 +80,17 @@ npm run dev
 ```
 
 Stack: Next.js 16 (App Router) · TypeScript · Tailwind · Anthropic SDK (`claude-opus-5-5`, structured outputs) · Upstash Redis · Open-Meteo · Python/pandas. All data is the synthetic Kaoly data room. No real person is contacted.
+
+## Direction screen (tranche 2): from sales to result, with proof
+
+The court's target is **+1 M€ of net result per year**; the levers found in the data are euros of sales. The CEO screen never compares the two directly.
+
+| What | Where |
+|---|---|
+| Cascade: 2026 result (−660 k€) → each lever converted to **effect on the result** → what is still missing | `src/lib/cockpit/result.ts`, `src/components/direction/Cascade.tsx` |
+| Margin and realization rate per lever = **assumptions signed by the CFO**, versioned, journaled, never overwritten (unsigned defaults are labelled as such) | `/api/cockpit/assumptions`, `src/lib/store.ts` |
+| Proof path: bar → causes → source lines → the voucher with its line-by-line calculation, recomputed from the 2026 rate card | `src/lib/cockpit/proof.ts`, `/api/cockpit/proof` |
+| Receivables by customer (Paris + Lyon merged), aging, DSO computed with open invoices, collections plan | `pipeline/receivables.py`, `src/components/direction/Receivables.tsx` |
+| Paris vs Lyon side by side, **no profit per branch** (no cost accounting), claims vs data | `src/components/direction/Branches.tsx` |
+
+Cash (receivables) is never added to the result. 14 checks of this screen run live in the Confidence panel (`src/lib/selftest.ts`).

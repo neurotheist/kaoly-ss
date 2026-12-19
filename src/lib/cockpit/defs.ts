@@ -3,6 +3,18 @@
 export type Def = { title: string; definition: string; formula: string; source: string };
 
 export const DEFS: Record<string, Def> = {
+  dso: {
+    title: "DSO : délai moyen d'encaissement",
+    definition: "Le nombre de jours de ventes que représentent les créances encore ouvertes. Le chiffre d'environ 50 jours de la note de la DAF mesure le délai des factures déjà payées ; il ne compte pas celles qui ne le sont pas encore, ce qui le sous-estime.",
+    formula: "Créances ouvertes TTC ÷ ventes TTC des 12 derniers mois × 365. Les 12 mois se terminent à la date de la dernière facture (8 décembre 2026), pas à aujourd'hui.",
+    source: "data/receivables.json, calculé par pipeline/receivables.py sur les factures Sage (Paris) et EBP (Lyon).",
+  },
+  result_effect: {
+    title: "Effet sur le résultat",
+    definition: "L'objectif du tribunal est un résultat, pas un chiffre d'affaires. Chaque levier est donc converti : montant brut × part qui arrive au résultat (la marge) × part réellement obtenue (le taux de réalisation).",
+    formula: "Facturer des visites déjà faites et réclamer des garanties : marge de 100 % (le coût est déjà payé). Vendre des contrats et des contrôles : marge de 60 % (achats consommés ≈ 37 % du chiffre d'affaires). Réalisation : 80 % ou 50 % selon le levier.",
+    source: "Hypothèses signées par la DAF (table « Hypothèses de résultat »), comptes simplifiés 2024-2026. Tant qu'elles ne sont pas signées, l'écran l'affiche.",
+  },
   target: {
     title: "Objectif du plan de sauvegarde",
     definition: "Le tribunal attend un plan de retour à l'équilibre : environ 1 M€ de résultat en plus par an, avant le 30 juin 2027.",

@@ -1,6 +1,7 @@
 // Shared live state between the phones and the DG console.
 // Upstash Redis on Vercel (env KV_REST_API_URL/TOKEN or UPSTASH_REDIS_REST_URL/TOKEN); in-memory fallback for local dev.
 import { Redis } from "@upstash/redis";
+import type { Assumptions } from "./cockpit/result";
 
 export type StepStatus = "pending" | "running" | "done" | "blocked" | "skipped";
 export type Step = { key: string; label: string; actor: string; status: StepStatus; output?: unknown; ms?: number; at?: string };
@@ -125,6 +126,24 @@ export async function readJournal(limit = 100): Promise<JournalEntry[]> {
     return v.map((x) => (typeof x === "string" ? JSON.parse(x) : x));
   }
   return jrMem.slice(0, limit);
+}
+
+// ---------------- Result-conversion assumptions (margin, realization) signed by the CFO. Append-only: a new version never overwrites an old one.
+export type AssumptionSet = { version: number; values: Assumptions; by: string; at: string; reason: string };
+const asMem = ((globalThis as unknown as { __as?: AssumptionSet[] }).__as ??= []);
+
+/** Newest first. The list is never trimmed, never cleared (not even by the demo reset). */
+export async function listAssumptionSets(): Promise<AssumptionSet[]> {
+  if (redis) {
+    const v = await redis.lrange<string | AssumptionSet>("assumptions", 0, -1);
+    return v.map((x) => (typeof x === "string" ? JSON.parse(x) : x));
+  }
+  return [...asMem];
+}
+
+export async function saveAssumptionSet(s: AssumptionSet) {
+  if (redis) await redis.lpush("assumptions", JSON.stringify(s));
+  else asMem.unshift(s);
 }
 
 /** Demo reset of the queue = ARCHIVE under a timestamped key; the journal itself is never cleared. */

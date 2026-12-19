@@ -4,11 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity, ArrowRight, Bot, Check, ChevronRight, CircleHelp, Euro, FileText, Gavel, Handshake, LayoutDashboard, Network,
-  ScrollText, Search, ShieldCheck, TrendingUp, Undo2, User, Workflow, X,
+  ScrollText, Search, ShieldCheck, TrendingUp, Undo2, User, Wallet, Workflow, X,
 } from "lucide-react";
 import { usePoll } from "@/lib/useApi";
 import { DEFS } from "@/lib/cockpit/defs";
-import { CockpitMaps } from "@/components/CockpitMap";
+import { Verdict, CascadeChart, type Result } from "@/components/direction/Cascade";
+import { ProofPanel } from "@/components/direction/ProofPanel";
+import { AssumptionsPanel } from "@/components/direction/AssumptionsPanel";
+import { ReceivablesView, type Rec } from "@/components/direction/Receivables";
+import { BranchesView, type Claim } from "@/components/direction/Branches";
+import { Stat, dateFr } from "@/components/direction/ui";
 
 // ---------- types (shape of /api/cockpit)
 type Line = { label: string; eur: number; count: number; tab: string | null; def: string };
@@ -25,6 +30,7 @@ type Agent = { name: string; creates: string[]; reads: string; ai: boolean };
 type Item = Record<string, unknown>;
 type Cockpit = {
   bridge: Bridge;
+  result: Result; claims: Claim[]; receivables: Rec;
   as_of: string; model: string; target: number; court_deadline: string; days_left: number; levers: Lever[]; waiting: number;
   money: { lost: Line[]; now: Line[]; cash: Line; yearly: Line[] };
   flow: { steps: Step[] }; dg: Dg[]; samples: Record<string, Item[]>;
@@ -43,19 +49,24 @@ const time = (s: string) => new Date(s).toLocaleString("fr-FR", { day: "numeric"
 
 const VIEWS = [
   { key: "plan", label: "Le plan", icon: LayoutDashboard },
-  { key: "flow", label: "La carte des flux", icon: Workflow },
   { key: "money", label: "L'argent", icon: Euro },
+  { key: "receivables", label: "Créances", icon: Wallet },
+  { key: "flow", label: "Paris et Lyon", icon: Workflow },
   { key: "decisions", label: "Vos décisions", icon: Gavel },
   { key: "activity", label: "Qui fait quoi", icon: Activity },
   { key: "growth", label: "Croissance", icon: TrendingUp },
   { key: "explore", label: "Explorer", icon: Search },
 ] as const;
 type View = (typeof VIEWS)[number]["key"] | "trust";
-type Panel = { kind: "journal" } | { kind: "map" } | { kind: "def"; id: string } | { kind: "lines"; title: string; tab: string } | null;
+type Panel = { kind: "journal" } | { kind: "map" } | { kind: "lever"; key: string } | { kind: "assumptions" } | { kind: "def"; id: string } | { kind: "lines"; title: string; tab: string } | null;
 
 export default function Cockpit() {
   const d = usePoll<Cockpit>("/api/cockpit", 4000);
-  const [view, setView] = useState<View>("plan");
+  const [view, setView] = useState<View>(() => {
+    // deep link: /direction#receivables (the first render is the loading screen, so there is no hydration mismatch)
+    const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
+    return ([...VIEWS.map((v) => v.key), "trust"] as string[]).includes(h) ? (h as View) : "plan";
+  });
   const [panel, setPanel] = useState<Panel>(null);
 
   const go = (v: View) => { setView(v); setPanel(null); window.scrollTo(0, 0); };
@@ -108,8 +119,14 @@ export default function Cockpit() {
         </header>
 
         <div className="mx-auto max-w-6xl space-y-6 px-5 py-6 md:px-8">
-          {view === "plan" && <PlanView d={d} why={why} go={go} />}
-          {view === "flow" && <FlowView d={d} why={why} lines={lines} />}
+          {view === "plan" && <PlanView d={d} why={why} go={go} openLever={(key) => setPanel({ kind: "lever", key })} openAssumptions={() => setPanel({ kind: "assumptions" })} />}
+          {view === "receivables" && <ReceivablesView rec={d.receivables} why={why} />}
+          {view === "flow" && (
+            <>
+              <BranchesView steps={d.flow.steps} rec={d.receivables} claims={d.claims} />
+              <FlowView d={d} why={why} lines={lines} />
+            </>
+          )}
           {view === "money" && <MoneyView d={d} why={why} lines={lines} />}
           {view === "decisions" && <DecisionsView d={d} />}
           {view === "activity" && <ActivityView d={d} />}
@@ -124,7 +141,7 @@ export default function Cockpit() {
         <aside className="fixed inset-y-0 right-0 z-20 flex w-full max-w-md flex-col border-l border-white/10 bg-[#0f1424] shadow-2xl">
           <div className="flex items-center border-b border-white/10 px-5 py-4">
             <div className="text-lg font-semibold">
-              {panel.kind === "journal" ? "Journal" : panel.kind === "map" ? "Carte de l'entreprise" : panel.kind === "def" ? "D'où vient ce chiffre" : panel.title}
+              {panel.kind === "journal" ? "Journal" : panel.kind === "map" ? "Carte de l'entreprise" : panel.kind === "def" ? "D'où vient ce chiffre" : panel.kind === "lever" ? "La preuve, ligne par ligne" : panel.kind === "assumptions" ? "Hypothèses de résultat" : panel.title}
             </div>
             <button onClick={() => setPanel(null)} className="ml-auto rounded-lg p-1.5 hover:bg-white/10" aria-label="Fermer"><X size={18} /></button>
           </div>
@@ -132,6 +149,8 @@ export default function Cockpit() {
             {panel.kind === "journal" && <JournalList items={d.journal} />}
             {panel.kind === "map" && <OntologyMap d={d} />}
             {panel.kind === "def" && <DefPanel id={panel.id} />}
+            {panel.kind === "lever" && <ProofPanel key={panel.key} step={d.result.steps.find((x) => x.key === panel.key)!} signed={d.result.assumptions.signed} />}
+            {panel.kind === "assumptions" && <AssumptionsPanel result={d.result} onDone={() => undefined} />}
             {panel.kind === "lines" && <LinesPanel items={d.samples[panel.tab] ?? []} />}
           </div>
         </aside>
@@ -140,55 +159,7 @@ export default function Cockpit() {
   );
 }
 
-// ================= the honest bridge to +1 M€ of result
-function BridgeCard({ d, signed, daysLeft, why }: { d: Cockpit; signed: number; daysLeft: number; why: (id: string) => void }) {
-  const [conv, setConv] = useState<Record<string, number>>({});
-  const rows = d.bridge.levers.map((l) => { const c = conv[l.key] ?? l.conv; return { ...l, c, result: l.revenue * l.margin * c }; });
-  const total = rows.reduce((s, r) => s + r.result, 0);
-  const gap = Math.max(0, d.target - total);
-  const scale = Math.max(total, d.target);
-  const COLORS = ["bg-emerald-400", "bg-emerald-500", "bg-teal-400", "bg-sky-400", "bg-sky-500"];
-  return (
-    <Card>
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <div className="text-sm font-medium text-slate-400">Objectif du tribunal <Why onClick={() => why("target")} /></div>
-        <div className="text-sm text-slate-400">· {num(daysLeft)} jours avant le 30 juin 2027</div>
-      </div>
-      <div className="mt-1 flex flex-wrap items-baseline gap-x-6 gap-y-1">
-        <div className="text-3xl font-semibold tracking-tight">+{keur(d.target)} de résultat par an</div>
-        <div className="text-xl"><b className="text-emerald-400">{keur(total)}</b> <span className="text-slate-400">couverts ({Math.round((total / d.target) * 100)} %)</span> · <b className="text-amber-300">{keur(gap)}</b> <span className="text-slate-400">restent à trouver</span></div>
-      </div>
-      <div className="mt-5 flex h-5 overflow-hidden rounded-full bg-white/10">
-        {rows.map((r, i) => <div key={r.key} title={`${r.label} : ${keur(r.result)}`} className={`${COLORS[i % COLORS.length]} border-r-2 border-[#0b1020]`} style={{ width: `${(r.result / scale) * 100}%` }} />)}
-      </div>
-      <div className="mt-1 flex justify-between text-xs text-slate-500"><span>0</span><span>objectif {keur(d.target)}</span></div>
-
-      <div className="mt-5 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-[15px]">
-          <thead className="text-left text-xs text-slate-400"><tr><th className="pb-2 font-medium">Levier</th><th className="pb-2 text-right font-medium">Chiffre d&apos;affaires / an</th><th className="pb-2 text-right font-medium">Marge</th><th className="pb-2 pl-4 font-medium">Taux de réussite</th><th className="pb-2 text-right font-medium">Résultat / an</th></tr></thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={r.key} className="border-t border-white/5 align-top">
-                <td className="py-2.5 pr-3"><span className={`mr-2 inline-block h-2.5 w-2.5 rounded-sm ${COLORS[i % COLORS.length]}`} />{r.label}<div className="mt-0.5 text-xs text-slate-500">{r.note}{r.lyon ? ` Lyon : ${keur(r.lyon)} à confirmer.` : ""}</div></td>
-                <td className="py-2.5 text-right tabular-nums">{keur(r.revenue)}</td>
-                <td className="py-2.5 text-right tabular-nums">{Math.round(r.margin * 100)} %</td>
-                <td className="py-2.5 pl-4">{r.fixed ? <span className="text-sm text-slate-400">100 % (déjà fait)</span> : (
-                  <label className="flex items-center gap-2"><input type="range" min={0} max={100} step={5} value={Math.round(r.c * 100)} onChange={(e) => setConv((c) => ({ ...c, [r.key]: Number(e.target.value) / 100 }))} className="w-28 accent-sky-400" aria-label={`Taux de réussite ${r.label}`} /><span className="w-10 tabular-nums">{Math.round(r.c * 100)} %</span></label>
-                )}</td>
-                <td className="py-2.5 text-right font-semibold tabular-nums text-emerald-300">{keur(r.result)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm text-slate-400">
-        <span><b className="text-emerald-400">{eur(signed)}</b> déjà signés <Why onClick={() => why("signed")} /></span>
-        {d.bridge.not_counted.map((n) => <span key={n.label}>Non compté : {n.label} ({keur(n.eur)}), {n.why.toLowerCase()}</span>)}
-      </div>
-    </Card>
-  );
-}
-
+// ================= capacity: the hours the new van kit frees pay for the new leak checks (no hiring)
 function NoHireCard({ b }: { b: Bridge }) {
   const ok = b.kit_hours_year >= b.leak_hours_year;
   return (
@@ -206,69 +177,51 @@ function NoHireCard({ b }: { b: Bridge }) {
 
 // ================= views
 
-function PlanView({ d, why, go }: { d: Cockpit; why: (id: string) => void; go: (v: View) => void }) {
-  const signed = d.levers.reduce((s, l) => s + l.signed, 0);
-  const leakMonth = d.money.lost[0].eur / 24 + d.money.now[0].eur / 24;
-  const now = d.money.now.reduce((s, l) => s + l.eur, 0);
-  const daysLeft = d.days_left;
-  const st = Object.fromEntries(d.flow.steps.map((x) => [x.key, x]));
-  const pains = {
-    Paris: [
-      { label: "Délai d'intervention", value: st.request.Paris },
-      { label: "Facture émise", value: st.invoice.Paris },
-      { label: "Jamais facturé", value: keur(st.invoice.leak!.Paris.eur), tone: "red" as const },
-    ],
-    Lyon: [
-      { label: "Rapport saisi", value: st.report.Lyon, tone: "amber" as const },
-      { label: "Facture émise", value: st.invoice.Lyon, tone: "red" as const },
-      { label: "Jamais facturé", value: keur(st.invoice.leak!.Lyon.eur), tone: "red" as const },
-    ],
-  };
+function PlanView({ d, why, go, openLever, openAssumptions }: { d: Cockpit; why: (id: string) => void; go: (v: View) => void; openLever: (key: string) => void; openAssumptions: () => void }) {
+  const r = d.receivables;
+  const waiting = d.dg.filter((x) => !x.chosen).slice(0, 3);
   return (
     <>
-      <BridgeCard d={d} signed={signed} daysLeft={daysLeft} why={why} />
-      <NoHireCard b={d.bridge} />
-      <CockpitMaps pains={pains} />
-      <div className="grid gap-4 md:grid-cols-3">
-        <Big label="Fuite encore ouverte" value={`${keur(leakMonth)} / mois`} tone="text-red-400" sub="visites terminées jamais facturées" onWhy={() => why("leak_month")} />
-        <Big label="Récupérable maintenant" value={keur(now)} tone="text-emerald-400" sub="sans lever aucune règle" onWhy={() => why("now_total")} />
-        <Big label="Trésorerie bloquée" value={keur(d.money.cash.eur)} sub="factures jamais relancées" onWhy={() => why("cash")} />
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-slate-400">
+        <span>Factures et interventions arrêtées au <b className="text-slate-200">{dateFr(r.data_through)}</b></span>
+        <span>· {num(d.days_left)} jours avant le 30 juin 2027, date limite du plan</span>
+        <button onClick={() => why("result_effect")} className="inline-flex items-center gap-1 font-medium text-sky-300">Pourquoi du résultat et pas du chiffre d&apos;affaires ? <CircleHelp size={14} /></button>
       </div>
-
-      <Card pad={false}>
-        <div className="px-6 pt-5 text-lg font-semibold">Les 4 leviers du plan</div>
-        <div className="mt-3 divide-y divide-black/5">
-          {d.levers.map((l) => {
-            const state = l.signed > 0 ? ["En cours", "bg-emerald-500/15 text-emerald-300"] : ["À lancer", "bg-amber-500/15 text-amber-300"];
-            return (
-              <div key={l.key} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 px-6 py-4 md:grid-cols-[2fr_1.4fr_1fr_1fr_auto]">
-                <div className="font-medium">{l.label} <Why onClick={() => why(l.def)} /></div>
-                <div className="hidden text-slate-400 md:block">{l.owner}</div>
-                <div className="hidden text-right tabular-nums md:block">{keur(l.potential)}<span className="text-slate-400"> / an</span></div>
-                <div className="hidden text-right tabular-nums text-emerald-400 md:block">{l.signed ? eur(l.signed) : "—"}</div>
-                <span className={`rounded-full px-2.5 py-1 text-sm font-medium ${state[1]}`}>{state[0]}</span>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
-
-      <Card>
-        <div className="flex items-center">
-          <div className="text-lg font-semibold">Ce qui vous attend</div>
-          <button onClick={() => go("decisions")} className="ml-auto flex items-center gap-1 text-[15px] font-medium text-sky-300">Tout voir <ArrowRight size={16} /></button>
-        </div>
-        <div className="mt-3 divide-y divide-black/5">
-          {d.dg.filter((x) => !x.chosen).slice(0, 3).map((x) => (
-            <button key={x.id} onClick={() => go("decisions")} className="flex w-full items-center gap-4 py-3 text-left">
-              <Gavel size={18} className="text-slate-400" />
-              <div className="flex-1"><div className="font-medium">{x.title}</div><div className="text-[15px] text-slate-400">{x.impact}</div></div>
-              <div className="hidden text-sm text-slate-400 md:block">{x.deadline}</div>
-            </button>
-          ))}
-          {d.dg.every((x) => x.chosen) && <div className="py-3 text-slate-400">Toutes les décisions sont prises.</div>}
-        </div>
-      </Card>
+      <Verdict r={d.result} onAssumptions={openAssumptions} />
+      <CascadeChart r={d.result} onLever={openLever} />
+      <div className="flex flex-wrap gap-x-8 gap-y-1 px-1 text-sm text-slate-400">
+        {d.result.not_counted.map((n) => <span key={n.label}><b className="text-slate-300">Non compté dans le résultat :</b> {n.label} ({keur(n.eur)}), {n.why.toLowerCase()}</span>)}
+      </div>
+      <NoHireCard b={d.bridge} />
+      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <Card>
+          <div className="flex items-center">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">3 · Ce qui vous attend</div>
+            <button onClick={() => go("decisions")} className="ml-auto flex items-center gap-1 text-[15px] font-medium text-sky-300">Tout voir <ArrowRight size={16} /></button>
+          </div>
+          <div className="mt-2 divide-y divide-white/5">
+            {waiting.map((x) => (
+              <button key={x.id} onClick={() => go("decisions")} className="flex w-full items-center gap-4 py-3 text-left">
+                <Gavel size={18} className="shrink-0 text-slate-400" />
+                <div className="min-w-0 flex-1"><div className="font-medium">{x.title}</div><div className="text-[15px] text-slate-400">{x.impact}</div><div className="text-sm text-slate-500">Décide : {x.decides} · {x.deadline}</div></div>
+              </button>
+            ))}
+            {waiting.length === 0 && <div className="py-3 text-slate-400">Toutes les décisions sont prises.</div>}
+          </div>
+        </Card>
+        <Card>
+          <div className="flex items-center">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">4 · Trésorerie (jamais ajoutée au résultat)</div>
+            <button onClick={() => go("receivables")} className="ml-auto flex items-center gap-1 text-[15px] font-medium text-sky-300">Détail <ArrowRight size={16} /></button>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <Stat label="Créances ouvertes TTC" value={keur(r.open.eur)} />
+            <Stat label="Dont échues" value={keur(r.overdue.eur)} tone="text-amber-300" />
+            <Stat label="Jamais relancées" value={keur(r.never_reminded.eur)} tone="text-red-300" />
+            <Stat label="DSO calculé" value={`${Math.round(r.dso.computed_days)} j`} sub={`${r.dso.claimed_days} j annoncés`} />
+          </div>
+        </Card>
+      </div>
     </>
   );
 }

@@ -92,3 +92,20 @@ export const shadow = () => load<Record<string, unknown>>("shadow");
 export const losses = () => load<{ as_of: string; total_eur: number; bars: { key: string; label: string; eur: number; source: string; detail?: unknown }[]; cash_stuck: { label: string; eur: number } }>("losses");
 export const forecast = () => load<Record<string, unknown>>("forecast");
 export const traps = () => load<{ runs: number; stable: boolean; tests: { name: string; expect: string; ok: boolean }[] }>("traps");
+
+// ---------- receivables (pipeline/receivables.py): the CFO's customer view and the 13-week-free cash picture
+export type Receivables = {
+  as_of: string; data_through: string;
+  open: { count: number; eur: number; not_due_eur: number };
+  overdue: { count: number; eur: number };
+  never_reminded: { count: number; eur: number };
+  over_180: { key: string; label: string; count: number; eur: number; never_reminded: number; never_eur: number };
+  aging: { key: string; label: string; count: number; eur: number; never_reminded: number; never_eur: number }[];
+  dso: { computed_days: number; claimed_days: number; open_ttc: number; revenue_12m_ttc: number };
+  payment: { paid_count: number; median_terms_days: number; median_days_to_pay: number; paid_late_share: number; median_days_late_when_late: number; reminders_per_invoice: number };
+  by_branch: Record<string, { overdue_count: number; overdue_eur: number; never_reminded: number; never_reminded_eur: number; median_days_to_pay: number; paid_late_share: number }>;
+  customers_total: number; top10_share: number;
+  customers: { client_id: string; name: string; overdue_eur: number; overdue_n: number; oldest_days_late: number; reminders: number; never_n: number; never_eur: number; branches: string[]; grade: string | null }[];
+  lines: Record<string, { id: string; branch: string; amount: number; due: string; days_late: number; reminders: number }[]>;
+};
+export const receivables = () => load<Receivables>("receivables");
