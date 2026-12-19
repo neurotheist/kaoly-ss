@@ -93,7 +93,7 @@ export function pickTechnician(input: DispatchInput, live: Assignment[]): Dispat
     let why: string;
     if (o.date !== best.date || o.slot !== best.slot) why = `pas libre plus tôt (${dayLabel(o.date)} ${o.slot.replace("-", "–")})`;
     else if (o.t.skill !== best.t.skill) why = "autre métier";
-    else if (best.fix != null && o.fix != null && pct(o.fix) !== pct(best.fix)) why = o.fix < best.fix ? `moins bon sur ce matériel (${pct(o.fix)})` : `meilleur sur ce matériel (${pct(o.fix)}) mais ${best.knows && !o.knows ? "ne connaît pas ce client" : best.senior && !o.senior ? "pas senior" : "journée plus chargée"}`;
+    else if (best.fix != null && o.fix != null && pct(o.fix) !== pct(best.fix)) why = o.fix < best.fix ? `moins bon sur ce matériel (${pct(o.fix)})` : `meilleur sur ce matériel (${pct(o.fix)}) mais ${best.knows && !o.knows ? "ne connaît pas ce client" : best.senior && !o.senior ? "pas senior" : o.load > best.load ? "journée plus chargée" : "moins d'historique sur ce matériel précis"}`;
     else if (best.knows && !o.knows) why = "ne connaît pas ce client";
     else if (o.load > best.load) why = `journée plus chargée (${o.load} interventions)`;
     else why = "à égalité : gardé en réserve";
