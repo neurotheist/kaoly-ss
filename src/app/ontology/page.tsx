@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bot, Cpu, Network, Play, ShieldCheck, User, Workflow } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
+import { Bot, ChevronLeft, ChevronRight, Cpu, Database, Lock, Play, ShieldCheck, Sparkles, User, Users } from "lucide-react";
 import { usePoll } from "@/lib/useApi";
 
 type Obj = { key: string; count: number; props: string[]; example: string; src: string; liveObj?: boolean };
@@ -68,23 +67,39 @@ const ACTIONS: { key: string; label: string; steps: Step[] }[] = [
   ] },
 ];
 const WHO = {
-  AI: { icon: Bot, cls: "bg-violet-100 text-violet-800", ring: "#7c3aed", text: "AI: drafts and proposes only" },
-  Code: { icon: Cpu, cls: "bg-sky-100 text-sky-800", ring: "#0284c7", text: "Code: fixed rules, same answer every time" },
-  Human: { icon: User, cls: "bg-emerald-100 text-emerald-800", ring: "#059669", text: "Human: decides and signs" },
+  AI: { icon: Bot, cls: "bg-[#9d8ef0]/15 text-[#c4baff]", ring: "#9d8ef0", text: "AI: drafts and proposes only" },
+  Code: { icon: Cpu, cls: "bg-sky-400/10 text-sky-300", ring: "#38bdf8", text: "Code: fixed rules, same answer every time" },
+  Human: { icon: User, cls: "bg-emerald-400/10 text-emerald-300", ring: "#34d399", text: "Human: decides and signs" },
 };
 const num = (n: number) => n.toLocaleString("en-GB");
 const ROLE_NAME: Record<string, string> = { technician: "Technician", backoffice: "Back office", planner: "Planner", management: "Management" };
 
+
+const X = (x: number) => x * 1.4 + 20, Y = (y: number) => y * 0.86 + 20;
+const LAYERS = ["Actors", "Screens", "Consequence layer", "Objects", "Links", "Actions", "Security layer", "Sources"];
+const panel = "rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur";
+
 export default function Ontology() {
   const d = usePoll<Data>("/api/ontology", 15000);
+  const [stage, setStage] = useState(LAYERS.length);
   const [hover, setHover] = useState<string | null>(null);
   const [focus, setFocus] = useState<string[] | null>(null);
   const [act, setAct] = useState<string | null>(null);
   const [step, setStep] = useState(0);
-  const [agents, setAgents] = useState(false);
+  const [swarm, setSwarm] = useState(false);
   const action = ACTIONS.find((a) => a.key === act) ?? null;
   const cur = action?.steps[step] ?? null;
+  const show = (k: string) => stage > LAYERS.indexOf(k);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); setStage((s) => (s >= LAYERS.length ? 1 : s + 1)); }
+      if (e.key === "ArrowLeft") setStage((s) => Math.max(1, s - 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   useEffect(() => {
     if (!action) return;
     const t = setInterval(() => setStep((s) => (s + 1) % action.steps.length), 2200);
@@ -93,120 +108,183 @@ export default function Ontology() {
 
   const lit = useMemo(() => new Set(cur ? cur.on : focus ?? (hover ? [hover, ...LINKS.filter((l) => l[0] === hover || l[2] === hover).flatMap((l) => [l[0], l[2]])] : [])), [cur, focus, hover]);
   const byKey = Object.fromEntries((d?.objects ?? []).map((o) => [o.key, o]));
-  const info = byKey[hover ?? cur?.on[0] ?? "Client"];
+  const info = hover ? byKey[hover] : null;
   const dim = lit.size > 0;
+  const kinds = (k: string) => (d?.permissions ?? []).filter((p) => p.kind === k).length;
+  const appr = byKey["Approval"]?.count ?? 0, audit = byKey["Audit event"]?.count ?? 0;
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-800">
-      <PageHeader icon={Network} title="How Brévane fits together" sub="One model of the business, Paris and Lyon. Every object is real data; every write is signed or logged." />
-      <div className="mx-auto max-w-7xl space-y-4 p-3 sm:p-5">
-        {/* who acts banner + actions */}
-        <div className="flex flex-wrap items-center gap-2">
-          {ACTIONS.map((a) => (
-            <button key={a.key} onClick={() => { setAct(act === a.key ? null : a.key); setStep(0); setAgents(false); }}
-              className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm ring-1 ${act === a.key ? "bg-sky-600 text-white ring-sky-600" : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50"}`}><Play size={13} /> {a.label}</button>
-          ))}
-          <button onClick={() => { setAgents(!agents); setAct(null); }} className={`ml-auto flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm ring-1 ${agents ? "bg-violet-600 text-white ring-violet-600" : "bg-white text-slate-700 ring-slate-200"}`}><Workflow size={14} /> Agents</button>
+    <div className="min-h-dvh text-white/90" style={{ background: "linear-gradient(180deg,#18181b 0%,#0e0e10 60%)" }}>
+      <div className="pointer-events-none fixed left-1/2 top-[45%] h-[560px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(closest-side, rgba(130,114,230,0.45), rgba(130,114,230,0.08) 60%, transparent)" }} />
+      <div className="relative mx-auto max-w-[1500px] space-y-3 p-3 sm:p-5">
+        {/* title + build controls */}
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <div className="text-xs uppercase tracking-[0.2em] text-white/40">Brévane · Paris + Lyon</div>
+            <h1 className="text-2xl font-semibold text-white sm:text-3xl">The ontology</h1>
+            <p className="text-sm text-white/50">One model of the business. Every object is real data; every write is signed or logged.</p>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <button onClick={() => setSwarm(!swarm)} className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm ${swarm ? "border-[#9d8ef0] bg-[#9d8ef0]/20 text-white" : "border-white/15 text-white/70 hover:bg-white/5"}`}><Sparkles size={14} /> Swarm</button>
+            <div className="flex items-center gap-1 rounded-full border border-white/15 px-1 py-1 text-xs text-white/60">
+              <button aria-label="previous layer" onClick={() => setStage((s) => Math.max(1, s - 1))} className="rounded-full p-1 hover:bg-white/10"><ChevronLeft size={15} /></button>
+              <span className="w-36 text-center">{stage >= LAYERS.length ? "All layers" : `${stage} / ${LAYERS.length} · ${LAYERS[stage - 1]}`}</span>
+              <button aria-label="next layer" onClick={() => setStage((s) => (s >= LAYERS.length ? 1 : s + 1))} className="rounded-full p-1 hover:bg-white/10"><ChevronRight size={15} /></button>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 ring-1 ring-slate-200">
-          <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Who is acting</span>
-          {cur ? (
-            <>
-              {(() => { const W = WHO[cur.who]; const I = W.icon; return <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-medium ${W.cls}`}><I size={14} /> {cur.who}</span>; })()}
-              <span className="text-sm text-slate-800"><b>{cur.actor}</b> {cur.does}</span>
-              <span className="ml-auto text-xs text-slate-500">step {step + 1} of {action!.steps.length}</span>
-            </>
-          ) : (
-            <span className="flex flex-wrap gap-2 text-sm text-slate-600">{(["AI", "Code", "Human"] as const).map((k) => { const W = WHO[k]; const I = W.icon; return <span key={k} className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 ${W.cls}`}><I size={13} /> {W.text}</span>; })} <span className="self-center text-slate-500">Pick an action above to watch it run.</span></span>
-          )}
-        </div>
+        <div className="text-[11px] text-white/35">Space or arrows to build it layer by layer.</div>
 
-        {agents ? <Agents perms={d?.permissions ?? []} /> : (
-          <div className="grid gap-4 lg:grid-cols-[200px_1fr_200px]">
-            {/* sources */}
-            <aside className="space-y-1.5">
-              <div className="px-1 text-xs font-medium uppercase tracking-wide text-slate-500">Where the data comes from</div>
-              {SOURCES.map(([s, to]) => (
-                <button key={s} onMouseEnter={() => setFocus(to)} onMouseLeave={() => setFocus(null)} className={`block w-full rounded-xl bg-white px-3 py-2 text-left text-xs ring-1 transition ${focus === to ? "ring-sky-400" : "ring-slate-200"}`}>
-                  {s}{s === "Client emails" && d ? ` (${num(d.sources.emails)})` : ""}<span className="block text-[10px] text-slate-500">→ {to.join(", ")}</span>
+        {/* 1 actors */}
+        <Layer on={show("Actors")}>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {[
+              [Users, "Humans", `${kinds("Human")} roles`, "decide and sign"],
+              [Bot, "Agents", `${kinds("AI")} AI agents`, "draft only"],
+              [Cpu, "Automations", `${kinds("Code")} engines`, "compute every euro"],
+              [Lock, "Delegation", "4 roles", "rights checked by the server"],
+              [ShieldCheck, "Approvals", `${num(appr)} signed`, "second signature above threshold"],
+              [Database, "Audit", `${num(audit)} lines`, "append-only, nothing deleted"],
+            ].map(([I, t, n, s]) => { const Icon = I as typeof Users; return (
+              <div key={t as string} className={`${panel} px-3 py-2.5`}>
+                <div className="flex items-center gap-1.5 text-sm text-white"><Icon size={14} className="text-[#9d8ef0]" /> {t as string}</div>
+                <div className="text-lg font-semibold text-white">{n as string}</div>
+                <div className="text-[11px] text-white/45">{s as string}</div>
+              </div>); })}
+          </div>
+        </Layer>
+
+        {/* 2 screens */}
+        <Layer on={show("Screens")}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+            {SCREENS.map(([s, href, reads]) => (
+              <a key={s} href={href} onMouseEnter={() => setFocus(reads)} onMouseLeave={() => setFocus(null)} className={`${panel} px-3 py-2 transition hover:border-[#9d8ef0]/60`}>
+                <div className="text-sm font-medium text-white">{s}</div>
+                <div className="text-[10px] leading-snug text-white/45">reads {reads.join(", ")}</div>
+              </a>
+            ))}
+          </div>
+        </Layer>
+
+        {/* 3 consequence layer */}
+        <Layer on={show("Consequence layer")}>
+          <Band title="Consequence layer" text="Role-based rights · the client confirms before anyone moves · a person signs every euro · double signature above the threshold · spend capped at €10,000 by the court" tone="purple" />
+        </Layer>
+
+        {/* 4-6 board + actions */}
+        <Layer on={show("Objects")}>
+          <div className="grid gap-3 lg:grid-cols-[260px_1fr]">
+            <div className={`${panel} space-y-2 p-3 ${show("Actions") ? "" : "invisible"}`}>
+              <div className="text-xs uppercase tracking-[0.15em] text-white/40">Actions</div>
+              {ACTIONS.map((a) => (
+                <button key={a.key} onClick={() => { setAct(act === a.key ? null : a.key); setStep(0); }} className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-sm ${act === a.key ? "border-[#9d8ef0] bg-[#9d8ef0]/15 text-white" : "border-white/10 text-white/75 hover:bg-white/5"}`}>
+                  {a.label} <Play size={12} />
                 </button>
               ))}
-            </aside>
+              <div className="mt-2 rounded-xl border border-white/10 bg-black/20 p-3 text-xs">
+                <div className="mb-1 uppercase tracking-[0.15em] text-white/40">Who is acting</div>
+                {cur ? (
+                  <>
+                    {(() => { const W = WHO[cur.who]; const I = W.icon; return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${W.cls}`}><I size={12} /> {cur.who}</span>; })()}
+                    <div className="mt-1.5 text-white/85"><b className="text-white">{cur.actor}</b> {cur.does}</div>
+                    <div className="mt-1.5 text-white/40">step {step + 1} of {action!.steps.length} · audit entry written</div>
+                  </>
+                ) : <div className="space-y-1">{(["AI", "Code", "Human"] as const).map((k) => { const W = WHO[k]; const I = W.icon; return <div key={k} className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 ${W.cls}`}><I size={12} /> {W.text}</div>; })}</div>}
+              </div>
+            </div>
 
-            {/* the map */}
-            <div className="rounded-3xl bg-white p-2 ring-1 ring-slate-200">
-              <svg viewBox="0 0 1000 690" className="h-auto w-full" role="img" aria-label="Map of objects and their relations">
-                {LINKS.map(([a, v, b]) => {
-                  const [x1, y1] = POS[a], [x2, y2] = POS[b];
+            <div className={`${panel} relative overflow-hidden`}>
+              <svg viewBox="0 0 1440 640" className="h-auto w-full" role="img" aria-label="Objects of the business and how they link">
+                <defs>
+                  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+                </defs>
+                {show("Links") && LINKS.map(([a, v, b], i) => {
+                  const x1 = X(POS[a][0]), y1 = Y(POS[a][1]), x2 = X(POS[b][0]), y2 = Y(POS[b][1]);
                   const on = !dim || (lit.has(a) && lit.has(b));
                   return (
-                    <g key={a + v + b} opacity={on ? 1 : 0.15}>
-                      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={on && dim ? "#0284c7" : "#cbd5e1"} strokeWidth={on && dim ? 2 : 1.5} />
-                      <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 4} textAnchor="middle" fontSize="11" fill="#64748b" style={{ paintOrder: "stroke", stroke: "white", strokeWidth: 4 }}>{v}</text>
+                    <g key={a + v + b} opacity={on ? 1 : 0.12}>
+                      <path id={`l${i}`} d={`M${x1},${y1} L${x2},${y2}`} stroke={on && dim ? "#9d8ef0" : "rgba(255,255,255,0.18)"} strokeWidth={on && dim ? 1.8 : 1} fill="none" />
+                      <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 5} textAnchor="middle" fontSize="12" fill="rgba(255,255,255,0.5)" style={{ paintOrder: "stroke", stroke: "#111113", strokeWidth: 5 }}>{v}</text>
+                      {swarm && <circle r="3.5" fill="#9d8ef0" filter="url(#glow)"><animateMotion dur={`${2.4 + (i % 5) * 0.5}s`} repeatCount="indefinite" begin={`${(i % 7) * 0.3}s`}><mpath href={`#l${i}`} /></animateMotion></circle>}
                     </g>
                   );
                 })}
-                {Object.entries(POS).map(([k, [x, y]]) => {
+                {Object.entries(POS).map(([k, [px, py]]) => {
                   const o = byKey[k];
+                  const x = X(px), y = Y(py);
                   const on = !dim || lit.has(k);
-                  const w = Math.max(96, k.length * 8.5 + 24);
-                  const ring = cur && cur.on.includes(k) ? WHO[cur.who].ring : on && dim ? "#0284c7" : "#cbd5e1";
+                  const w = Math.max(112, k.length * 9 + 30);
+                  const active = cur?.on.includes(k);
+                  const ring = active ? WHO[cur!.who].ring : on && dim ? "#9d8ef0" : "rgba(255,255,255,0.18)";
                   return (
-                    <g key={k} transform={`translate(${x - w / 2},${y - 22})`} opacity={on ? 1 : 0.3} onMouseEnter={() => setHover(k)} onMouseLeave={() => setHover(null)} style={{ cursor: "pointer" }}>
-                      <rect width={w} height={44} rx={22} fill="white" stroke={ring} strokeWidth={cur && cur.on.includes(k) ? 3 : 1.5} />
-                      {cur && cur.on.includes(k) && <rect width={w} height={44} rx={22} fill="none" stroke={ring} strokeWidth={2}><animate attributeName="stroke-opacity" values="0.8;0;0.8" dur="1.4s" repeatCount="indefinite" /></rect>}
-                      <text x={w / 2} y={19} textAnchor="middle" fontSize="13" fontWeight={600} fill="#0f172a">{k}</text>
-                      <text x={w / 2} y={34} textAnchor="middle" fontSize="11" fill="#64748b">{o ? `${num(o.count)}${o.liveObj ? " live" : ""}` : "…"}</text>
+                    <g key={k} transform={`translate(${x - w / 2},${y - 24})`} opacity={on ? 1 : 0.28} onMouseEnter={() => setHover(k)} onMouseLeave={() => setHover(null)} style={{ cursor: "pointer" }}>
+                      <rect width={w} height={48} rx={12} fill="#16161a" stroke={ring} strokeWidth={active ? 2.5 : 1.2} filter={active ? "url(#glow)" : undefined} />
+                      <text x={w / 2} y={21} textAnchor="middle" fontSize="14" fontWeight={600} fill="#f4f4f5">{k}</text>
+                      <text x={w / 2} y={37} textAnchor="middle" fontSize="11" fill="rgba(255,255,255,0.45)">{o ? `${num(o.count)}${o.liveObj ? " live" : ""}` : "…"}</text>
                     </g>
                   );
                 })}
               </svg>
               {info && (
-                <div className="mx-2 mb-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm">
-                  <div className="flex flex-wrap items-baseline gap-x-3"><b className="text-slate-900">{info.key}</b><span className="text-slate-500">{num(info.count)} {info.liveObj ? "created live in this demo" : "in the data"} · from {info.src}</span></div>
-                  <div className="mt-1 text-slate-600">Properties: {info.props.join(" · ")}</div>
-                  <div className="mt-0.5 text-xs text-slate-500">Example: {info.example}</div>
+                <div className="pointer-events-none absolute right-3 top-3 w-72 rounded-2xl border border-white/15 bg-[#16161a]/95 p-4 text-sm shadow-2xl">
+                  <div className="flex items-baseline justify-between"><b className="text-white">{info.key}</b><span className="text-white/50">{num(info.count)}</span></div>
+                  <div className="mt-0.5 text-[11px] text-white/40">{info.liveObj ? "created live in this demo" : "in the data"} · from {info.src}</div>
+                  <div className="mt-2 text-[11px] uppercase tracking-[0.15em] text-white/40">Properties</div>
+                  <div className="mt-1 flex flex-wrap gap-1">{info.props.map((p) => <span key={p} className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] text-white/75">{p}</span>)}</div>
+                  <div className="mt-2 text-[11px] text-white/50">Example: {info.example}</div>
                 </div>
               )}
             </div>
-
-            {/* screens */}
-            <aside className="space-y-1.5">
-              <div className="px-1 text-xs font-medium uppercase tracking-wide text-slate-500">Who uses it</div>
-              {SCREENS.map(([s, href, reads]) => (
-                <a key={s} href={href} onMouseEnter={() => setFocus(reads)} onMouseLeave={() => setFocus(null)} className={`block rounded-xl bg-white px-3 py-2 text-xs ring-1 transition ${focus === reads ? "ring-sky-400" : "ring-slate-200"}`}>
-                  <b className="text-slate-800">{s}</b><span className="block text-[10px] text-slate-500">reads {reads.join(", ")}</span>
-                </a>
-              ))}
-            </aside>
           </div>
-        )}
+        </Layer>
 
-        {/* governance */}
-        <section className="rounded-3xl bg-white p-5 ring-1 ring-slate-200">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><ShieldCheck size={16} className="text-emerald-600" /> The rules, enforced by the server</div>
-          <div className="mt-3 grid gap-4 lg:grid-cols-2">
-            <ul className="space-y-1.5 text-sm text-slate-700">
-              <li>• The AI only drafts. Each agent may create one kind of object, nothing else (checked on every write).</li>
-              <li>• Names and phone numbers are removed before the AI reads anything.</li>
-              <li>• A person signs every invoice, reminder, quote and offer. Above the threshold, a second person signs too.</li>
-              <li>• Each role sees and does only its own work; a refused action is itself logged.</li>
-              <li>• Nothing is deleted: a cancellation is archived, every write leaves a journal line.</li>
-            </ul>
-            <div className="overflow-x-auto">
+        {/* 7 security */}
+        <Layer on={show("Security layer")}>
+          <Band title="Security layer" text="Names and phones removed before any AI call · each agent may create one object type, checked on every write · refused attempts are logged · nothing is deleted, cancellations are archived" tone="coral" />
+        </Layer>
+
+        {/* 8 sources */}
+        <Layer on={show("Sources")}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+            {SOURCES.map(([s, to]) => (
+              <button key={s} onMouseEnter={() => setFocus(to)} onMouseLeave={() => setFocus(null)} className={`${panel} px-3 py-2 text-left transition hover:border-[#9d8ef0]/60`}>
+                <div className="text-xs text-white">{s}{s === "Client emails" && d ? ` (${num(d.sources.emails)})` : ""}</div>
+                <div className="text-[10px] text-white/40">feeds {to.join(", ")}</div>
+              </button>
+            ))}
+          </div>
+        </Layer>
+
+        {stage >= LAYERS.length && (
+          <section className={`${panel} p-4`}>
+            <div className="text-xs uppercase tracking-[0.15em] text-white/40">Rights by role, as enforced in the code</div>
+            <div className="mt-2 overflow-x-auto">
               <table className="w-full text-xs">
-                <thead><tr className="text-left text-slate-500"><th className="py-1 font-normal">Right</th>{Object.keys(ROLE_NAME).map((r) => <th key={r} className="px-1 py-1 text-center font-normal">{ROLE_NAME[r]}</th>)}</tr></thead>
+                <thead><tr className="text-left text-white/40"><th className="py-1 font-normal">Right</th>{Object.keys(ROLE_NAME).map((r) => <th key={r} className="px-1 py-1 text-center font-normal">{ROLE_NAME[r]}</th>)}</tr></thead>
                 <tbody>
                   {Object.entries(d?.rights ?? {}).map(([k, roles]) => (
-                    <tr key={k} className="border-t border-slate-100"><td className="py-1 text-slate-700">{RIGHT_NAME[k] ?? k}</td>
-                      {Object.keys(ROLE_NAME).map((r) => <td key={r} className="text-center">{roles.includes(r) ? <span className="text-emerald-600">●</span> : <span className="text-slate-300">·</span>}</td>)}</tr>
+                    <tr key={k} className="border-t border-white/5"><td className="py-1 text-white/75">{RIGHT_NAME[k] ?? k}</td>
+                      {Object.keys(ROLE_NAME).map((r) => <td key={r} className="text-center">{roles.includes(r) ? <span className="text-[#9d8ef0]">●</span> : <span className="text-white/15">·</span>}</td>)}</tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
       </div>
+    </div>
+  );
+}
+
+function Layer({ on, children }: { on: boolean; children: React.ReactNode }) {
+  return <div className={`transition-all duration-500 ${on ? "translate-y-0 opacity-100" : "pointer-events-none h-0 -translate-y-2 overflow-hidden opacity-0"}`}>{children}</div>;
+}
+function Band({ title, text, tone }: { title: string; text: string; tone: "purple" | "coral" }) {
+  const c = tone === "purple" ? "rgba(130,114,230" : "rgba(224,110,104";
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5" style={{ background: `linear-gradient(90deg, ${c},0.18), ${c},0.04))`, border: `1px solid ${c},0.35)` }}>
+      <span className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: `${c},1)` }}>{title}</span>
+      <span className="text-sm text-white/75">{text}</span>
     </div>
   );
 }
@@ -217,27 +295,3 @@ const RIGHT_NAME: Record<string, string> = {
   "technician.edit": "Edit a technician profile", "clients.view": "Open a client file", "direction.decide": "Management decisions",
 };
 
-function Agents({ perms }: { perms: Perm[] }) {
-  return (
-    <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-200">
-      <div className="mb-2 text-sm text-slate-600">Each agent works in its own lane: it reads only what is listed and may create only its own object. Anything else is refused by the gatekeeper.</div>
-      <div className="space-y-1.5">
-        {perms.map((p, i) => {
-          const W = WHO[p.kind]; const I = W.icon;
-          return (
-            <div key={p.actor} className="grid grid-cols-[minmax(150px,220px)_1fr_auto] items-center gap-3 rounded-xl bg-slate-50 px-3 py-2">
-              <span className="flex items-center gap-2 text-sm"><span className={`grid h-6 w-6 place-items-center rounded-full ${W.cls}`}><I size={13} /></span><b className="truncate text-slate-800">{p.actor.replace(/ \((AI|code|human)\)/, "").replace("Technicien", "Technician")}</b></span>
-              <div className="relative h-6 overflow-hidden">
-                <div className="absolute inset-y-1/2 left-0 right-0 h-px bg-slate-200" />
-                <span className="absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full" style={{ background: W.ring, animation: `lane 2.6s ${(i % 6) * 0.35}s ease-in-out infinite` }} />
-                <span className="absolute left-0 top-0 z-10 truncate bg-slate-50 pr-2 text-[11px] leading-6 text-slate-500" style={{ maxWidth: "70%" }}>reads {p.reads}</span>
-              </div>
-              <span className="flex flex-wrap justify-end gap-1">{p.creates.map((c) => <span key={c} className="rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-700 ring-1 ring-slate-200">{c}</span>)}</span>
-            </div>
-          );
-        })}
-      </div>
-      <style>{`@keyframes lane { 0% { left: 0%; opacity: 0 } 15% { opacity: 1 } 85% { opacity: 1 } 100% { left: 98%; opacity: 0 } }`}</style>
-    </div>
-  );
-}
