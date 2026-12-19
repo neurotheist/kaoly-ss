@@ -115,7 +115,7 @@ export default function Techniciens() {
 
               <div className="space-y-4">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="text-xs font-semibold text-slate-700">This week's availability (HR roster + planned jobs)</div>
+                  <div className="text-xs font-semibold text-slate-700">This week&apos;s availability (HR roster + planned jobs)</div>
                   <div className="mt-2 grid grid-cols-5 gap-1.5">
                     {t.week.map((d) => (
                       <div key={d.date} className="text-center">

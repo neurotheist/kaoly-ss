@@ -37,7 +37,7 @@ export default function Home() {
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-500"><Zap className="text-white" size={20} /></span>
           <span className="text-base font-medium text-slate-300">Brévane · Cockpit</span>
         </div>
-        <h1 className="mt-6 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">From the client's first word to payment, nothing gets lost.</h1>
+        <h1 className="mt-6 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">From the client&apos;s first word to payment, nothing gets lost.</h1>
         <p className="mt-3 text-lg text-slate-400">Paris and Lyon in one place. AI prepares, a person signs.</p>
 
         <ol className="mt-10 grid gap-3 md:grid-cols-5">
