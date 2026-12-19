@@ -409,6 +409,7 @@ actions["profitability"] = {
     "contracts_checked": int(len(act)), "hour_cost": HOUR_COST, "hour_direct": HOUR_DIRECT,
     "by_tier": {t: {"count": int(len(g)), "loss_eur": round(float(-g.margin_y.sum()))} for t, g in loss.groupby("formule")},
     "uplift_eur": round(float((loss.proposed - loss.fee).sum()), 2),
+    "avg_margin_rate": round(float(act.margin_y.sum() / (act.fee + act.extra_y).sum()), 3),
     "discounted_below_catalog": int((act.discount > 0.005).sum()),
     "method": f"Paris, contrats actifs. Coût = (trajet aller-retour + temps sur site) × {HOUR_COST} €/h (coût complet : charges de personnel + véhicules et frais 2026 des comptes simplifiés, divisés par les heures des {N_TECH} techniciens ; salaire seul : {HOUR_DIRECT} €/h) + pièces au prix d'achat. Recettes = prix du contrat + interventions facturées en plus. Ramené à l'année.",
     "items": [{"id": x.contrat_id, "client": x.client_ref, "tier": x.formule, "machines": int(x.nb_equipements), "fee": float(x.fee),

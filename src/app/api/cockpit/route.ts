@@ -24,11 +24,36 @@ export async function GET() {
 
   const months = 24; // the visit history covers 24 months (pipeline/backoffice.py)
   const levers = [
-    { key: "bill", label: "Facturer chaque visite, le jour même", owner: "Lina Poirier, DAF", potential: a.invoices.total_eur / (months / 12), signed: signed(["invoices", "live"]), actions: nSigned(["invoices", "live"]), def: "lever_bill" },
-    { key: "contracts", label: "Reconquérir les contrats échus", owner: "Rachid Masson, directrice commerciale", potential: a.contracts.lapsed_eur, signed: signed(["contracts"]), actions: nSigned(["contracts"]), def: "lever_contracts" },
-    { key: "leak", label: "Vendre les contrôles d'étanchéité dus", owner: "Julie Laine, directrice des opérations", potential: a.leak_checks.total_eur, signed: signed(["leak_checks"]), actions: nSigned(["leak_checks"]), def: "lever_leak" },
-    { key: "warranty", label: "Réclamer chaque garantie constructeur", owner: "Valérie Barre, acheteuse", potential: a.warranties.total_eur / (months / 12), signed: signed(["warranties"]), actions: nSigned(["warranties"]), def: "lever_warranty" },
+    { key: "bill", label: "Facturer chaque visite, le jour même", owner: "Direction financière", potential: a.invoices.total_eur / (months / 12), signed: signed(["invoices", "live"]), actions: nSigned(["invoices", "live"]), def: "lever_bill" },
+    { key: "contracts", label: "Reconquérir les contrats échus", owner: "Direction commerciale", potential: a.contracts.lapsed_eur, signed: signed(["contracts"]), actions: nSigned(["contracts"]), def: "lever_contracts" },
+    { key: "leak", label: "Vendre les contrôles d'étanchéité dus", owner: "Direction des opérations", potential: a.leak_checks.total_eur, signed: signed(["leak_checks"]), actions: nSigned(["leak_checks"]), def: "lever_leak" },
+    { key: "warranty", label: "Réclamer chaque garantie constructeur", owner: "Achats et garanties", potential: a.warranties.total_eur / (months / 12), signed: signed(["warranties"]), actions: nSigned(["warranties"]), def: "lever_warranty" },
   ];
+
+  // Honest bridge to +1 M€ of RESULT: revenue x margin x conversion, every assumption visible and adjustable
+  const kit = L.van_kit as { returns_avoidable: number; hours_per_return: number; months_of_data: number };
+  const hourCost = Number(a.profitability?.hour_cost ?? 76);
+  const leakPrice = 145;
+  const bridge = {
+    hour_cost: hourCost,
+    kit_hours_year: Math.round((kit.returns_avoidable * kit.hours_per_return) / ((kit.months_of_data || 24) / 12)),
+    leak_hours_year: Math.round(Number(a.leak_checks.sales) * 1),
+    levers: [
+      { key: "bill", label: "Facturer chaque visite le jour même", revenue: a.invoices.total_eur / (months / 12), margin: 1, conv: 1, fixed: true, tab: "invoices",
+        note: "Travail déjà fait : chaque euro facturé est de la marge. Dont Lyon approximatif (contrat jugé par code client).", lyon: Number((bar("uninvoiced").detail as Record<string, { eur: number }>).Lyon.eur) / (months / 12) },
+      { key: "warranty", label: "Réclamer les garanties constructeur", revenue: a.warranties.total_eur / (months / 12), margin: 1, conv: 0.9, tab: "warranties", note: "Remboursé par le fabricant : pure marge." },
+      { key: "reprice", label: "Remettre au juste prix les contrats à perte", revenue: Number(a.profitability?.uplift_eur ?? 0), margin: 1, conv: 0.5, tab: "profitability",
+        note: `${a.profitability?.count ?? 0} contrats coûtent plus qu'ils ne rapportent (coût complet ${hourCost} €/h). Hausse au renouvellement : pure marge si le client reste.` },
+      { key: "contracts", label: "Reconquérir les contrats échus", revenue: a.contracts.lapsed_eur, margin: Number(a.profitability?.avg_margin_rate ?? 0.12), conv: 0.3, tab: "contracts",
+        note: "Marge mesurée sur les contrats actifs de Paris, au coût complet. Tous ne reviendront pas." },
+      { key: "leak", label: "Vendre les contrôles d'étanchéité dus", revenue: a.leak_checks.total_eur, margin: Math.max(0, (leakPrice - hourCost) / leakPrice), conv: 0.3, tab: "leak_checks",
+        note: "1 h de technicien par contrôle au coût complet. Les heures viennent du nouveau kit camionnette, sans embauche." },
+    ],
+    not_counted: [
+      { label: "Relances d'impayés", eur: a.reminders.never_reminded_eur, why: "Trésorerie, pas du résultat : c'est le levier de janvier." },
+      { label: "Devis sans suite", eur: Number(a.quotes?.recent_eur ?? 0), why: "Marge des installations non mesurée : pas comptée." },
+    ],
+  };
 
   // DG decisions: state = last journal line about it (choices are never overwritten)
   const dg = dgDecisions().map((d) => {
@@ -96,7 +121,7 @@ export async function GET() {
   return Response.json(
     {
       as_of: L.as_of, model: MODEL, target: 1_000_000, court_deadline: "2027-06-30", days_left: Math.ceil((Date.parse("2027-06-30") - Date.now()) / 864e5),
-      levers, money, flow, dg, samples, ontology, agents, signers,
+      levers, bridge, money, flow, dg, samples, ontology, agents, signers,
       waiting: jobs.filter((j) => j.status === "awaiting_approval").length,
       journal: log.slice(0, 80),
       shadow: { replayed: (shadow() as { invoices_replayed: number }).invoices_replayed, rate: (shadow() as { agreement_rate: number }).agreement_rate },

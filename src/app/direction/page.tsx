@@ -13,6 +13,8 @@ import { CockpitMaps } from "@/components/CockpitMap";
 // ---------- types (shape of /api/cockpit)
 type Line = { label: string; eur: number; count: number; tab: string | null; def: string };
 type Lever = { key: string; label: string; owner: string; potential: number; signed: number; actions: number; def: string };
+type BridgeLever = { key: string; label: string; revenue: number; margin: number; conv: number; fixed?: boolean; tab: string; note: string; lyon?: number };
+type Bridge = { hour_cost: number; kit_hours_year: number; leak_hours_year: number; levers: BridgeLever[]; not_counted: { label: string; eur: number; why: string }[] };
 type Step = { key: string; label: string; Paris: string; Lyon: string; worst: string | null; note: string; def: string; bottleneck?: boolean; leak?: Record<string, { count: number; eur: number }>; cash?: number };
 type J = { at: string; actor: string; action: string; object: string; id: string; detail?: string; model?: string };
 type Dg = {
@@ -22,6 +24,7 @@ type Dg = {
 type Agent = { name: string; creates: string[]; reads: string; ai: boolean };
 type Item = Record<string, unknown>;
 type Cockpit = {
+  bridge: Bridge;
   as_of: string; model: string; target: number; court_deadline: string; days_left: number; levers: Lever[]; waiting: number;
   money: { lost: Line[]; now: Line[]; cash: Line; yearly: Line[] };
   flow: { steps: Step[] }; dg: Dg[]; samples: Record<string, Item[]>;
@@ -132,12 +135,74 @@ export default function Cockpit() {
   );
 }
 
+// ================= the honest bridge to +1 M€ of result
+function BridgeCard({ d, signed, daysLeft, why }: { d: Cockpit; signed: number; daysLeft: number; why: (id: string) => void }) {
+  const [conv, setConv] = useState<Record<string, number>>({});
+  const rows = d.bridge.levers.map((l) => { const c = conv[l.key] ?? l.conv; return { ...l, c, result: l.revenue * l.margin * c }; });
+  const total = rows.reduce((s, r) => s + r.result, 0);
+  const gap = Math.max(0, d.target - total);
+  const scale = Math.max(total, d.target);
+  const COLORS = ["bg-emerald-400", "bg-emerald-500", "bg-teal-400", "bg-sky-400", "bg-sky-500"];
+  return (
+    <Card>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <div className="text-sm font-medium text-slate-400">Objectif du tribunal <Why onClick={() => why("target")} /></div>
+        <div className="text-sm text-slate-400">· {num(daysLeft)} jours avant le 30 juin 2027</div>
+      </div>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <div className="text-3xl font-semibold tracking-tight">+{keur(d.target)} de résultat par an</div>
+        <div className="text-xl"><b className="text-emerald-400">{keur(total)}</b> <span className="text-slate-400">couverts ({Math.round((total / d.target) * 100)} %)</span> · <b className="text-amber-300">{keur(gap)}</b> <span className="text-slate-400">restent à trouver</span></div>
+      </div>
+      <div className="mt-5 flex h-5 overflow-hidden rounded-full bg-white/10">
+        {rows.map((r, i) => <div key={r.key} title={`${r.label} : ${keur(r.result)}`} className={`${COLORS[i % COLORS.length]} border-r-2 border-[#0b1020]`} style={{ width: `${(r.result / scale) * 100}%` }} />)}
+      </div>
+      <div className="mt-1 flex justify-between text-xs text-slate-500"><span>0</span><span>objectif {keur(d.target)}</span></div>
+
+      <div className="mt-5 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-[15px]">
+          <thead className="text-left text-xs text-slate-400"><tr><th className="pb-2 font-medium">Levier</th><th className="pb-2 text-right font-medium">Chiffre d&apos;affaires / an</th><th className="pb-2 text-right font-medium">Marge</th><th className="pb-2 pl-4 font-medium">Taux de réussite</th><th className="pb-2 text-right font-medium">Résultat / an</th></tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.key} className="border-t border-white/5 align-top">
+                <td className="py-2.5 pr-3"><span className={`mr-2 inline-block h-2.5 w-2.5 rounded-sm ${COLORS[i % COLORS.length]}`} />{r.label}<div className="mt-0.5 text-xs text-slate-500">{r.note}{r.lyon ? ` Lyon : ${keur(r.lyon)} à confirmer.` : ""}</div></td>
+                <td className="py-2.5 text-right tabular-nums">{keur(r.revenue)}</td>
+                <td className="py-2.5 text-right tabular-nums">{Math.round(r.margin * 100)} %</td>
+                <td className="py-2.5 pl-4">{r.fixed ? <span className="text-sm text-slate-400">100 % (déjà fait)</span> : (
+                  <label className="flex items-center gap-2"><input type="range" min={0} max={100} step={5} value={Math.round(r.c * 100)} onChange={(e) => setConv((c) => ({ ...c, [r.key]: Number(e.target.value) / 100 }))} className="w-28 accent-sky-400" aria-label={`Taux de réussite ${r.label}`} /><span className="w-10 tabular-nums">{Math.round(r.c * 100)} %</span></label>
+                )}</td>
+                <td className="py-2.5 text-right font-semibold tabular-nums text-emerald-300">{keur(r.result)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm text-slate-400">
+        <span><b className="text-emerald-400">{eur(signed)}</b> déjà signés <Why onClick={() => why("signed")} /></span>
+        {d.bridge.not_counted.map((n) => <span key={n.label}>Non compté : {n.label} ({keur(n.eur)}), {n.why.toLowerCase()}</span>)}
+      </div>
+    </Card>
+  );
+}
+
+function NoHireCard({ b }: { b: Bridge }) {
+  const ok = b.kit_hours_year >= b.leak_hours_year;
+  return (
+    <Card>
+      <div className="text-lg font-semibold">Sans embaucher : les heures gagnées financent les nouvelles ventes</div>
+      <div className="mt-4 grid items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
+        <div className="rounded-xl bg-white/[0.05] p-4"><div className="text-3xl font-semibold">{num(b.kit_hours_year)} h / an</div><div className="text-sm text-slate-400">libérées par le nouveau kit camionnette (revisites évitées)</div></div>
+        <div className="text-center text-3xl text-slate-500">→</div>
+        <div className="rounded-xl bg-white/[0.05] p-4"><div className="text-3xl font-semibold">{num(b.leak_hours_year)} h / an</div><div className="text-sm text-slate-400">nécessaires pour les contrôles d&apos;étanchéité à vendre</div></div>
+      </div>
+      <p className={`mt-3 text-[15px] ${ok ? "text-emerald-300" : "text-amber-300"}`}>{ok ? "Les mêmes techniciens font les contrôles, avec le temps qu'ils ne passent plus à revenir chez le client." : "Les heures libérées couvrent une partie des contrôles."}</p>
+    </Card>
+  );
+}
+
 // ================= views
 
 function PlanView({ d, why, go }: { d: Cockpit; why: (id: string) => void; go: (v: View) => void }) {
-  const potential = d.levers.reduce((s, l) => s + l.potential, 0);
   const signed = d.levers.reduce((s, l) => s + l.signed, 0);
-  const scale = Math.max(potential, d.target) * 1.05;
   const leakMonth = d.money.lost[0].eur / 24 + d.money.now[0].eur / 24;
   const now = d.money.now.reduce((s, l) => s + l.eur, 0);
   const daysLeft = d.days_left;
@@ -156,23 +221,8 @@ function PlanView({ d, why, go }: { d: Cockpit; why: (id: string) => void; go: (
   };
   return (
     <>
-      <Card>
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <div className="text-sm font-medium text-slate-400">Objectif du tribunal <Why onClick={() => why("target")} /></div>
-          <div className="text-sm text-slate-400">· {num(daysLeft)} jours avant le 30 juin 2027</div>
-        </div>
-        <div className="mt-1 text-3xl font-semibold tracking-tight">+{keur(d.target)} de résultat par an</div>
-        <div className="relative mt-6 h-4 rounded-full bg-white/10">
-          <div className="absolute inset-y-0 left-0 rounded-full bg-emerald-900" style={{ width: `${(potential / scale) * 100}%` }} />
-          <div className="absolute inset-y-0 left-0 rounded-full bg-emerald-400" style={{ width: `${Math.max((signed / scale) * 100, signed ? 0.6 : 0)}%` }} />
-          <div className="absolute -top-2 bottom-[-8px] w-0.5 bg-white" style={{ left: `${(d.target / scale) * 100}%` }} />
-        </div>
-        <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-[15px]">
-          <span><b className="text-emerald-400">{eur(signed)}</b> signés <Why onClick={() => why("signed")} /></span>
-          <span><b>{keur(potential)}</b> de potentiel identifié par an, soit {Math.round((potential / d.target) * 100)} % de l&apos;objectif <Why onClick={() => why("plan")} /></span>
-        </div>
-      </Card>
-
+      <BridgeCard d={d} signed={signed} daysLeft={daysLeft} why={why} />
+      <NoHireCard b={d.bridge} />
       <CockpitMaps pains={pains} />
       <div className="grid gap-4 md:grid-cols-3">
         <Big label="Fuite encore ouverte" value={`${keur(leakMonth)} / mois`} tone="text-red-400" sub="visites terminées jamais facturées" onWhy={() => why("leak_month")} />
