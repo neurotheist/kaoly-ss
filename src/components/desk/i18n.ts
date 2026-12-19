@@ -5,7 +5,8 @@ type Dict = Record<string, string>;
 
 const EN: Dict = {
   title: "Administration desk", subtitle: "The tool prepares. You sign.", skip: "Skip to the work queue", explore: "All data tables", direction: "Direction", help: "Keyboard help",
-  "tile_todo": "{n} to treat", "tile_blocked": "{n} blocked", "desk.collections": "Collections", "desk.billing": "Billing", "desk.quotes": "Quotes", "desk.service": "Customer service", "desk.warranties": "Warranties",
+  "tab_priority": "Priority", "q.priority": "What do I sign first?", "prio_note": "All desks in one list, ranked by money at stake. A deadline within 7 days counts triple.", "p1": "Do now", "p2": "Today", "p3": "This week", "col_at_stake": "At stake", "col_client": "Client", "col_why": "Why now", "col_time": "Time", "locked_mgr": "Above the threshold: the first signature is in. The countersignature comes from Management (choose Management in “Acting as”, top right).", "h_unit": "h", "day_line_h": "{ready} ready to sign (≈ {rh}) · {todo} need you (≈ {th}) · {blocked} blocked", "shortcuts": "Keys: J/K move · V validate · Esc back", "mgmt_only": "Management controls", "ranked_of": "{n} actions across all desks · top {k} shown",
+"tile_todo": "{n} to treat", "tile_blocked": "{n} blocked", "desk.collections": "Collections", "desk.billing": "Billing", "desk.quotes": "Quotes", "desk.service": "Customer service", "desk.warranties": "Warranties",
   "q.collections": "Who do I write to or call today?", "q.billing": "What do I invoice today, and what is slipping away?", "q.quotes": "Which quote do I send, which do I chase?",
   "q.service": "Who did we miss, who is waiting, what do I say?", "q.warranties": "What do I claim before the deadline?",
   "state.ready": "Ready to sign", "state.todo": "Needs you", "state.blocked": "Blocked", "state.wait": "Not yet", "state.closed": "Closed", "state.done": "Done",
@@ -60,7 +61,7 @@ const EN: Dict = {
   standards: "Time standards", standards_help: "Minutes per card. Changing one is signed by the Direction, versioned and journaled.", manual: "By hand", tool: "With the tool", basis: "Basis",
   "basis.declared": "Declared in interview", "basis.estimate": "Estimate", save_standards: "Sign new standards", std_ok: "New standards signed.", "std.collections_invoice": "Reminder, per invoice", "std.billing": "Invoice a visit",
   "std.quote_prepare": "Prepare a simple quote", "std.quote_send": "Send a quote", "std.quote_followup": "Chase a quote", "std.callback": "Find client and contract, call back", "std.warranty": "File a warranty claim",
-  journal: "Journal", journal_empty: "Nothing signed yet.", signed: "Signed", saved_of: "of which saved", total_h: "{h} h", hours_by: "By desk",
+  journal: "Journal", journal_empty: "Nothing signed yet.", signed: "Signed", saved_of: "Saved", total_h: "{h} h", hours_by: "By desk",
   kb_title: "Keyboard", kb_move: "J / ↓ next card · K / ↑ previous card", kb_open: "Enter: go to the card’s buttons", kb_validate: "V: validate the selected card", kb_esc: "Esc: back to the list",
   size: "Text size", err_generic: "Something went wrong. Nothing was recorded.", loading: "Loading…", pending_badge: "Waiting for a second signature",
   decided_by: "{by} · {at}", approved: "Approved", edited: "Edited and approved", refused: "Refused",
@@ -69,7 +70,8 @@ const EN: Dict = {
 
 const FR: Dict = {
   title: "Poste administration", subtitle: "L'outil prépare. Vous signez.", skip: "Aller à la file de travail", explore: "Toutes les données", direction: "Direction", help: "Aide clavier",
-  "tile_todo": "{n} à traiter", "tile_blocked": "{n} bloqués", "desk.collections": "Recouvrement", "desk.billing": "Facturation", "desk.quotes": "Devis", "desk.service": "Service client", "desk.warranties": "Garanties",
+  "tab_priority": "Priorité", "q.priority": "Qu'est-ce que je signe en premier ?", "prio_note": "Tous les postes dans une seule liste, classée par montant en jeu. Une échéance sous 7 jours compte triple.", "p1": "Maintenant", "p2": "Aujourd'hui", "p3": "Cette semaine", "col_at_stake": "En jeu", "col_client": "Client", "col_why": "Pourquoi maintenant", "col_time": "Durée", "locked_mgr": "Au-dessus du seuil : la première signature est faite. La contre-signature vient de la Direction (choisir Management dans « Acting as », en haut à droite).", "h_unit": "h", "day_line_h": "{ready} prêts à signer (≈ {rh}) · {todo} à traiter (≈ {th}) · {blocked} bloqués", "shortcuts": "Touches : J/K se déplacer · V valider · Échap retour", "mgmt_only": "Contrôles Direction", "ranked_of": "{n} actions sur tous les postes · {k} premières affichées",
+"tile_todo": "{n} à traiter", "tile_blocked": "{n} bloqués", "desk.collections": "Recouvrement", "desk.billing": "Facturation", "desk.quotes": "Devis", "desk.service": "Service client", "desk.warranties": "Garanties",
   "q.collections": "À qui j'écris ou je téléphone aujourd'hui ?", "q.billing": "Que dois-je facturer aujourd'hui, et qu'est-ce qui m'échappe ?", "q.quotes": "Quel devis j'envoie, lequel je relance ?",
   "q.service": "Qui a-t-on raté, qui attend, que dire ?", "q.warranties": "Que dois-je réclamer avant la date limite ?",
   "state.ready": "Prêt à signer", "state.todo": "À traiter", "state.blocked": "Bloqué", "state.wait": "Pas encore", "state.closed": "Clos", "state.done": "Fait",
@@ -124,7 +126,7 @@ const FR: Dict = {
   standards: "Standards de temps", standards_help: "Minutes par fiche. Toute modification est signée par la Direction, versionnée et journalisée.", manual: "À la main", tool: "Avec l'outil", basis: "Base",
   "basis.declared": "Déclaré en entretien", "basis.estimate": "Estimation", save_standards: "Signer les nouveaux standards", std_ok: "Nouveaux standards signés.", "std.collections_invoice": "Relance, par facture", "std.billing": "Facturer une visite",
   "std.quote_prepare": "Préparer un devis simple", "std.quote_send": "Envoyer un devis", "std.quote_followup": "Relancer un devis", "std.callback": "Trouver client et contrat, rappeler", "std.warranty": "Déposer une garantie",
-  journal: "Journal", journal_empty: "Rien de signé pour l'instant.", signed: "Signé", saved_of: "dont sauvé", total_h: "{h} h", hours_by: "Par poste",
+  journal: "Journal", journal_empty: "Rien de signé pour l'instant.", signed: "Signé", saved_of: "Récupéré", total_h: "{h} h", hours_by: "Par poste",
   kb_title: "Clavier", kb_move: "J / ↓ fiche suivante · K / ↑ fiche précédente", kb_open: "Entrée : aller aux boutons de la fiche", kb_validate: "V : valider la fiche choisie", kb_esc: "Échap : retour à la liste",
   size: "Taille du texte", err_generic: "Une erreur est survenue. Rien n'a été enregistré.", loading: "Chargement…", pending_badge: "En attente d'une seconde signature",
   decided_by: "{by} · {at}", approved: "Approuvé", edited: "Modifié et approuvé", refused: "Refusé",

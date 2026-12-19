@@ -1,6 +1,6 @@
 import { actions } from "@/lib/data";
 import { checkDecision } from "@/lib/decide";
-import { allSummaries, BUCKETS, overlay, SECOND_SIGNATURE_EUR, summarize, baseCards, tabOf } from "@/lib/desk/engine";
+import { allSummaries, BUCKETS, overlay, priorityOf, SECOND_SIGNATURE_EUR, summarize, baseCards, tabOf } from "@/lib/desk/engine";
 import { hoursReturned } from "@/lib/desk/hours";
 import { guard, roleOf } from "@/lib/auth";
 import { canSign, DESK_ROLE, DIRECTION, isDirection } from "@/lib/desk/roles";
@@ -30,6 +30,24 @@ function withDrafts(cards: Card[], drafts: Awaited<ReturnType<typeof listDrafts>
 /** One desk, one state, one page. The ordered queue is computed by code from the committed data and the signed decisions. */
 export async function GET(req: Request) {
   const u = new URL(req.url);
+  if (u.searchParams.get("priority")) {
+    const c0 = await context();
+    const ctx0 = { decisions: c0.decisions, lifts: c0.lifts };
+    const ranked = DESKS.flatMap((d) => overlay(d, ctx0).map((x) => ({ x, p: priorityOf(x) }))).filter((r) => r.p).sort((a, b) => b.p!.score - a.p!.score);
+    const n = Math.min(40, Math.max(1, Number(u.searchParams.get("limit") ?? 15)));
+    // at most 4 per desk so page 1 mixes the jobs; inside that, strictly by score
+    const per: Record<string, number> = {};
+    const picked = ranked.filter((r) => (per[r.x.desk] = (per[r.x.desk] ?? 0) + 1) <= 4).slice(0, n);
+    const top = withDrafts(picked.map((r) => r.x), c0.drafts).map((card, i) => ({ ...card, priority: { ...picked[i].p!, rank: i + 1 } }));
+    const t0 = tally(c0.decisions);
+    const log0 = (await readJournal(80)).filter((e) => /^(COL|BIL|QUO|SRV|WAR|LOT|Desk)/.test(e.id) || /Desk|desk/.test(e.object)).slice(0, 25);
+    return Response.json({
+      desk: "priority", state: "ready", total: ranked.length, cards: top, buckets: [], summaries: allSummaries(ctx0), hours: hoursReturned(c0.decisions, c0.std), standards: c0.std,
+      standards_version: c0.stdSets[0]?.version ?? 0, journal: log0, signed_eur: t0.signed_eur, saved_eur: t0.saved_eur,
+      roles: { desk: DESK_ROLE.collections, all: DESK_ROLE, direction: DIRECTION }, second_signature_eur: SECOND_SIGNATURE_EUR,
+      p_levels: { 1: ranked.filter((r) => r.p!.level === 1).length, 2: ranked.filter((r) => r.p!.level === 2).length, 3: ranked.filter((r) => r.p!.level === 3).length },
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
   const desk = (u.searchParams.get("desk") ?? "collections") as DeskKey;
   if (!DESKS.includes(desk)) return Response.json({ error: "unknown desk" }, { status: 404 });
   const state = (u.searchParams.get("state") ?? "ready") as State;

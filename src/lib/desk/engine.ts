@@ -270,3 +270,21 @@ export function clientCard(clientId: string) {
     unbilled: { count: un.length, eur: r2(un.reduce((a, i) => a + i.amount, 0)), billable_now: un.filter((i) => i.within_6w).length },
   };
 }
+
+
+/** One ranking for all desks, so page 1 can say what to sign first. Score = money that can still be won or saved, weighted only by
+ *  a rule deadline: a visit that closes within 7 days (6-week rule) or a warranty claim within 10 days counts triple.
+ *  Collections use the measured expected loss, quotes the measured acceptance rate. Customer service has no euros: it stays on its own desk. */
+export function priorityOf(c: Card): { score: number; level: 1 | 2 | 3; days?: number } | null {
+  if (c.state !== "ready" && c.state !== "todo") return null;
+  if (c.desk === "service") return null;
+  const fact = (k: string) => Number(c.facts.find((f) => f.k === k)?.v ?? NaN);
+  const left = Number((c.why.p as Record<string, number> | undefined)?.left ?? NaN);
+  let base = c.eur;
+  if (c.desk === "collections" && Number.isFinite(fact("risk"))) base = fact("risk");
+  if (c.desk === "quotes" && Number.isFinite(fact("expected"))) base = fact("expected");
+  const urgent = (c.desk === "billing" && left <= 7) || (c.desk === "warranties" && left <= 10);
+  const score = Math.round(base * (urgent ? 3 : 1) * 100) / 100;
+  const level: 1 | 2 | 3 = urgent || score >= 3000 ? 1 : score >= 800 ? 2 : 3;
+  return { score, level, days: Number.isFinite(left) ? left : undefined };
+}

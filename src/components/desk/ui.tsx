@@ -42,7 +42,7 @@ export function Facts({ card, t, lang }: { card: Card; t: T; lang: Lang }) {
       {card.facts.filter((f) => !(f.k === "risk" && card.desk !== "collections")).map((f) => (
         <div key={f.k} className="min-w-0">
           <dt className="text-sm text-slate-600">{t(`k.${f.k}`)}</dt>
-          <dd className={`text-base text-slate-900 ${f.mono ? "font-mono text-[15px]" : ""} break-words`}>{factValue(f, t, lang) || "—"}</dd>
+          <dd className={`text-sm text-slate-900 ${f.mono ? "font-mono text-sm" : ""} break-words`}>{factValue(f, t, lang) || "—"}</dd>
         </div>
       ))}
     </dl>
@@ -54,7 +54,7 @@ export function Rows({ card, t, lang }: { card: Card; t: T; lang: Lang }) {
   const billing = card.desk === "billing";
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-[15px]">
+      <table className="w-full text-left text-sm">
         <caption className="sr-only">{billing ? t("lines") : t("invoices")}</caption>
         <thead><tr className="text-sm text-slate-600">{card.rowKeys.filter(Boolean).map((k) => <th key={k} scope="col" className={`py-2 pr-3 font-medium ${k?.endsWith("amount") ? "text-right" : ""}`}>{t(k!)}</th>)}</tr></thead>
         <tbody>
@@ -91,8 +91,19 @@ export function Tag({ code, t }: { code: string; t: T }) {
 export function Section({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
   return (
     <section aria-labelledby={id} className="rounded-2xl border border-slate-200 bg-white p-4">
-      <h3 id={id} className="mb-3 text-base font-semibold text-slate-900">{title}</h3>
+      <h3 id={id} className="mb-3 text-sm font-semibold text-slate-900">{title}</h3>
       {children}
     </section>
   );
 }
+
+export const DESK_STYLE: Record<string, string> = {
+  collections: "bg-sky-100 text-sky-900", billing: "bg-emerald-100 text-emerald-900", quotes: "bg-indigo-100 text-indigo-900", service: "bg-amber-100 text-amber-900", warranties: "bg-rose-100 text-rose-900",
+};
+export const LEVEL_STYLE: Record<number, { dot: string; chip: string; bar: string }> = {
+  1: { dot: "bg-red-600 text-white", chip: "bg-red-50 text-red-900 ring-red-300", bar: "bg-red-500" },
+  2: { dot: "bg-amber-500 text-slate-950", chip: "bg-amber-50 text-amber-900 ring-amber-300", bar: "bg-amber-400" },
+  3: { dot: "bg-sky-600 text-white", chip: "bg-sky-50 text-sky-900 ring-sky-300", bar: "bg-sky-400" },
+};
+/** Minutes of work shown as hours once it is more than an hour. */
+export const fmtDur = (lang: Lang, min: number) => (min < 90 ? `${fmtN(lang, Math.round(min))} min` : `${(min / 60).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { maximumFractionDigits: 1 })} h`);
