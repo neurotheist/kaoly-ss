@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarClock, Check, ChevronLeft, ChevronRight, Loader2, PackagePlus, Search, Sprout, Truck, UserPlus, Undo2 } from "lucide-react";
+import { CalendarClock, Check, Flame, ChevronLeft, ChevronRight, Loader2, PackagePlus, Search, Sprout, Truck, UserPlus, Undo2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { HeatSection } from "@/components/Heat";
 import { NeedRole } from "@/components/Role";
 import { post } from "@/lib/useApi";
 import { en } from "@/lib/en";
@@ -18,12 +19,15 @@ type Data = {
   renewals: { before_19_jan: NE; before_19_mar: NE; no_date: NE; active_express: number; lost_pct_express: number; lost_pct_tacit: number };
   lost: { n: number; eur: number }; prospects: { n: number; n4: number; visits: number; since: string; region: string }; kit: Kit;
   tracking: Record<"renewal" | "winback" | "prospect", NE>;
+  prospects_offer_eur: number;
+  season: { monthly: { month: string; breakdowns: number; missed_pct: number }[]; evidence: { breakdowns_uplift: number; calls_uplift: number; missed_summer: number; missed_rest: number; delay_summer: number; delay_rest: number }; targets: number };
 };
 const eur = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const TABS = [
   ["renewals", "Renewals due", CalendarClock],
   ["winback", "Win back lost contracts", Undo2],
   ["prospects", "Prospects", UserPlus],
+  ["season", "High-demand season", Flame],
   ["kit", "Van kit pilot", Truck],
 ] as const;
 const KIND = { renewals: "renewal", winback: "winback", prospects: "prospect" } as const;
@@ -36,7 +40,7 @@ const BUCKET: Record<string, [string, string]> = {
 const dayOf = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export default function Growth() {
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>("renewals");
+  const [tab, setTab] = useState<(typeof TABS)[number][0] | null>(null);
   const [q, setQ] = useState("");
   const [bucket, setBucket] = useState("");
   const [page, setPage] = useState(0);
@@ -46,7 +50,7 @@ export default function Growth() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    const u = new URLSearchParams({ tab: tab === "kit" ? "renewals" : tab, q, bucket, page: String(page) });
+    const u = new URLSearchParams({ tab: !tab || tab === "kit" || tab === "season" ? "renewals" : tab, q, bucket, page: String(page) });
     fetch(`/api/growth?${u}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setD).catch(() => setD(null));
   }, [tab, q, bucket, page]);
   useEffect(() => { load(); }, [load]);
@@ -60,31 +64,27 @@ export default function Growth() {
     setMsg(r.ok ? `Signed ${r.signed}. Logged in the journal. Demo: nothing is sent.` : r.error ?? "Refused.");
     load();
   }
-  const go = (t: typeof tab) => { setTab(t); setBucket(""); setPage(0); setSel([]); setMsg(null); };
+  const go = (t: (typeof TABS)[number][0]) => { setTab(t); setBucket(""); setPage(0); setSel([]); setMsg(null); };
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-800">
-      <PageHeader icon={Sprout} title="Contracts and growth" sub="Express renewals, lost contracts, prospects and the van kit: the money the audit found outside the five desks" />
+      <PageHeader icon={Sprout} title="Contracts and growth" sub="Five ways to earn more, each with one number. Click one to act." />
       <div className="mx-auto max-w-6xl space-y-4 p-3 sm:p-5">
         <NeedRole role={["backoffice", "management", "planner", "technician"]} does="see contracts and growth" />
         {!d ? <div className="grid h-40 place-items-center"><Loader2 className="animate-spin text-sky-600" /></div> : (
           <>
-            {/* headline tiles */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Tile label="Express renewals before 19 Jan" value={`${d.renewals.before_19_jan.n}`} sub={`${eur(d.renewals.before_19_jan.eur)} / year`} tone="rose" onClick={() => { go("renewals"); setBucket("before_19_jan"); }} />
-              <Tile label="Lost express contracts" value={`${d.lost.n}`} sub={`${eur(d.lost.eur)} / year · ${d.renewals.lost_pct_express}% lost vs ${d.renewals.lost_pct_tacit}% on tacit`} tone="amber" onClick={() => go("winback")} />
-              <Tile label={`Prospects (${d.prospects.region})`} value={d.prospects.n.toLocaleString("en-GB")} sub={`3+ breakdowns in 12 months, no contract · ${d.prospects.visits.toLocaleString("en-GB")} visits`} onClick={() => go("prospects")} />
-              <Tile label="Van kit pilot" value={eur(d.kit.total)} sub={`${d.kit.vans} vans · under the ${eur(d.kit.cap)} cap`} onClick={() => go("kit")} />
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+              <Card on={tab === "renewals"} icon={CalendarClock} title="Renewals due" value={eur(d.renewals.before_19_jan.eur)} line={`${d.renewals.before_19_jan.n} contracts end before 19 Jan unless re-signed.`} onClick={() => go("renewals")} />
+              <Card on={tab === "winback"} icon={Undo2} title="Win back" value={`${eur(d.lost.eur)}/yr`} line={`${d.lost.n} lost contracts. Same plan, 2026 price.`} onClick={() => go("winback")} />
+              <Card on={tab === "prospects"} icon={UserPlus} title="Prospects" value={`${eur(d.prospects_offer_eur)}/yr`} line={`${d.prospects.n.toLocaleString("en-GB")} clients break down often, no contract. Value if all sign.`} onClick={() => go("prospects")} />
+              <Card on={tab === "season"} icon={Flame} title="High-demand season" value={`+${Math.round((d.season.evidence.breakdowns_uplift - 1) * 100)}%`} line={`Summer breakdowns. Book ${d.season.targets.toLocaleString("en-GB")} at-risk clients before the peak.`} onClick={() => go("season")} />
+              <Card on={tab === "kit"} icon={Truck} title="Van kit pilot" value={eur(d.kit.total)} line="10 parts in 9 vans: fewer return visits." onClick={() => go("kit")} />
             </div>
+            {!tab && <p className="text-center text-sm text-slate-500">Click a card to see the list and act.</p>}
 
-            <nav className="flex flex-wrap gap-1 rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-200">
-              {TABS.map(([k, l, I]) => (
-                <button key={k} onClick={() => go(k)} className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 ${tab === k ? "bg-sky-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}><I size={14} /> {l}</button>
-              ))}
-            </nav>
             {msg && <div className="rounded-2xl bg-white px-4 py-2 text-sm text-slate-700 ring-1 ring-slate-200">{msg}</div>}
 
-            {tab === "kit" ? <KitView k={d.kit} role={d.role} busy={busy} onSign={() => sign("kit", [])} /> : (
+            {!tab ? null : tab === "kit" ? <KitView k={d.kit} role={d.role} busy={busy} onSign={() => sign("kit", [])} /> : tab === "season" ? <Season s={d.season} /> : (
               <>
                 <Explain tab={tab} d={d} />
                 <div className="flex flex-wrap items-center gap-2">
@@ -100,7 +100,7 @@ export default function Growth() {
                 {money && sel.length > 0 && (
                   <div className="flex items-center gap-3 rounded-2xl bg-sky-50 px-4 py-2 text-sm ring-1 ring-sky-200">
                     <span>{sel.length} selected</span>
-                    <button disabled={busy} onClick={() => sign(KIND[tab], sel)} className="rounded-full bg-sky-600 px-3 py-1 text-white disabled:opacity-50">{tab === "renewals" ? "Sign renewal proposals" : tab === "winback" ? "Sign win-back offers" : "Sign contract offers"}</button>
+                    <button disabled={busy} onClick={() => sign(KIND[tab as keyof typeof KIND], sel)} className="rounded-full bg-sky-600 px-3 py-1 text-white disabled:opacity-50">{tab === "renewals" ? "Sign renewal proposals" : tab === "winback" ? "Sign win-back offers" : "Sign contract offers"}</button>
                     <span className="text-xs text-slate-500">Up to 25 at a time. Demo: nothing is sent.</span>
                   </div>
                 )}
@@ -125,7 +125,7 @@ export default function Growth() {
                         {tab === "prospects" && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs text-rose-800">{r.visits} breakdowns</span>}
                         {money && <span className="w-28 text-right text-sm font-semibold text-slate-900">{eur((r.fee ?? r.offer_confort)!)}<span className="block text-[10px] font-normal text-slate-500">{tab === "prospects" ? "Confort offer / year" : "per year"}</span></span>}
                         {r.done ? <span className="flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800"><Check size={12} /> signed</span>
-                          : money ? <button disabled={busy} onClick={() => sign(KIND[tab], [id])} className="rounded-full px-3 py-1 text-xs text-sky-700 ring-1 ring-sky-200 hover:bg-sky-50">Sign</button> : null}
+                          : money ? <button disabled={busy} onClick={() => sign(KIND[tab as keyof typeof KIND], [id])} className="rounded-full px-3 py-1 text-xs text-sky-700 ring-1 ring-sky-200 hover:bg-sky-50">Sign</button> : null}
                       </div>
                     );
                   })}
@@ -148,23 +148,54 @@ export default function Growth() {
   );
 }
 
-function Tile({ label, value, sub, tone, onClick }: { label: string; value: string; sub: string; tone?: "rose" | "amber"; onClick: () => void }) {
+function Explain({ tab, d }: { tab: string; d: Data }) {
+  const t = tab === "renewals"
+    ? `Express contracts stop unless the client signs again: ${d.renewals.lost_pct_express}% are lost, vs ${d.renewals.lost_pct_tacit}% of tacit ones. Sign the proposals before the date.`
+    : tab === "winback" ? "Clients who already trusted Brévane. Offer the same plan at the 2026 price."
+    : "3 or more breakdowns in 12 months, no contract. Offer Confort: 890 € + 110 € per machine.";
+  return <p className="text-sm text-slate-600">{t}</p>;
+}
+
+function Card({ on, icon: I, title, value, line, onClick }: { on: boolean; icon: typeof Flame; title: string; value: string; line: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="rounded-3xl bg-white px-4 py-3 text-left ring-1 ring-slate-200 transition hover:ring-sky-300">
-      <div className={`text-2xl font-semibold ${tone === "rose" ? "text-rose-700" : tone === "amber" ? "text-amber-800" : "text-slate-900"}`}>{value}</div>
-      <div className="text-sm text-slate-700">{label}</div>
-      <div className="mt-0.5 text-xs text-slate-500">{sub}</div>
+    <button onClick={onClick} className={`flex flex-col rounded-3xl bg-white p-4 text-left ring-1 transition hover:ring-sky-300 ${on ? "ring-2 ring-sky-500" : "ring-slate-200"}`}>
+      <span className="flex items-center gap-1.5 text-sm font-medium text-slate-700"><I size={15} className="text-sky-600" /> {title}</span>
+      <span className="mt-2 text-2xl font-semibold text-slate-900">{value}</span>
+      <span className="mt-1 flex-1 text-xs leading-snug text-slate-500">{line}</span>
+      <span className="mt-3 text-xs font-medium text-sky-700">{on ? "Open ↓" : "Open →"}</span>
     </button>
   );
 }
 
-function Explain({ tab, d }: { tab: string; d: Data }) {
-  const t = tab === "renewals"
-    ? `An express contract stops unless the client signs again each year. ${d.renewals.lost_pct_express}% of express contracts were lost, against ${d.renewals.lost_pct_tacit}% of tacit ones. ${d.renewals.active_express} are active: ${d.renewals.before_19_jan.n} come due before 19 January (${eur(d.renewals.before_19_jan.eur)}), ${d.renewals.before_19_mar.n} more before 19 March (${eur(d.renewals.before_19_mar.eur)}). ${d.renewals.no_date.n} have no renewal date in the data: the contracts manager must fill it in.`
-    : tab === "winback"
-    ? `${d.lost.n} express contracts ended without renewal, ${eur(d.lost.eur)} a year. Each line is a client who already trusted Brévane. Sign a win-back offer: the same plan at the 2026 price.`
-    : `${d.prospects.n.toLocaleString("en-GB")} clients in ${d.prospects.region} had at least 3 breakdowns since ${dayOf(d.prospects.since)} and have no active contract (${d.prospects.n4.toLocaleString("en-GB")} had 4 or more). The offer shown is the 2026 Confort catalogue price: 890 € + 110 € per machine.`;
-  return <p className="rounded-2xl bg-white px-4 py-3 text-sm leading-relaxed text-slate-600 ring-1 ring-slate-200">{t}</p>;
+function Season({ s }: { s: Data["season"] }) {
+  const max = Math.max(...s.monthly.map((m) => m.breakdowns));
+  const e = s.evidence;
+  const MON = (m: string) => new Date(m + "-15").toLocaleDateString("en-GB", { month: "short" });
+  return (
+    <div className="space-y-4">
+      <div className="rounded-3xl bg-white p-5 ring-1 ring-slate-200">
+        <div className="text-sm font-medium text-slate-700">Breakdowns per month, Paris + Lyon, last 12 months</div>
+        <div className="mt-4 flex h-40 items-end gap-1.5">
+          {s.monthly.map((m) => {
+            const hot = /-0[78]$/.test(m.month);
+            return (
+              <div key={m.month} className="group flex flex-1 flex-col items-center gap-1" title={`${MON(m.month)}: ${m.breakdowns.toLocaleString("en-GB")} breakdowns, ${m.missed_pct}% calls missed`}>
+                <span className="text-[10px] text-slate-500 opacity-0 group-hover:opacity-100">{m.breakdowns.toLocaleString("en-GB")}</span>
+                <div className={`w-full rounded-t-md ${hot ? "bg-rose-500" : "bg-sky-500/70"}`} style={{ height: `${(m.breakdowns / max) * 120}px` }} />
+                <span className={`text-[11px] ${hot ? "font-semibold text-rose-700" : "text-slate-500"}`}>{MON(m.month)}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+          <div><div className="text-2xl font-semibold text-rose-700">+{Math.round((e.breakdowns_uplift - 1) * 100)}%</div><div className="text-xs text-slate-500">breakdowns in July–August</div></div>
+          <div><div className="text-2xl font-semibold text-rose-700">{e.missed_rest}% → {e.missed_summer}%</div><div className="text-xs text-slate-500">calls missed</div></div>
+          <div><div className="text-2xl font-semibold text-rose-700">{Math.round(e.delay_rest)} h → {Math.round(e.delay_summer)} h</div><div className="text-xs text-slate-500">wait for a technician</div></div>
+        </div>
+      </div>
+      <HeatSection />
+    </div>
+  );
 }
 
 function KitView({ k, role, busy, onSign }: { k: Kit; role: string | null; busy: boolean; onSign: () => void }) {
