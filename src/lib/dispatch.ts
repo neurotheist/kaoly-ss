@@ -54,7 +54,7 @@ export function pickTechnician(input: DispatchInput, live: Assignment[]): Dispat
     load.set(`${a.tech_id}|${a.date}`, (load.get(`${a.tech_id}|${a.date}`) ?? 0) + 1);
   }
   const rejected: { tech: string; why_not: string }[] = [];
-  const options: { t: Tech; date: string; slot: string; score: number; why: string[] }[] = [];
+  const options: { t: Tech; date: string; slot: string; score: number; why: string[]; fix: number | null; load: number; knows: boolean; senior: boolean }[] = [];
   const mtype = typeFor(input.machineType) ?? input.machineType ?? null;
   // every technician of the branch is considered; the trade (cold vs kitchen) is a strong preference, the real track record decides
   const pool = techs.filter((t) => t.branch === input.branch);
@@ -75,23 +75,28 @@ export function pickTechnician(input: DispatchInput, live: Assignment[]): Dispat
     let score = f.di * 10 + f.si * 2 + l;
     if (t.skill !== skill) score += 6; // wrong trade: only if nobody else
     const exp = mtype ? p?.types.find((x) => x.type === mtype) : undefined;
-    if (exp && exp.n >= 10) { score -= exp.fix * 8; why.push(`${(mtype ?? "").toLowerCase()} : réparé du 1er coup ${pct(exp.fix)} (${exp.n} dépannages)`); }
-    else if (p?.first_time_fix != null) { score -= p.first_time_fix * 6; why.push(`réparé du 1er coup ${pct(p.first_time_fix)} en général`); }
+    if (exp && exp.n >= 10) { score -= exp.fix * 15; why.push(`${(mtype ?? "").toLowerCase()} : réparé du 1er coup ${pct(exp.fix)} (${exp.n} dépannages)`); }
+    else if (p?.first_time_fix != null) { score -= p.first_time_fix * 12; why.push(`réparé du 1er coup ${pct(p.first_time_fix)} en général`); }
     const br = input.brand ? p?.brands.find((x) => x.brand === input.brand) : undefined;
     if (br && br.n >= 10) { score -= 1; why.push(`connaît ${input.brand} (${br.n} dépannages)`); }
     if (input.priority === "P1" && p?.level === "senior") { score -= 2; why.push("senior pour une urgence"); }
-    if (knows.has(t.id)) { score -= 3; why.push("connaît déjà ce client"); }
+    if (knows.has(t.id)) { score -= 1.5; why.push("connaît déjà ce client"); }
     if (input.priority === "P1" && t.oncall[f.date]) { score -= 1; why.push("d'astreinte"); }
     why.push(`${l} intervention${l > 1 ? "s" : ""} ce jour-là`);
-    options.push({ t, date: f.date, slot: f.slot, score, why });
+    options.push({ t, date: f.date, slot: f.slot, score, why, fix: exp && exp.n >= 10 ? exp.fix : p?.first_time_fix ?? null, load: l, knows: knows.has(t.id), senior: p?.level === "senior" });
   }
   options.sort((a, b) => a.score - b.score || a.t.id.localeCompare(b.t.id));
   const best = options[0];
   if (!best) return null;
-  const bestExp = mtype ? profiles().get(best.t.id)?.types.find((x) => x.type === mtype) : undefined;
+  // why each runner-up lost, in the order the engine weighs things
   const alts = options.slice(1, 3).map((o) => {
-    const p = profiles().get(o.t.id), e = mtype ? p?.types.find((x) => x.type === mtype) : undefined;
-    const why = o.date !== best.date || o.slot !== best.slot ? `plus tard (${dayLabel(o.date)} ${o.slot.replace("-", "–")})` : o.t.skill !== skill ? "autre métier" : e && e.n >= 10 ? (bestExp && pct(e.fix) === pct(bestExp.fix) ? `aussi bon (${pct(e.fix)}), départagé par la marque ou la charge` : `moins bon sur ce matériel (${pct(e.fix)})`) : "moins d'historique sur ce matériel";
+    let why: string;
+    if (o.date !== best.date || o.slot !== best.slot) why = `pas libre plus tôt (${dayLabel(o.date)} ${o.slot.replace("-", "–")})`;
+    else if (o.t.skill !== best.t.skill) why = "autre métier";
+    else if (best.fix != null && o.fix != null && pct(o.fix) !== pct(best.fix)) why = o.fix < best.fix ? `moins bon sur ce matériel (${pct(o.fix)})` : `meilleur sur ce matériel (${pct(o.fix)}) mais ${best.knows && !o.knows ? "ne connaît pas ce client" : best.senior && !o.senior ? "pas senior" : "journée plus chargée"}`;
+    else if (best.knows && !o.knows) why = "ne connaît pas ce client";
+    else if (o.load > best.load) why = `journée plus chargée (${o.load} interventions)`;
+    else why = "à égalité : gardé en réserve";
     return { tech: o.t.name, why_not: why };
   });
   return { tech_id: best.t.id, tech_name: best.t.name, date: best.date, slot: best.slot, reasons: best.why, alternatives: [...alts, ...rejected.slice(0, 2)], checked: pool.length };
