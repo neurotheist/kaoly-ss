@@ -289,10 +289,15 @@ export async function runTechReport(job: Job) {
     return { ...offer, weather: w.summary, history: (history()[mach.id] ?? []).map(([d, t, r]) => `${d} ${t}: ${r}`) };
   });
   await step(job, "van", () => {
-    const needs = rep.outcome === "piece_a_commander" || /faudra|commander|prévoir|manque/i.test(rep.follow_up);
+    const needs = rep.outcome === "piece_a_commander" || /faudra|commander|prévoir|manque|revenir|order|return visit|bring|need/i.test(rep.follow_up);
     if (!needs) return { skipped: "no part needed for a next visit" };
     // search ONLY what the technician said is needed next: the parts already fitted today must never win
-    const cands = bestParts(rep.follow_up);
+    // the catalogue is French: an English follow-up is mapped to the French part names first
+    const EN_FR: [RegExp, string][] = [[/expansion valve/i, "détendeur"], [/compressor/i, "compresseur"], [/\bfan\b|fan motor/i, "ventilateur"], [/thermostat/i, "thermostat"],
+      [/gasket|seal/i, "joint"], [/controller|control board/i, "régulateur"], [/solenoid/i, "électrovanne"], [/filter drier|drier/i, "déshydrateur"], [/probe|sensor/i, "sonde"], [/condenser/i, "condenseur"], [/evaporator/i, "évaporateur"], [/pump/i, "pompe"], [/resistor|heating element|heater/i, "résistance"]];
+    const mapped = [rep.follow_up.match(/\(([^)]+)\)/)?.[1] ?? "", ...EN_FR.filter(([r]) => r.test(rep.follow_up)).map(([, f]) => f)].join(" ").trim();
+    const first = mapped ? bestParts(mapped) : [];
+    const cands = first.length ? first : bestParts(rep.follow_up);
     const pick = cands.find((p) => p.brand === mach?.brand) ?? cands.find((p) => /-UNI-/.test(p.ref)) ?? cands[0];
     if (!pick) return { skipped: "part not recognised: the dispatcher picks it" };
     const v: VanPick = { ref: pick.ref, label: pick.label, price: pick.price, tech: job.techId ?? null, reason: rep.follow_up };

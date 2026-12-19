@@ -31,7 +31,7 @@ const ReportSchema = z.object({
   parts: z.array(z.object({ ref_or_label: z.string(), qty: z.number() })),
   minutes_on_site: z.number().describe("time on site in minutes; 0 if not said"),
   outcome: z.enum(["resolu", "piece_a_commander", "non_resolu", "devis_a_faire"]),
-  follow_up: z.string().describe("what must happen next, or empty"),
+  follow_up: z.string().describe("what must happen next, or empty. In FRENCH, with the technician's own words for any part (e.g. \"revenir avec un détendeur\"): it feeds the part search in the French catalogue"),
   report_fr: z.string().describe("clean, professional French service report (2-3 sentences) for the client"),
 });
 export const fieldAgent = (redacted: string, context: string) =>
