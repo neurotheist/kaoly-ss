@@ -49,6 +49,13 @@ export function redact(text: string): {
         return `${p1} ${t}`;
       },
     );
+  // Email signatures: a line that is only "Firstname Lastname"
+  out = out.replace(/^([A-ZÉÈ][a-zéèêëàâîïôöûüç-]+)(\s+[A-ZÉÈ][a-zéèêëàâîïôöûüç-]+){1,2}\s*$/gm, (m: string, first: string) => {
+    if (NOT_NAME.test(first) || /^(Bonjour|Merci|Cordialement|Cdt|Bonne|Salut|Urgent)$/.test(first)) return m;
+    const t = `[PERSONNE_${++i}]`;
+    replaced.push({ token: t, kind: "person name (signature)" });
+    return t;
+  });
   return { redacted: out, replaced };
 }
 

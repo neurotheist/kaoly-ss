@@ -4,7 +4,8 @@ import { commit } from "./gatekeeper";
 import { activeContract, clientById, history, machineById, machinesOf, schedule, searchClients, searchParts } from "./data";
 import { fieldAgent, forecastAgent, intakeAgent, matcherAgent } from "./agents";
 import { bill, coverageText, machineRisk, redact, weather } from "./rules";
-import { journal, newId, saveDecision, saveJob, type Job, type Step } from "./store";
+import { journal, listAssignments, newId, saveAssignment, saveDecision, saveJob, type Assignment, type Job, type Step, type Tracking } from "./store";
+import { dayLabel, pickTechnician } from "./dispatch";
 import type { InvoiceDraft, Match, Request, VanPick, VisitReport } from "./ontology";
 import { checkDecision, type DecisionInput } from "./decide";
 import { MODEL } from "./agents/llm";
@@ -18,6 +19,7 @@ const STEPS = {
     ["match", "Client & machine matched (Paris + Lyon)", "Matcher agent (AI)"],
     ["contract", "Contract coverage checked", "Billing engine (code)"],
     ["confirm", "Waiting for client confirmation", "Client"],
+    ["dispatch", "Best available technician assigned", "Dispatch engine (code)"],
   ],
   tech_report: [
     ["capture", "Voice note captured", "Technician phone"],
@@ -138,6 +140,57 @@ export async function confirmClientRequest(job: Job, decision: "confirm" | "modi
   s.status = decision === "confirm" ? "done" : "blocked";
   s.output = { decision };
   job.status = decision === "confirm" ? "dispatched" : "rejected";
+  if (decision !== "confirm") {
+    const d = job.steps.find((x) => x.key === "dispatch");
+    if (d) d.status = "skipped";
+    await saveJob(job);
+    return;
+  }
+  if (!job.steps.find((x) => x.key === "dispatch")) job.steps.push({ key: "dispatch", label: "Best available technician assigned", actor: "Dispatch engine (code)", status: "pending" });
+  await saveJob(job);
+  try { await dispatchStep(job); } catch {
+    job.status = "confirmed"; // confirmed by the client, waiting for a human dispatcher; nothing is lost
+    await saveJob(job);
+  }
+}
+
+async function dispatchStep(job: Job) {
+  await step(job, "dispatch", async () => {
+    const req = job.objects["Request"] as Request | undefined;
+    const mach = job.machineId ? machineById(job.machineId) : null;
+    const branch = (mach?.branch ?? (job.clientId ? clientById(job.clientId)?.branches[0] : undefined) ?? job.branch ?? "Paris") as string;
+    const live = await listAssignments();
+    const r = pickTechnician({ branch, priority: req?.priority ?? "P2", machineType: mach?.type ?? req?.machine_hint, clientId: job.clientId }, live);
+    if (!r) throw new Error(`Aucun technicien disponible à ${branch} : le dispatcher humain reprend la main`);
+    const at = new Date().toISOString();
+    const a: Assignment = {
+      id: job.id, job_id: job.id, tech_id: r.tech_id, tech_name: r.tech_name, branch, date: r.date, slot: r.slot,
+      client_id: job.clientId ?? null, client_name: job.clientName ?? "Client", machine_id: job.machineId ?? null,
+      priority: req?.priority ?? "P2", symptom: req?.symptom ?? req?.summary ?? "", reasons: r.reasons, alternatives: r.alternatives,
+      tracking: [{ state: "assigned", at, by: "Dispatch engine (code)" }], at,
+    };
+    commit(job, "Dispatch engine (code)", "Assignment", a, `${r.checked} technicians checked`);
+    job.techId = r.tech_id;
+    await saveAssignment(a);
+    await journal({ at, actor: "Dispatch engine (code)", action: "assign", object: "Assignment", id: job.id, detail: `${r.tech_name} · ${dayLabel(r.date)} ${r.slot}` });
+    return { technicien: r.tech_name, jour: dayLabel(r.date), creneau: r.slot, pourquoi: r.reasons, autres: r.alternatives, verifies: r.checked };
+  });
+}
+
+const NEXT: Record<Tracking["state"], Tracking["state"] | null> = { assigned: "en_route", en_route: "arrived", arrived: "done", done: null };
+export class TrackingError extends Error {}
+/** The technician moves the visit forward: en route -> arrived -> done. Each step is logged; nothing is overwritten. */
+export async function track(job: Job, state: Tracking["state"]) {
+  const a = job.objects["Assignment"] as Assignment | undefined;
+  if (!a) throw new TrackingError("no technician assigned");
+  const cur = a.tracking[a.tracking.length - 1].state;
+  if (NEXT[cur] !== state) throw new TrackingError(`cannot go from ${cur} to ${state}`);
+  const t: Tracking = { state, at: new Date().toISOString(), by: a.tech_name };
+  commit(job, "Technicien (human)", "StatusUpdate", t, state);
+  a.tracking.push(t);
+  job.objects["Assignment"] = a;
+  await saveAssignment(a);
+  await journal({ at: t.at, actor: `Technicien ${a.tech_name}`, action: state, object: "StatusUpdate", id: job.id });
   await saveJob(job);
 }
 

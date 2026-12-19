@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, FileText, Gauge, ShieldCheck, ThermometerSun, Timer, XCircle, Zap } from "lucide-react";
 import { usePoll } from "@/lib/useApi";
 import { FEE } from "@/lib/offer";
+import { HeatSection } from "@/components/Heat";
 
 type Bar = { key: string; label: string; eur: number; source: string; detail?: Record<string, unknown> };
 type Item = Record<string, unknown>;
@@ -151,6 +152,7 @@ export default function Direction() {
         </div>
 
         <div className="grid gap-4 xl:grid-cols-12">
+          <HeatSection />
           {/* Risk */}
           <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 xl:col-span-7">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ThermometerSun size={15} /> Machines à risque · le score est-il fiable ?</h2>

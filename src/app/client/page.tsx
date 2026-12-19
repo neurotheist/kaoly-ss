@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Loader2, Mic, Pencil, Phone, Snowflake } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Loader2, MapPin, Mic, Pencil, Phone, Snowflake, Truck, Wrench } from "lucide-react";
 import { Call } from "@/components/Call";
 import { Voice } from "@/components/Voice";
 import { post, usePoll } from "@/lib/useApi";
@@ -21,6 +21,15 @@ export default function ClientPage() {
   const job = usePoll<Job>(id ? `/api/jobs/${id}` : null, 1000);
   const [acting, setActing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // a confirmed request can be followed later from the same link (?suivi=REQ-...)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("suivi");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restore a followed request from the link
+    if (q) setId(q);
+  }, []);
+  useEffect(() => {
+    if (job?.status === "dispatched" && id) window.history.replaceState(null, "", `?suivi=${id}`);
+  }, [job?.status, id]);
 
   async function send(text: string) {
     const r = await post<{ id: string }>("/api/voice", { kind: "client_request", transcript: text });
@@ -93,7 +102,11 @@ export default function ClientPage() {
               {err && <div className="mt-2 text-xs text-red-600">{err}</div>}
             </Bubble>
           )}
-          {job?.status === "dispatched" && <Bubble>✅ Confirmé. Un technicien est assigné, vous recevrez son heure d&apos;arrivée.</Bubble>}
+          {job?.status === "confirmed" && <Bubble>✅ Confirmé. Un conseiller vous attribue un technicien et vous rappelle.</Bubble>}
+          {job?.status === "dispatched" && <Tracker job={job} />}
+          {job?.status === "dispatched" && (
+            <div className="text-center"><button type="button" onClick={() => { setId(null); setMode("choose"); window.history.replaceState(null, "", "/client"); }} className="text-xs text-slate-500 underline">Nouvelle demande</button></div>
+          )}
         </div>
         )}
 
@@ -129,7 +142,9 @@ function Side({ job }: { job: Job | null }) {
     ["Vos données sont protégées", "Noms et téléphones masqués avant toute IA", st("redact") === "done"],
     ["Votre demande est comprise", "Équipement, symptôme, urgence", st("understand") === "done"],
     ["Votre contrat est vérifié", "Couverture, délai garanti, créneau", st("contract") === "done"],
-    ["Vous confirmez", "Aucun technicien n'est envoyé avant", job?.status === "dispatched"],
+    ["Vous confirmez", "Aucun technicien n'est envoyé avant", job?.status === "dispatched" || job?.status === "confirmed"],
+    ["Le bon technicien est choisi", "Compétence, agence, présence, planning", !!job?.objects?.Assignment],
+    ["Vous le suivez en direct", "En route, arrivé, terminé : plus besoin d'appeler", ((job?.objects?.Assignment as Asg | undefined)?.tracking.length ?? 0) > 1],
   ];
   return (
     <aside className="hidden lg:block">
@@ -149,6 +164,39 @@ function Side({ job }: { job: Job | null }) {
         Si la marchandise est en danger, dites-le : la demande passe en priorité P1. Les clients Premium ont un délai garanti de 4 h.
       </div>
     </aside>
+  );
+}
+
+type Asg = { tech_name: string; date: string; slot: string; tracking: { state: string; at: string }[] };
+const STAGES: [string, string, React.ReactNode][] = [
+  ["assigned", "Technicien assigné", <Check key="a" size={14} />],
+  ["en_route", "En route vers vous", <Truck key="b" size={14} />],
+  ["arrived", "Arrivé sur place", <MapPin key="c" size={14} />],
+  ["done", "Intervention terminée", <Wrench key="d" size={14} />],
+];
+/** "Où est mon technicien ?" — 19k calls a year asked this. The page updates itself as the technician taps their phone. */
+function Tracker({ job }: { job: Job }) {
+  const a = job.objects?.Assignment as Asg | undefined;
+  if (!a) return <Bubble><span className="flex items-center gap-2 text-slate-500"><Loader2 size={14} className="animate-spin" /> Recherche du technicien disponible…</span></Bubble>;
+  const [first, last] = a.tech_name.split(" ");
+  const at = (st: string) => a.tracking.find((t) => t.state === st)?.at;
+  const cur = STAGES.findIndex(([k]) => k === a.tracking[a.tracking.length - 1].state);
+  const day = new Date(a.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  return (
+    <Bubble>
+      <div className="font-semibold">Suivi de votre intervention</div>
+      <div className="mt-1 text-[13px] text-slate-600"><b>{first} {last?.[0]}.</b> · {day} · {a.slot.replace("-", "–")}</div>
+      <ol className="mt-3 space-y-2.5">
+        {STAGES.map(([k, label, icon], i) => (
+          <li key={k} className="flex items-center gap-2.5">
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${i <= cur ? "bg-[#25d366] text-white" : "bg-slate-100 text-slate-400"} ${i === cur + 1 ? "ring-2 ring-[#25d366]/30" : ""}`}>{icon}</span>
+            <span className={`text-[13px] ${i <= cur ? "font-medium text-slate-800" : "text-slate-400"}`}>{label}</span>
+            {at(k) && <span className="ml-auto text-[11px] text-slate-400">{new Date(at(k)!).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}</span>}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-[11px] text-slate-400">Pas besoin d&apos;appeler : cette page se met à jour toute seule. Gardez ce lien pour suivre votre demande.</p>
+    </Bubble>
   );
 }
 

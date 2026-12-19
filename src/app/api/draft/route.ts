@@ -1,4 +1,5 @@
 import { actions } from "@/lib/data";
+import { heatFile } from "@/lib/heat";
 import { relanceAgent } from "@/lib/agents";
 import { MODEL } from "@/lib/agents/llm";
 import { assertAllowed } from "@/lib/gatekeeper";
@@ -11,7 +12,15 @@ const d = (s?: unknown) => (typeof s === "string" && s ? new Date(s).toLocaleDat
 
 /** Builds the situation (no numbers) for the agent, and the placeholder values that CODE will insert. */
 function brief(tab: string, i: Record<string, unknown>): { kind: string; situation: string; ph: Record<string, string> } {
-  const client = String(i.client_name ?? "votre établissement");
+  const client = String(i.client_name ?? i.client ?? "votre établissement");
+  if (tab === "canicule") {
+    const included = String(i.offer).startsWith("Visite");
+    return {
+      kind: "proactive pre-summer preventive check offer",
+      situation: `Summer heat is when refrigeration breaks down most (Brévane's own history shows far more breakdowns on hot days, and response times get much longer). One of the client's cold machines is old and at high risk. Propose a preventive check BEFORE the heat, at a calm time, to avoid losing stock during a heatwave. ${included ? "The visit is already included in their maintenance contract: just propose a date." : "Propose the offer named in {OFFRE}, at the price {PRIX}."} Use {CLIENT}, {EQUIPEMENT}, {OFFRE}${included ? "" : ", {PRIX}"}.`,
+      ph: { "{CLIENT}": client, "{EQUIPEMENT}": String(i.worst), "{OFFRE}": String(i.offer), ...(included ? {} : { "{PRIX}": `${eur(Number(i.value))} HT par an` }) },
+    };
+  }
   if (tab === "reminders") {
     const n = Number(i.reminders ?? 0);
     return {
@@ -39,8 +48,8 @@ function brief(tab: string, i: Record<string, unknown>): { kind: string; situati
 
 export async function POST(req: Request) {
   const { tab, id } = (await req.json()) as { tab: string; id: string };
-  const item = actions()[tab]?.items.find((x) => String(x.id) === id);
-  if (!item || !["reminders", "contracts", "invoices"].includes(tab)) return Response.json({ error: "unknown item" }, { status: 404 });
+  const item = tab === "canicule" ? heatFile().campaign.targets.find((x) => String(x.client_id) === id) : actions()[tab]?.items.find((x) => String(x.id) === id);
+  if (!item || !["reminders", "contracts", "invoices", "canicule"].includes(tab)) return Response.json({ error: "unknown item" }, { status: 404 });
   assertAllowed("Relance agent (AI)", "ClientMessage");
   const b = brief(tab, item);
   const keys = Object.keys(b.ph);

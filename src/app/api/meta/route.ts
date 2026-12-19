@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { clientById, losses, machineById, mergeReport, partByRef, schedule, staff, history } from "@/lib/data";
 import { PERMISSIONS } from "@/lib/gatekeeper";
 import { MODEL } from "@/lib/agents/llm";
-import { storeKind } from "@/lib/store";
+import { listAssignments, storeKind } from "@/lib/store";
 
 export async function GET() {
   await connection();
@@ -19,6 +19,19 @@ export async function GET() {
       history: (history()[j.machine_id] ?? []).map(([d, t, r]) => `${d} · ${t} · ${r}`),
     };
   });
+  // confirmed client requests that the dispatch engine placed on a technician's planning
+  for (const a of await listAssignments()) {
+    const m = a.machine_id ? machineById(a.machine_id) : null;
+    const c = a.client_id ? clientById(a.client_id) : null;
+    sched.push({
+      id: a.job_id, date: a.date, slot: a.slot, branch: a.branch as "Paris" | "Lyon", client_id: a.client_id ?? "", client_name: a.client_name, machine_id: a.machine_id ?? "",
+      type: "breakdown", priority: a.priority, tech_id: a.tech_id, status: "planifiee", awaiting_part: null, note: a.symptom,
+      machine: m ? { type: m.type, location: m.location, brand: m.brand, model: m.model, refrigerant: m.refrigerant, installed: m.installed, breakdowns: m.breakdowns, returns: m.returns } : null,
+      client_address: c?.address ?? null, client_sources: c?.sources ?? [], awaiting_part_label: null,
+      history: a.machine_id ? (history()[a.machine_id] ?? []).map(([d, t, r]) => `${d} · ${t} · ${r}`) : [],
+      live: { tracking: a.tracking, reasons: a.reasons },
+    } as (typeof sched)[number]);
+  }
   return Response.json({
     model: MODEL, store: storeKind, aiConfigured: Boolean(process.env.ANTHROPIC_API_KEY),
     merge: mergeReport(), permissions: PERMISSIONS,

@@ -23,6 +23,8 @@ export type Job = {
   steps: Step[];
   objects: Record<string, unknown>;
   call?: { who: "ai" | "client"; text: string; at: string }[];
+  channel?: "voice" | "call" | "email";
+  sourceRef?: string; // e.g. the email id in courriels.jsonl
   audit: AuditEvent[];
 };
 
@@ -74,10 +76,12 @@ export async function clearJobs(): Promise<number> {
       await redis.zunionstore("jobs:archive", 2, ["jobs", "jobs:archive"]);
       await redis.del("jobs"); // removes only the live index; each job:{id} record is kept
     }
+    if (await redis.exists("assignments")) await redis.rename("assignments", `assignments:archive:${new Date().toISOString()}`);
     return n;
   }
   const n = order.length;
   archived.push(...order.splice(0));
+  asgMem.clear();
   return n;
 }
 
@@ -149,4 +153,44 @@ export async function listDrafts(): Promise<Draft[]> {
     return Object.values(h ?? {}).map((v) => (typeof v === "string" ? JSON.parse(v) : v));
   }
   return [...draftMem.values()];
+}
+
+// ---------------- Dispatch assignments (confirmed client requests placed on a technician's planning)
+export type Tracking = { state: "assigned" | "en_route" | "arrived" | "done"; at: string; by: string };
+export type Assignment = {
+  id: string; job_id: string; tech_id: string; tech_name: string; branch: string; date: string; slot: string;
+  client_id: string | null; client_name: string; machine_id: string | null; priority: string; symptom: string;
+  reasons: string[]; alternatives: { tech: string; why_not: string }[]; tracking: Tracking[]; at: string;
+};
+const ga = globalThis as unknown as { __asg?: Map<string, Assignment> };
+const asgMem = (ga.__asg ??= new Map());
+export async function saveAssignment(a: Assignment) {
+  if (redis) await redis.hset("assignments", { [a.id]: JSON.stringify(a) });
+  else asgMem.set(a.id, structuredClone(a));
+}
+export async function listAssignments(): Promise<Assignment[]> {
+  if (redis) {
+    const h = await redis.hgetall<Record<string, string | Assignment>>("assignments");
+    return Object.values(h ?? {}).map((v) => (typeof v === "string" ? JSON.parse(v) : v));
+  }
+  return [...asgMem.values()];
+}
+export async function getAssignment(id: string): Promise<Assignment | null> {
+  if (redis) {
+    const v = await redis.hget<string | Assignment>("assignments", id);
+    return v ? (typeof v === "string" ? JSON.parse(v) : v) : null;
+  }
+  return asgMem.get(id) ?? null;
+}
+
+// ---------------- Email intake: which real email became which job (one email = one job, never processed twice)
+const ge = globalThis as unknown as { __mail?: Map<string, string> };
+const mailMem = (ge.__mail ??= new Map());
+export async function linkEmail(emailId: string, jobId: string) {
+  if (redis) await redis.hset("email_jobs", { [emailId]: jobId });
+  else mailMem.set(emailId, jobId);
+}
+export async function emailLinks(): Promise<Record<string, string>> {
+  if (redis) return ((await redis.hgetall<Record<string, string>>("email_jobs")) ?? {}) as Record<string, string>;
+  return Object.fromEntries(mailMem);
 }

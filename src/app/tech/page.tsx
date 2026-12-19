@@ -11,6 +11,7 @@ type Sched = {
   type: string; priority: string; tech_id: string; status: string; awaiting_part: string | null; note: string | null;
   machine: { type: string; location: string; brand: string; model: string; refrigerant: string | null; installed: string | null; breakdowns: number; returns: number } | null;
   history: string[];
+  live?: { tracking: { state: string; at: string }[]; reasons: string[] };
 };
 type VanKit = { add: { ref: string; label: string; returns_caused: number; per_month: number }[]; kit_refs: number; remove_count: number };
 type Meta = { techs: { id: string; name: string; branch: string; jobs: number }[]; schedule: (Sched & { awaiting_part_label?: string | null })[]; vanKit: VanKit };
@@ -22,7 +23,7 @@ const EXAMPLES = [
 ];
 
 export default function TechPage() {
-  const meta = usePoll<Meta>("/api/meta", 600000);
+  const meta = usePoll<Meta>("/api/meta", 15000);
   const [techId, setTechId] = useState<string>("");
   const [jobId, setJobId] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
@@ -51,6 +52,13 @@ export default function TechPage() {
   const jobs = useMemo(() => (meta?.schedule ?? []).filter((j) => j.tech_id === tech?.id).sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot)), [meta, tech]);
   const job = jobs.find((j) => j.id === jobId);
   const live = usePoll<Job>(sent ? `/api/jobs/${sent}` : null, 1200);
+
+  const [moving, setMoving] = useState(false);
+  const [trk, setTrk] = useState<Record<string, string>>({});
+  async function advance(id: string, state: string) {
+    setMoving(true);
+    try { const r = await post<{ error?: string }>(`/api/jobs/${id}`, { action: state }); if (r.error) alert(r.error); else setTrk((t) => ({ ...t, [id]: state })); } catch (e) { alert((e as Error).message); } finally { setMoving(false); }
+  }
 
   async function send(text: string) {
     const r = await post<{ id: string }>("/api/voice", { kind: "tech_report", transcript: text, techId: tech?.id, scheduledId: job?.id });
@@ -110,6 +118,26 @@ export default function TechPage() {
             <Info icon={<Snowflake size={15} />} title={`${m.type} · ${m.location}`}>
               {m.brand} {m.model} · {m.refrigerant ?? "—"} · installée {m.installed?.slice(0, 4) ?? "?"} · {m.breakdowns} pannes / {m.returns} retours en 2 ans
             </Info>
+          )}
+          {job.live && (
+            <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3">
+              <div className="text-xs font-semibold text-sky-800">Nouvelle demande client, assignée automatiquement</div>
+              <p className="mt-0.5 text-xs text-sky-700">{job.note}</p>
+              <p className="mt-1 text-[11px] text-sky-600">Pourquoi vous : {job.live.reasons.join(" · ")}</p>
+              {(() => {
+                const cur = trk[job.id] ?? job.live.tracking[job.live.tracking.length - 1]?.state;
+                const next = cur === "assigned" ? ["en_route", "Je pars chez le client"] : cur === "en_route" ? ["arrived", "Je suis arrivé"] : cur === "arrived" ? ["done", "Intervention terminée"] : null;
+                return (
+                  <div className="mt-2">
+                    <div className="flex gap-1">{["assigned", "en_route", "arrived", "done"].map((st) => { const i = ["assigned", "en_route", "arrived", "done"].indexOf(cur ?? "assigned"); const k = ["assigned", "en_route", "arrived", "done"].indexOf(st); return <div key={st} className={`h-1.5 flex-1 rounded-full ${k <= i ? "bg-sky-600" : "bg-sky-200"}`} />; })}</div>
+                    {next ? (
+                      <button disabled={moving} onClick={() => advance(job.id, next[0])} className="mt-2 w-full rounded-xl bg-sky-600 py-3 text-sm font-semibold text-white disabled:opacity-50">{moving ? "…" : next[1]}</button>
+                    ) : <p className="mt-2 text-center text-xs font-medium text-emerald-700">Terminé ✓ · le client a été prévenu</p>}
+                    <p className="mt-1 text-center text-[11px] text-sky-600">Le client voit chaque étape en direct sur son téléphone.</p>
+                  </div>
+                );
+              })()}
+            </div>
           )}
           {job.awaiting_part && <Info icon={<Package size={15} />} title="Pièce à prendre">{job.awaiting_part}</Info>}
           {job.history.length > 0 && (
@@ -218,7 +246,7 @@ export default function TechPage() {
                         <button key={j.id} onClick={() => { setJobId(j.id); setVan(false); setSent(null); }}
                           className={`absolute overflow-hidden rounded-lg border-l-4 p-1.5 text-left shadow-sm transition hover:shadow-md ${finished ? "border-emerald-500 bg-emerald-50 opacity-70" : st.cls} ${jobId === j.id ? "ring-2 ring-sky-500" : ""}`}
                           style={{ top: 8 + (a - H0) * PX + 2, height: (b - a) * PX - 4, left: `calc(${(col / w) * 100}% + 3px)`, width: `calc(${100 / w}% - 6px)` }}>
-                          <div className="flex items-center gap-1 text-[10px] font-medium opacity-80">{j.slot.replace("-", "–")}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[9px] font-bold text-white">URGENT</span>}{finished && <Check size={11} className="text-emerald-600" />}</div>
+                          <div className="flex items-center gap-1 text-[10px] font-medium opacity-80">{j.slot.replace("-", "–")}{j.live && <span className="rounded bg-sky-600 px-1 text-[9px] font-bold text-white">NOUVEAU</span>}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[9px] font-bold text-white">URGENT</span>}{finished && <Check size={11} className="text-emerald-600" />}</div>
                           <div className="text-[12px] font-semibold leading-tight">{st.verb(j)}</div>
                           <div className="truncate text-[11px] opacity-80">{j.client_name}</div>
                           {j.awaiting_part && <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-medium"><Package size={10} className="shrink-0" /> {j.awaiting_part}</div>}
@@ -291,7 +319,7 @@ export default function TechPage() {
               style={{ top: 8 + (a - H0) * PX + 2, height: (b - a) * PX - 4, left: `calc(3.25rem + (100% - 3.75rem) * ${cols[i] / widths[i]})`, width: `calc((100% - 3.75rem) / ${widths[i]} - 4px)` }}>
               <div className="flex items-center gap-1 text-[11px] font-medium opacity-80">
                 {j.slot.replace("-", " – ")}
-                {j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">URGENT</span>}
+                {j.live && <span className="rounded bg-sky-600 px-1 text-[10px] font-bold text-white">NOUVEAU</span>}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">URGENT</span>}
                 {finished && <Check size={12} className="text-emerald-600" />}
               </div>
               <div className="mt-0.5 text-[13px] font-semibold leading-tight">{st.verb(j)}</div>

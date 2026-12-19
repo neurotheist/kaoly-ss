@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PERMISSIONS } from "@/lib/gatekeeper";
-import { BarChart3, ClipboardCheck, Monitor, Phone, Wrench, Zap } from "lucide-react";
+import { BarChart3, ClipboardCheck, Inbox, Monitor, Phone, Wrench, Zap } from "lucide-react";
 
 const ROLES: { role: string; sees: string; can: string; cannot: string }[] = [
   { role: "Client", sees: "Sa propre demande et son récapitulatif", can: "Confirmer ou modifier avant tout envoi de technicien", cannot: "Voir les autres clients, les prix internes" },
@@ -14,7 +14,8 @@ const CARDS = [
   { href: "/direction", icon: BarChart3, title: "Direction", text: "Cascade des pertes cliquable jusqu'aux lignes sources, goulots Paris/Lyon, temps réalloué, machines à risque, panneau Confiance.", cta: "Ouvrir" },
   { href: "/admin", icon: ClipboardCheck, title: "Administration", text: "File d'actions : factures, relances, garanties, contrats, contrôles d'étanchéité. Valider, modifier, refuser. Journal et export Sage/EBP.", cta: "Ouvrir" },
   { href: "/tech", icon: Wrench, title: "Technicien", text: "Les interventions du jour avec la fiche machine. On clôt à la voix : rapport, contrat, garantie et facture se préparent seuls.", cta: "Ouvrir sur un téléphone" },
-  { href: "/client", icon: Phone, title: "Client", text: "Le restaurant décrit sa panne à la voix, relit le résumé et la couverture, et confirme avant qu'on envoie qui que ce soit.", cta: "Ouvrir sur un téléphone" },
+  { href: "/client", icon: Phone, title: "Client", text: "Le restaurant décrit sa panne à la voix, confirme, puis suit son technicien en direct : en route, arrivé, terminé.", cta: "Ouvrir sur un téléphone" },
+  { href: "/boite", icon: Inbox, title: "Boîte mail SAV", text: "Les vrais emails clients passent par le même circuit que la voix : compris, client retrouvé, récapitulatif à confirmer. Plus de ressaisie.", cta: "Ouvrir" },
 ];
 
 export default function Home() {
@@ -29,7 +30,7 @@ export default function Home() {
         <p className="mt-4 max-w-2xl text-lg text-slate-400">
           Le Cockpit Brévane : Paris et Lyon enfin réunis. Clients et techniciens parlent, des agents IA aux droits verrouillés préparent le travail, le code calcule chaque euro, une personne signe, tout est tracé. Choisissez votre rôle.
         </p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {CARDS.map(({ href, icon: Icon, title, text, cta }) => (
             <Link key={href} href={href} className="group rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-sky-500/50 hover:bg-white/[0.07]">
               <Icon className="text-sky-400" size={22} />
