@@ -98,16 +98,16 @@ def why(x):
     if x.ok:
         return "agrees"
     if x.sat and abs(x.actual - x.expected_sat) <= max(1, tol * x.actual):
-        return "Majoration samedi +50 % appliquée"
+        return "Saturday +50% surcharge applied"
     if x.tier in ("Confort", "Premium") and x.actual > x.expected:
-        return "Client sous contrat facturé pour du couvert"
+        return "Contract client billed for covered work"
     if x.kind == "return" and x.actual > x.expected:
-        return "Revisite : déplacement refacturé"
+        return "Return visit: travel re-billed"
     if x.e_parts > 0 and abs(x.gap + x.e_parts) <= max(1, tol * x.actual):
-        return "Ligne manquante (main-d'œuvre ou pièce)"
+        return "Missing line (labour or part)"
     if x.actual < x.expected:
-        return "Facturé sous la grille (remise ou ligne oubliée)"
-    return "Facturé au-dessus de la grille"
+        return "Billed below the rate card (discount or forgotten line)"
+    return "Billed above the rate card"
 
 
 sh["why"] = sh.apply(why, axis=1)
@@ -198,13 +198,13 @@ def inv_item(x):
 
 
 actions["invoices"] = {
-    "label": "Factures à émettre",
+    "label": "Invoices to issue",
     "count": int(len(un)),
     "total_eur": round(float(un.expected.sum()), 2),
     "still_billable_count": int(un.within_6w.sum()),
     "still_billable_eur": round(float(un[un.within_6w].expected.sum()), 2),
     "by_branch": {b: {"count": int(len(g)), "eur": round(float(g.expected.sum()), 2)} for b, g in un.groupby("branch")},
-    "note": "À Lyon, le contrat est jugé par code client (approximatif). Plus de 6 semaines = bloqué par la règle de clôture de Brévane : la direction peut la lever.",
+    "note": "In Lyon the contract is matched by client code (approximate). Over 6 weeks = blocked by Brévane's closing rule: management can lift it.",
     "items": [inv_item(x) for x in un.head(120).itertuples()],
     "lost_items": [inv_item(x) for x in un[~un.within_6w].sort_values("expected", ascending=False).head(25).itertuples()],
 }
@@ -219,7 +219,7 @@ od = pd.concat([pa, la], ignore_index=True)
 od["days_late"] = age_days(od.due)
 od = od.sort_values("amount", ascending=False)
 actions["reminders"] = {
-    "label": "Relances",
+    "label": "Reminders",
     "count": int(len(od)),
     "total_eur": round(float(od.amount.sum()), 2),
     "never_reminded": int((od.reminders == 0).sum()),
@@ -252,7 +252,7 @@ w["age"] = age_days(w.start)
 miss = w[w.under_warranty & ~w.claimed].sort_values("start", ascending=False)
 miss["in_time"] = miss.age <= R["warranty_claim_days"]
 actions["warranties"] = {
-    "label": "Garanties",
+    "label": "Warranties",
     "count": int(len(miss)),
     "total_eur": round(float(miss.claim.sum()), 2),
     "claimable_now": int(miss.in_time.sum()),
@@ -271,9 +271,9 @@ actions["warranties"] = {
 ct["end"] = pd.to_datetime(ct.date_fin, errors="coerce")
 due = ct[(ct.reconduction == "expresse") & (ct.statut == "actif") & ct.end.between(TODAY, TODAY + pd.Timedelta(days=90))]
 lapsed = ct[ct.statut.str.contains("non renouvel", na=False)]
-cc = pd.concat([due.assign(action="Proposition de renouvellement"), lapsed.assign(action="Reconquête (contrat échu)")])
+cc = pd.concat([due.assign(action="Renewal proposal"), lapsed.assign(action="Win back (lapsed contract)")])
 actions["contracts"] = {
-    "label": "Contrats",
+    "label": "Contracts",
     "count": int(len(cc)),
     "total_eur": round(float(cc.prix_annuel_ht.sum()), 2),
     "renewals_due": int(len(due)), "lapsed": int(len(lapsed)), "lapsed_eur": round(float(lapsed.prix_annuel_ht.sum()), 2),
@@ -291,14 +291,14 @@ lc["branch"] = lc.agence.map({"Gennevilliers": "Paris", "Vénissieux": "Lyon"}).
 lc["sale"] = lc.contrat_id.isna()
 lc["amount"] = [R["branches"][b]["leak"] if s else 0 for b, s in zip(lc.branch, lc.sale)]
 actions["leak_checks"] = {
-    "label": "Contrôles d'étanchéité",
+    "label": "Leak checks",
     "count": int(len(lc)),
     "total_eur": round(float(lc.amount.sum()), 2),
     "sales": int(lc.sale.sum()), "obligations": int((~lc.sale).sum()),
     "lyon_without_charge": int(((eq.agence == "Vénissieux") & num(eq.charge_kg).isna()).sum()),
     "items": [{"id": x.equipement_id, "client": x.client_ref, "branch": x.branch, "fluid": x.fluide, "t_co2e": round(float(x.t), 1),
                "last": str(x.last.date()) if pd.notna(x.last) else None, "amount": float(x.amount),
-               "action": "Vente (hors contrat)" if x.sale else "Obligation contrat"} for x in lc.sort_values("amount", ascending=False).head(120).itertuples()],
+               "action": "Sale (no contract)" if x.sale else "Contract obligation"} for x in lc.sort_values("amount", ascending=False).head(120).itertuples()],
 }
 
 # 6. client duplicates found by the merge (to confirm by a human)
@@ -306,7 +306,7 @@ cl = json.loads((OUT / "clients.json").read_text())
 dups = [{"id": c["id"], "name": c["name"], "branches": c["branches"], "source_ids": c["source_ids"], "match": c["match"], "amount": 0}
         for c in cl if len(c["source_ids"]) > 1]
 dups.sort(key=lambda d: -len(d["branches"]))
-actions["duplicates"] = {"label": "Doublons clients", "count": len(dups), "total_eur": 0,
+actions["duplicates"] = {"label": "Duplicate clients", "count": len(dups), "total_eur": 0,
                          "cross_branch": sum(len(d["branches"]) > 1 for d in dups), "items": dups[:120]}
 
 # 7. quotes nobody followed up (commerce/devis.csv): sent and never answered, or written and never sent
@@ -320,13 +320,13 @@ acc_rate = float((decided.statut == "accepte").mean())
 fast = decided[decided.send_days <= 2]; slow = decided[decided.send_days > 2]
 open_q = dv[dv.statut.isin(["sans_reponse", "a_envoyer", "en_attente"])].copy()
 open_q["age"] = (TODAY - open_q.sent.fillna(open_q.asked)).dt.days
-open_q["action"] = open_q.statut.map({"a_envoyer": "Envoyer (jamais parti)", "sans_reponse": "Relancer (aucune réponse)", "en_attente": "Relancer (en attente)"})
+open_q["action"] = open_q.statut.map({"a_envoyer": "Send (never sent)", "sans_reponse": "Follow up (no answer)", "en_attente": "Follow up (pending)"})
 # recoverable first: never sent, then the most recent unanswered (older than 1 year is treated as lost)
 recent = open_q[open_q.age <= 365]
 order = pd.concat([recent[recent.statut == "a_envoyer"].sort_values("montant_ht", ascending=False),
                    recent[recent.statut != "a_envoyer"].sort_values(["age", "montant_ht"], ascending=[True, False])])
 actions["quotes"] = {
-    "label": "Devis sans suite",
+    "label": "Quotes with no follow-up",
     "count": int(len(open_q)), "total_eur": round(float(open_q.montant_ht.sum()), 2),
     "recent_count": int(len(recent)), "recent_eur": round(float(recent.montant_ht.sum()), 2),
     "expected_eur": round(float(recent.montant_ht.sum()) * acc_rate, 2), "accept_rate": round(acc_rate, 3),
@@ -367,14 +367,14 @@ g = last_month.sort_values("t").groupby("who").agg(n=("t", "size"), last=("t", "
                                                        motif=("motif", lambda m: next((x for x in m[::-1] if isinstance(x, str)), None)), number=("numero_appelant", "last"))
 g["prio"] = (g.motif == "nouvelle_panne").astype(int)
 g = g.sort_values(["prio", "n", "last"], ascending=False).reset_index()
-MOTIF = {"nouvelle_panne": "nouvelle panne", "suivi_intervention": "suivi d'intervention", "facture": "facture", "devis": "devis", "question": "question", "autre": "autre"}
+MOTIF = {"nouvelle_panne": "new breakdown", "suivi_intervention": "job follow-up", "facture": "invoice", "devis": "quote", "question": "question", "autre": "other"}
 actions["callbacks"] = {
-    "label": "Appels à rappeler",
+    "label": "Calls to return",
     "count": int(len(g)), "total_eur": 0,
     "missed_total": int(len(missed)), "never_followed": int(len(lost)), "never_followed_pct": round(len(lost) / len(missed) * 100, 1),
     "window": f"{last_month.t.min().date()} → {last_month.t.max().date()}",
-    "items": [{"id": f"CB-{i + 1:04d}", "client": (x.who if not str(x.who).startswith("tel:") else None), "caller": "client connu" if not str(x.who).startswith("tel:") else "numéro inconnu",
-               "calls": int(x.n), "last": str(x.last)[:16], "wait_s": int(x.wait), "queue": x.queue, "reason": MOTIF.get(x.motif, "non renseigné"),
+    "items": [{"id": f"CB-{i + 1:04d}", "client": (x.who if not str(x.who).startswith("tel:") else None), "caller": "known client" if not str(x.who).startswith("tel:") else "unknown number",
+               "calls": int(x.n), "last": str(x.last)[:16], "wait_s": int(x.wait), "queue": x.queue, "reason": MOTIF.get(x.motif, "not given"),
                "phone_masked": str(x.number)[:5] + " •• •• " + str(x.number)[-2:], "amount": 0} for i, x in enumerate(g.head(150).itertuples())],
 }
 
@@ -411,14 +411,14 @@ act["proposed"] = [max(c or 0, round((k - e) * 1.15 / 10) * 10) for c, k, e in z
 loss = act[act.margin_y < 0].sort_values("margin_y")
 act["end"] = pd.to_datetime(act.date_fin, errors="coerce")
 actions["profitability"] = {
-    "label": "Contrats à perte",
+    "label": "Loss-making contracts",
     "count": int(len(loss)), "total_eur": round(float(-loss.margin_y.sum()), 2),
     "contracts_checked": int(len(act)), "hour_cost": HOUR_COST, "hour_direct": HOUR_DIRECT,
     "by_tier": {t: {"count": int(len(g)), "loss_eur": round(float(-g.margin_y.sum()))} for t, g in loss.groupby("formule")},
     "uplift_eur": round(float((loss.proposed - loss.fee).sum()), 2),
     "avg_margin_rate": round(float(act.margin_y.sum() / (act.fee + act.extra_y).sum()), 3),
     "discounted_below_catalog": int((act.discount > 0.005).sum()),
-    "method": f"Paris, contrats actifs. Coût = (trajet aller-retour + temps sur site) × {HOUR_COST} €/h (coût complet : charges de personnel + véhicules et frais 2026 des comptes simplifiés, divisés par les heures des {N_TECH} techniciens ; salaire seul : {HOUR_DIRECT} €/h) + pièces au prix d'achat. Recettes = prix du contrat + interventions facturées en plus. Ramené à l'année.",
+    "method": f"Paris, active contracts. Cost = (round trip + time on site) × €{HOUR_COST}/h (full cost: staff costs + vehicles and overheads from the 2026 simplified accounts, divided by the hours of the {N_TECH} technicians; salary alone: €{HOUR_DIRECT}/h) + parts at purchase price. Revenue = contract price + extra jobs billed. Annualised.",
     "items": [{"id": x.contrat_id, "client": x.client_ref, "tier": x.formule, "machines": int(x.nb_equipements), "fee": float(x.fee),
                "catalog": float(x.catalog) if x.catalog else None, "visits_y": round(float(x.visits / x.years_in), 1), "cost_y": round(float(x.cost_y)),
                "extra_y": round(float(x.extra_y)), "margin_y": round(float(x.margin_y)), "proposed": float(x.proposed),
@@ -454,11 +454,11 @@ before["grade"] = before.apply(grade, axis=1)
 after_ = pay[pay.due >= cut].join(before.grade, on="client")
 backtest = {g: round(float(x.late.mean()) * 100, 1) for g, x in after_.groupby("grade") if g in "ABCD"}
 actions["payers"] = {
-    "label": "Score payeur",
+    "label": "Payer score",
     "count": int((sc.grade == "D").sum() + (sc.grade == "C").sum()), "total_eur": round(float(sc[sc.grade.isin(["C", "D"])].open_eur.sum()), 2),
     "grades": {g: int((sc.grade == g).sum()) for g in ["A", "B", "C", "D", "?"]},
     "backtest_late_pct": backtest, "chase_days": CHASE,
-    "method": "Retard = jours entre l'échéance et le règlement (> 15 jours = en retard). A : moins de 15 % de factures en retard ; B : 15-35 % ; C : 35-60 % ou 25 j de retard moyen ; D : plus de 60 % ou 45 j. Calcul sur toutes les factures Paris + Lyon.",
+    "method": "Delay = days between due date and payment (> 15 days = late). A: under 15% of invoices late; B: 15-35%; C: 35-60% or 25 days average delay; D: over 60% or 45 days. Computed on all Paris + Lyon invoices.",
     "items": [{"id": cid, "client": cid, "grade": r.grade, "invoices": int(r.invoices), "late_pct": round(float(r.late_rate) * 100), "avg_late_d": round(float(r.avg_late)),
                "open_late": int(r.open_late), "amount": round(float(r.open_eur), 2), "chase": CHASE[r.grade]} for cid, r in sc[sc.grade.isin(["C", "D"])].sort_values("open_eur", ascending=False).head(150).iterrows()],
 }
@@ -490,15 +490,15 @@ under = sh[(~sh.ok) & (sh.gap < 0)]
 losses = {
     "as_of": str(TODAY.date()),
     "bars": [
-        {"key": "uninvoiced", "label": "Visites jamais facturées", "eur": actions["invoices"]["total_eur"], "source": "invoices",
+        {"key": "uninvoiced", "label": "Visits never invoiced", "eur": actions["invoices"]["total_eur"], "source": "invoices",
          "detail": actions["invoices"]["by_branch"]},
-        {"key": "underbilled", "label": "Facturé sous la grille (Paris)", "eur": round(float(-under.gap.sum()), 2), "source": "shadow",
+        {"key": "underbilled", "label": "Billed below the rate card (Paris)", "eur": round(float(-under.gap.sum()), 2), "source": "shadow",
          "detail": {"invoices": int(len(under))}},
-        {"key": "warranty", "label": "Garanties jamais réclamées", "eur": actions["warranties"]["total_eur"], "source": "warranties"},
-        {"key": "lapsed", "label": "Contrats échus non renouvelés (/an)", "eur": actions["contracts"]["lapsed_eur"], "source": "contracts"},
-        {"key": "leak", "label": "Contrôles d'étanchéité à vendre", "eur": actions["leak_checks"]["total_eur"], "source": "leak_checks"},
+        {"key": "warranty", "label": "Warranties never claimed", "eur": actions["warranties"]["total_eur"], "source": "warranties"},
+        {"key": "lapsed", "label": "Lapsed contracts not renewed (/yr)", "eur": actions["contracts"]["lapsed_eur"], "source": "contracts"},
+        {"key": "leak", "label": "Leak checks to sell", "eur": actions["leak_checks"]["total_eur"], "source": "leak_checks"},
     ],
-    "cash_stuck": {"label": "Impayés échus jamais relancés (trésorerie)", "eur": actions["reminders"]["never_reminded_eur"]},
+    "cash_stuck": {"label": "Overdue unpaid, never reminded (cash)", "eur": actions["reminders"]["never_reminded_eur"]},
 }
 # =============================================================== BOTTLENECKS + TIME BANK
 pinv = pv[pv.actual.notna()].copy()
@@ -513,10 +513,10 @@ p1p_h = ((p1p.start - p1p.asked).dt.total_seconds() / 3600).median()
 p1l = vl[(vl.Prio == "P1") & vl.start.notna()]
 ret_p = pv[pv.kind == "return"]
 losses["bottlenecks"] = [
-    {"label": "Délai visite → facture (médiane)", "Paris": f"{pinv.lag.median():.0f} j", "Lyon": f"{lj.lag.median():.0f} j", "source": f"{len(pinv)} factures Paris, {len(lj)} factures Lyon"},
-    {"label": "Délai visite → saisie du bon (médiane)", "Paris": "0 j (app)", "Lyon": f"{(vl.keyed - vl.start).dt.days.median():.0f} j", "source": "colonne « Saisi le » des bons papier"},
-    {"label": "Demande P1 → technicien sur place (médiane)", "Paris": f"{p1p_h:.0f} h", "Lyon": "≈ 1 j (date seule)", "source": "date_demande → debut_intervention", "promise": "Premium promet 4 h"},
-    {"label": "Part des revisites", "Paris": f"{(pv.kind == 'return').mean():.0%}", "Lyon": f"{(vl.kind == 'return').mean():.0%}", "source": "type revisite / RETOUR"},
+    {"label": "Visit → invoice delay (median)", "Paris": f"{pinv.lag.median():.0f} d", "Lyon": f"{lj.lag.median():.0f} d", "source": f"{len(pinv)} Paris invoices, {len(lj)} Lyon invoices"},
+    {"label": "Visit → slip keyed in (median)", "Paris": "0 d (app)", "Lyon": f"{(vl.keyed - vl.start).dt.days.median():.0f} d", "source": "“Saisi le” column of paper slips"},
+    {"label": "P1 request → technician on site (median)", "Paris": f"{p1p_h:.0f} h", "Lyon": "≈ 1 d (date only)", "source": "date_demande → debut_intervention", "promise": "Premium promises 4 h"},
+    {"label": "Share of return visits", "Paris": f"{(pv.kind == 'return').mean():.0%}", "Lyon": f"{(vl.kind == 'return').mean():.0%}", "source": "type return visit / RETOUR"},
 ]
 losses["time_bank"] = {
     "lyon_slips": int(vl["N° bon"].nunique()),
@@ -561,7 +561,7 @@ losses["van_kit"] = {
     "remove_count": int(len(remove_all)),
     "freed_stock_value": round(freed_value, 2),
     "safeguard_limit": 10000,
-    "method": "Une pièce posée lors d'une revisite manquait dans la camionnette à la première visite. On ajoute les 15 références qui ont causé le plus de revisites et qui ne sont pas dans le kit de 2019 ; on rend au magasin celles qui servent moins d'une fois par mois dans toute l'entreprise.",
+    "method": "A part fitted on a return visit was missing from the van on the first visit. We add the 15 parts that caused the most return visits and are not in the 2019 kit; we return to the warehouse the ones used less than once a month across the company.",
 }
 
 # =============================================================== RISK SCORE BACKTEST

@@ -76,7 +76,7 @@ evidence = {
     "calls_uplift": round(avg(summer, "calls") / avg(rest, "calls"), 2),
     "missed_summer": round(avg(summer, "missed_pct"), 1), "missed_rest": round(avg(rest, "missed_pct"), 1),
     "delay_summer": round(avg(summer, "delay_h_paris"), 1), "delay_rest": round(avg(rest, "delay_h_paris"), 1),
-    "basis": "juillet-août 2025 et 2026 contre oct.–mai, interventions_idf.csv + interventions_lyon.csv + appels_aircall.csv",
+    "basis": "July-August 2025 and 2026 vs Oct–May, interventions_idf.csv + interventions_lyon.csv + appels_aircall.csv",
 }
 json.dump({"daily": daily, "monthly": monthly, "evidence": evidence}, open(ROOT / "heat.json", "w"), ensure_ascii=False, allow_nan=False)
 print("heat:", evidence)
@@ -98,11 +98,11 @@ for cid, g in hot.groupby("client_id"):
     n_all = int((machines.client_id == cid).sum())
     tier = tier_of.get(cid)
     if tier is None:
-        offer, value = "Contrat Confort", 890 + 110 * n_all
+        offer, value = "Confort contract", 890 + 110 * n_all
     elif tier == "Essentiel":
-        offer, value = "Passage Essentiel → Confort", (890 + 110 * n_all) - (480 + 60 * n_all)
+        offer, value = "Upgrade Essentiel → Confort", (890 + 110 * n_all) - (480 + 60 * n_all)
     else:
-        offer, value = f"Visite préventive incluse ({tier})", 0
+        offer, value = f"Preventive visit included ({tier})", 0
     c = clients.get(cid, {})
     targets.append({"client_id": cid, "client": c.get("name"), "branch": g.branch.iloc[0], "tier": tier, "hot_machines": int(len(g)),
                     "machines": n_all, "r404a": int((g.refrigerant == "R404A").sum()), "max_risk": float(g.risk.max()),

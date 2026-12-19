@@ -126,10 +126,10 @@ export async function runClientRequest(job: Job) {
   await step(job, "contract", () => {
     const mach = job.machineId ? machineById(job.machineId) : null;
     const c = job.clientId ? activeContract(job.clientId, mach) : null;
-    const promise = c?.tier === "Premium" ? (req.priority === "P1" ? "4 h" : "24 h") : c?.tier === "Confort" ? "24 h ouvrées" : c ? "48 h ouvrées" : "au plus tôt (sans engagement)";
+    const promise = c?.tier === "Premium" ? (req.priority === "P1" ? "4 h" : "24 h") : c?.tier === "Confort" ? "24 working hours" : c ? "48 working hours" : "as soon as possible (no commitment)";
     const br = ((mach?.branch ?? (job.clientId ? clientById(job.clientId)?.branches[0] : undefined) ?? job.branch ?? "Paris") as "Paris" | "Lyon");
     const covered = coverageText(c?.tier, br);
-    const slot = req.priority === "P1" ? "aujourd'hui 14h–16h" : req.priority === "P2" ? "demain 10h–12h" : "sous 3 jours ouvrés";
+    const slot = req.priority === "P1" ? "today 14:00–16:00" : req.priority === "P2" ? "tomorrow 10:00–12:00" : "within 3 working days";
     const out = { tier: c?.tier ?? null, contract_id: c?.id ?? null, response_promise: promise, coverage: covered, proposed_slot: slot };
     job.objects["Coverage"] = out;
     // the summary and the confirm buttons must reach the phone in the same save

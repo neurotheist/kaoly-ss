@@ -7,12 +7,12 @@ Voice notes are in spoken French, often informal, sometimes with transcription e
 
 // ---------------- Intake agent: client voice note -> Request
 const RequestSchema = z.object({
-  summary: z.string().describe("one-line summary in French"),
+  summary: z.string().describe("one-line summary in English (the staff UI is in English)"),
   client_hint: z.string().describe("business name / address words the client gave, or empty"),
   machine_hint: z.string().describe("the machine as described, e.g. 'chambre froide cuisine'"),
-  symptom: z.string(),
+  symptom: z.string().describe("the symptom, short, in English"),
   priority: z.enum(["P1", "P2", "P3"]).describe("P1 = food safety at risk / cold chain broken now; P2 = degraded; P3 = minor"),
-  urgency_reason: z.string(),
+  urgency_reason: z.string().describe("in English"),
   language: z.string().describe("language the client wrote or spoke in, ISO 639-1 code: fr, en, es, ar, pt, it, de, zh..."),
 });
 export const intakeAgent = (redacted: string, clientHint?: string) =>
@@ -26,7 +26,7 @@ export const intakeAgent = (redacted: string, clientHint?: string) =>
 const ReportSchema = z.object({
   client_hint: z.string(),
   machine_hint: z.string(),
-  work_done: z.string().describe("what the technician did, in French"),
+  work_done: z.string().describe("what the technician did, in English"),
   parts: z.array(z.object({ ref_or_label: z.string(), qty: z.number() })),
   minutes_on_site: z.number().describe("time on site in minutes; 0 if not said"),
   outcome: z.enum(["resolu", "piece_a_commander", "non_resolu", "devis_a_faire"]),
@@ -68,7 +68,7 @@ export async function matcherAgent(
 // ---------------- Forecast agent: machine + signals -> Offer
 const OfferSchema = z.object({
   offer_type: z.enum(["contract_upgrade", "new_contract", "replacement_quote", "preventive_visit", "none"]),
-  title: z.string(),
+  title: z.string().describe("short offer title in English, for staff"),
   message_fr: z.string().describe("short, warm French message to the client owner (max 70 words), no pressure tactics"),
   est_value_eur: z.number().describe("estimated annual or one-off value excl. VAT"),
 });
