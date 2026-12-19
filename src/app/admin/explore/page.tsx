@@ -92,6 +92,7 @@ export default function Admin() {
         </div>
         <a href="/api/export" className="flex items-center gap-1.5 rounded-full bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"><Download size={15} /> Export Sage / EBP</a>
       </PageHeader>
+      <div className="mx-auto max-w-[1500px] px-4 sm:px-6"><a href="/admin" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 text-sm text-slate-900 ring-1 ring-slate-300">← Administration desks</a></div>
 
       <div className="grid grid-cols-12 gap-4 p-3 sm:p-4">
         <main className="col-span-12 space-y-4 xl:col-span-9">

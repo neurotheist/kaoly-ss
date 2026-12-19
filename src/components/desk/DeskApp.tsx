@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, Database, Inbox, Keyboard, Loader2, ScrollText, Zap } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Database, Inbox, Keyboard, Loader2, ScrollText } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 import { DESKS, type Card, type DeskKey, type DeskSummary, type State } from "@/lib/desk/types";
 import { Detail, type Act } from "./Detail";
 import { Buckets, ClientFinder, DirectionPanel } from "./Extras";
@@ -129,125 +130,117 @@ export default function DeskApp({ initialDesk = "collections", initialState }: {
   const secondSame = !!current?.decision?.pending_second && current.decision.by === signer;
 
   return (
-    <div className="min-h-dvh bg-[#0b1020] text-slate-100">
+    <div className="min-h-dvh bg-slate-50 text-slate-800">
       <a href="#queue" className="sr-only z-50 rounded bg-white px-4 py-3 text-base font-semibold text-slate-950 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">{t("skip")}</a>
-      <header className="border-b border-white/15 px-3 py-3 sm:px-6">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="Brévane home">
-            <span className="grid h-10 w-10 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-500" aria-hidden><Zap size={20} className="text-white" /></span>
-            <span><span className="block text-lg font-semibold text-white">{t("title")}</span><span className="block text-sm text-slate-300">{t("subtitle")}</span></span>
-          </Link>
-          <div className="ml-auto flex flex-wrap items-center gap-3">
-            <div className="text-right" aria-label={`${t("signed")} ${fmtEur(lang, data?.signed_eur ?? 0, 2)}`}>
-              <div className="text-sm text-slate-300">{t("signed")}</div>
-              <div className="text-2xl font-semibold tabular-nums text-emerald-300">{fmtEur(lang, data?.signed_eur ?? 0, 2)}</div>
-              <div className="text-sm text-slate-300">{t("saved_of")}: {fmtEur(lang, data?.saved_eur ?? 0, 2)}</div>
-            </div>
-            <div className="text-right"><div className="text-sm text-slate-300">{t("hours_returned")}</div><div className="text-2xl font-semibold tabular-nums text-sky-200">{t("total_h", { h: (data?.hours.hours ?? 0).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB") })}</div></div>
-            <div className="flex items-center gap-1.5" role="group" aria-label={t("size")}>
-              {(["100", "115", "130"] as const).map((s, i) => <button key={s} type="button" aria-pressed={scale === s} aria-label={`${t("size")} ${s}%`} onClick={() => setScale(s)} className={`grid min-h-11 min-w-11 place-items-center rounded-lg ring-1 ${scale === s ? "bg-white text-slate-950 ring-white" : "text-white ring-white/40"}`}><span style={{ fontSize: 13 + i * 3 }} aria-hidden>A</span></button>)}
-            </div>
-            <div className="flex items-center gap-1.5" role="group" aria-label="Language">
-              {(["en", "fr"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => setLang(l)} className={`min-h-11 min-w-11 rounded-lg px-3 text-base font-semibold ring-1 ${lang === l ? "bg-white text-slate-950 ring-white" : "text-white ring-white/40"}`}>{l.toUpperCase()}</button>)}
-            </div>
-            <button type="button" onClick={() => setHelp((h) => !h)} aria-expanded={help} aria-controls="kb-help" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-base text-white ring-1 ring-white/40"><Keyboard size={18} aria-hidden /> {t("help")}</button>
-            <Link href="/admin/explore" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-base text-white ring-1 ring-white/40"><Database size={18} aria-hidden /> {t("explore")}</Link>
-          </div>
+      <PageHeader icon={ClipboardCheck} title={t("title")} sub={t("subtitle")}>
+        <div className="text-right" aria-label={`${t("signed")} ${fmtEur(lang, data?.signed_eur ?? 0, 2)}`}>
+          <div className="text-sm text-slate-600">{t("signed")}</div>
+          <div className="text-2xl font-semibold tabular-nums text-emerald-700">{fmtEur(lang, data?.signed_eur ?? 0, 2)}</div>
+          <div className="text-sm text-slate-600">{t("saved_of")}: {fmtEur(lang, data?.saved_eur ?? 0, 2)}</div>
         </div>
-        {help && <div id="kb-help" className="mt-3 rounded-xl bg-white/[0.06] p-3 text-base"><p className="font-semibold text-white">{t("kb_title")}</p><ul className="mt-1 space-y-0.5 text-slate-100"><li>{t("kb_move")}</li><li>{t("kb_open")}</li><li>{t("kb_validate")}</li><li>{t("kb_esc")}</li></ul></div>}
-      </header>
+        <div className="text-right"><div className="text-sm text-slate-600">{t("hours_returned")}</div><div className="text-2xl font-semibold tabular-nums text-sky-800">{t("total_h", { h: (data?.hours.hours ?? 0).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB") })}</div></div>
+        <div className="flex items-center gap-1.5" role="group" aria-label={t("size")}>
+          {(["100", "115", "130"] as const).map((s, i) => <button key={s} type="button" aria-pressed={scale === s} aria-label={`${t("size")} ${s}%`} onClick={() => setScale(s)} className={`grid min-h-11 min-w-11 place-items-center rounded-lg ring-1 ${scale === s ? "bg-sky-700 text-white ring-sky-700" : "bg-white text-slate-900 ring-slate-400"}`}><span style={{ fontSize: 13 + i * 3 }} aria-hidden>A</span></button>)}
+        </div>
+        <div className="flex items-center gap-1.5" role="group" aria-label="Language">
+          {(["en", "fr"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => setLang(l)} className={`min-h-11 min-w-11 rounded-lg px-3 text-base font-semibold ring-1 ${lang === l ? "bg-sky-700 text-white ring-sky-700" : "bg-white text-slate-900 ring-slate-400"}`}>{l.toUpperCase()}</button>)}
+        </div>
+        <button type="button" onClick={() => setHelp((h) => !h)} aria-expanded={help} aria-controls="kb-help" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 text-base text-slate-900 ring-1 ring-slate-400"><Keyboard size={18} aria-hidden /> {t("help")}</button>
+        <Link href="/admin/explore" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 text-base text-slate-900 ring-1 ring-slate-400"><Database size={18} aria-hidden /> {t("explore")}</Link>
+      </PageHeader>
+      {help && <div id="kb-help" className="mx-auto mt-1 max-w-[1500px] px-3 sm:px-6"><div className="rounded-xl bg-white p-3 text-base ring-1 ring-slate-200"><p className="font-semibold text-slate-900">{t("kb_title")}</p><ul className="mt-1 space-y-0.5 text-slate-800"><li>{t("kb_move")}</li><li>{t("kb_open")}</li><li>{t("kb_validate")}</li><li>{t("kb_esc")}</li></ul></div></div>}
 
-      <nav aria-label="Desks" className="border-b border-white/15 px-3 sm:px-6">
+      <nav aria-label="Desks" className="mx-auto max-w-[1500px] border-b border-slate-200 px-3 sm:px-6">
         <div role="tablist" aria-label="Desks" className="flex gap-1 overflow-x-auto py-2">
           {DESKS.map((d, i) => { const s = sum(d); const n = (s?.counts.ready ?? 0) + (s?.counts.todo ?? 0); return (
             <button key={d} id={`tab-${d}`} role="tab" aria-selected={desk === d} aria-controls="queue-panel" tabIndex={desk === d ? 0 : -1} onKeyDown={(e) => tabKey(e, i)} onClick={() => switchDesk(d)}
-              className={`flex min-h-12 shrink-0 items-center gap-2 rounded-xl px-4 text-lg font-semibold ${desk === d ? "bg-white text-slate-950" : "text-white ring-1 ring-white/25 hover:bg-white/10"}`}>
-              {t(`desk.${d}`)} <span className={`rounded-full px-2 text-base tabular-nums ${desk === d ? "bg-slate-900/15" : "bg-white/15"}`}>{fmtN(lang, n)}</span>
+              className={`flex min-h-12 shrink-0 items-center gap-2 rounded-xl px-4 text-lg font-semibold ${desk === d ? "bg-sky-700 text-white" : "bg-white text-slate-900 ring-1 ring-slate-300 hover:bg-slate-100"}`}>
+              {t(`desk.${d}`)} <span className={`rounded-full px-2 text-base tabular-nums ${desk === d ? "bg-white/25" : "bg-slate-100"}`}>{fmtN(lang, n)}</span>
             </button>); })}
         </div>
       </nav>
 
       <main id="queue-panel" role="tabpanel" aria-labelledby={`tab-${desk}`} className="mx-auto max-w-[1500px] space-y-4 px-3 py-4 sm:px-6">
         <div>
-          <h1 className="text-2xl font-semibold text-white sm:text-3xl">{t(`q.${desk}`)}</h1>
-          <p className="mt-1 text-lg text-slate-100" aria-live="polite">
-            <strong className="text-white">{t("day")} : </strong>
+          <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">{t(`q.${desk}`)}</h1>
+          <p className="mt-1 text-lg text-slate-800" aria-live="polite">
+            <strong className="text-slate-900">{t("day")} : </strong>
             {summary ? (summary.counts.ready + summary.counts.todo + summary.counts.blocked === 0 ? t("day_empty") : t("day_line", { ready: fmtN(lang, summary.counts.ready), rm: fmtN(lang, summary.minutes.ready), todo: fmtN(lang, summary.counts.todo), tm: fmtN(lang, summary.minutes.todo), blocked: fmtN(lang, summary.counts.blocked) })) : t("loading")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-base text-slate-100">{t("signing_as")}</span>
+          <span className="text-base text-slate-800">{t("signing_as")}</span>
           <label className="sr-only" htmlFor="signer">{t("signing_as")}</label>
-          <select id="signer" value={signer} onChange={(e) => setBy(e.target.value)} className="min-h-11 rounded-lg border border-white/30 bg-[#121830] px-3 text-base text-white">
+          <select id="signer" value={signer} onChange={(e) => setBy(e.target.value)} className="min-h-11 rounded-lg border border-slate-400 bg-white px-3 text-base text-slate-900">
             {data && [data.roles.desk, ...dir].map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
-          {desk === "service" && <Link href="/boite" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-base text-white ring-1 ring-white/40"><Inbox size={18} aria-hidden /> {t("go_inbox")}</Link>}
+          {desk === "service" && <Link href="/boite" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-base text-slate-900 ring-1 ring-slate-400"><Inbox size={18} aria-hidden /> {t("go_inbox")}</Link>}
         </div>
 
         <ClientFinder t={t} lang={lang} />
 
         <div role="tablist" aria-label="States" className="flex flex-wrap gap-2">
           {STATES.map((s) => { const n = summary?.counts[s] ?? 0; if (n === 0 && s !== state && !["ready", "todo", "done"].includes(s)) return null; const Icon = STATE_ICON[s]; return (
-            <button key={s} role="tab" aria-selected={state === s} onClick={() => { resetView(); setState(s); setPages(1); setBucket(null); }} className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-base font-semibold ring-1 ${state === s ? STATE_STYLE[s] + " ring-2" : "text-slate-100 ring-white/25 hover:bg-white/10"}`}>
-              <Icon size={18} aria-hidden /> {t(`state.${s}`)} <span className="tabular-nums">{fmtN(lang, n)}</span>{summary && s !== "done" && summary.eur[s] > 0 && <span className="hidden text-sm font-normal text-slate-200 sm:inline">· {fmtEur(lang, summary.eur[s])}</span>}
+            <button key={s} role="tab" aria-selected={state === s} onClick={() => { resetView(); setState(s); setPages(1); setBucket(null); }} className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-base font-semibold ring-1 ${state === s ? STATE_STYLE[s] + " ring-2" : "text-slate-800 ring-slate-300 hover:bg-slate-100"}`}>
+              <Icon size={18} aria-hidden /> {t(`state.${s}`)} <span className="tabular-nums">{fmtN(lang, n)}</span>{summary && s !== "done" && summary.eur[s] > 0 && <span className="hidden text-sm font-normal text-slate-700 sm:inline">· {fmtEur(lang, summary.eur[s])}</span>}
             </button>); })}
         </div>
-        <p className="text-base text-slate-200">{t(`stated.${state}`)}</p>
+        <p className="text-base text-slate-700">{t(`stated.${state}`)}</p>
 
         {desk === "billing" && state === "blocked" && data && <Buckets t={t} lang={lang} buckets={data.buckets} active={bucket} onPick={(b) => { resetView(); setBucket(b); setPages(1); }} isDirection={isDirection} by={signer} onDone={refresh} />}
 
         <div className="grid gap-4 lg:grid-cols-[minmax(320px,430px)_1fr]">
           <section id="queue" aria-label={t(`state.${state}`)} tabIndex={-1} className={`min-w-0 ${mobileDetail && current ? "hidden lg:block" : ""}`}>
             {state === "ready" && cards.some(eligibleForBatch) && (
-              <div className="mb-3 rounded-xl border border-white/15 bg-white/[0.04] p-3">
+              <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => setPicked(cards.filter(eligibleForBatch).slice(0, BATCH_MAX).map((c) => c.id))} className="min-h-11 rounded-lg px-3 text-base text-white ring-1 ring-white/40">{t("select_batch")} ({Math.min(BATCH_MAX, cards.filter(eligibleForBatch).length)})</button>
+                  <button type="button" onClick={() => setPicked(cards.filter(eligibleForBatch).slice(0, BATCH_MAX).map((c) => c.id))} className="min-h-11 rounded-lg px-3 text-base text-slate-900 ring-1 ring-slate-400">{t("select_batch")} ({Math.min(BATCH_MAX, cards.filter(eligibleForBatch).length)})</button>
                   <button type="button" disabled={!picked.length} onClick={batch} className="min-h-11 rounded-lg bg-emerald-500 px-4 text-base font-semibold text-slate-950 disabled:opacity-40">{t("batch_sign", { n: picked.length })}</button>
                 </div>
-                <p className="mt-2 text-sm text-slate-200">{t("batch_hint", { max: BATCH_MAX })}</p>
-                <div role="alert" className={batchErr ? "mt-1 text-base text-red-200" : "sr-only"}>{batchErr}</div>
+                <p className="mt-2 text-sm text-slate-700">{t("batch_hint", { max: BATCH_MAX })}</p>
+                <div role="alert" className={batchErr ? "mt-1 text-base text-red-800" : "sr-only"}>{batchErr}</div>
               </div>
             )}
-            {!data && <p className="flex items-center gap-2 text-lg text-slate-100"><Loader2 className="animate-spin" size={20} aria-hidden /> {t("loading")}</p>}
-            {data && cards.length === 0 && <p className="rounded-xl bg-white/[0.04] p-4 text-lg text-slate-100">{t("empty")}</p>}
+            {!data && <p className="flex items-center gap-2 text-lg text-slate-800"><Loader2 className="animate-spin" size={20} aria-hidden /> {t("loading")}</p>}
+            {data && cards.length === 0 && <p className="rounded-xl bg-white p-4 text-lg text-slate-800">{t("empty")}</p>}
             <ol ref={listRef} className="space-y-2">
               {cards.map((c) => {
                 const on = c.id === selId;
                 return (
                   <li key={c.id} className="flex items-stretch gap-2">
                     {state === "ready" && eligibleForBatch(c) && (
-                      <label className="grid min-h-12 min-w-12 cursor-pointer place-items-center rounded-lg ring-1 ring-white/25"><span className="sr-only">{t("select_batch")}: {c.title}</span>
-                        <input type="checkbox" checked={picked.includes(c.id)} onChange={() => toggle(c.id)} className="h-6 w-6 accent-emerald-400" /></label>
+                      <label className="grid min-h-12 min-w-12 cursor-pointer place-items-center rounded-lg ring-1 ring-slate-300"><span className="sr-only">{t("select_batch")}: {c.title}</span>
+                        <input type="checkbox" checked={picked.includes(c.id)} onChange={() => toggle(c.id)} className="h-6 w-6 accent-emerald-600" /></label>
                     )}
                     <button type="button" aria-current={on ? "true" : undefined} onClick={() => { setSel(c.id); setMobileDetail(true); setTimeout(() => detailHead.current?.focus(), 50); }}
-                      className={`min-h-14 w-full min-w-0 rounded-xl p-3 text-left ring-1 ${on ? "bg-sky-500/20 ring-2 ring-sky-300" : "bg-white/[0.04] ring-white/20 hover:bg-white/[0.08]"}`}>
-                      <span className="flex items-baseline justify-between gap-3"><span className="truncate text-lg font-semibold text-white">{c.title}</span>{c.eur > 0 && <span className="shrink-0 text-lg font-semibold tabular-nums text-white">{fmtEur(lang, c.eur)}</span>}</span>
-                      <span className="mt-0.5 block text-base text-slate-200">{t(`why.${c.why.code}`, c.why.p as Record<string, string | number>)}</span>
-                      <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-300"><StateBadge state={c.state} t={t} /><span>{c.minutes} {t("min")}</span>{c.members.length > 1 && <span>· {c.members.length} {t("invoices").toLowerCase()}</span>}</span>
+                      className={`min-h-14 w-full min-w-0 rounded-xl p-3 text-left ring-1 ${on ? "bg-sky-100 ring-2 ring-sky-600" : "bg-white ring-slate-300 hover:bg-slate-50"}`}>
+                      <span className="flex items-baseline justify-between gap-3"><span className="truncate text-lg font-semibold text-slate-900">{c.title}</span>{c.eur > 0 && <span className="shrink-0 text-lg font-semibold tabular-nums text-slate-900">{fmtEur(lang, c.eur)}</span>}</span>
+                      <span className="mt-0.5 block text-base text-slate-700">{t(`why.${c.why.code}`, c.why.p as Record<string, string | number>)}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600"><StateBadge state={c.state} t={t} /><span>{c.minutes} {t("min")}</span>{c.members.length > 1 && <span>· {c.members.length} {t("invoices").toLowerCase()}</span>}</span>
                     </button>
                   </li>
                 );
               })}
             </ol>
             {data && data.total > cards.length && (
-              <div className="mt-3 flex flex-wrap items-center gap-3"><span className="text-base text-slate-200">{t("showing", { a: 1, b: cards.length, n: fmtN(lang, data.total) })}</span>
-                <button type="button" onClick={() => setPages((p) => p + 1)} className="min-h-11 rounded-lg px-4 text-base text-white ring-1 ring-white/40">{t("more")}</button></div>
+              <div className="mt-3 flex flex-wrap items-center gap-3"><span className="text-base text-slate-700">{t("showing", { a: 1, b: cards.length, n: fmtN(lang, data.total) })}</span>
+                <button type="button" onClick={() => setPages((p) => p + 1)} className="min-h-11 rounded-lg px-4 text-base text-slate-900 ring-1 ring-slate-400">{t("more")}</button></div>
             )}
           </section>
 
           <section aria-label="Card" className={`min-w-0 ${!mobileDetail && current ? "hidden lg:block" : ""}`}>
-            {mobileDetail && <button type="button" onClick={() => setMobileDetail(false)} className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-base text-white ring-1 ring-white/40 lg:hidden"><ArrowLeft size={18} aria-hidden /> {t("back")}</button>}
+            {mobileDetail && <button type="button" onClick={() => setMobileDetail(false)} className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-base text-slate-900 ring-1 ring-slate-400 lg:hidden"><ArrowLeft size={18} aria-hidden /> {t("back")}</button>}
             {current ? <Detail key={`${current.id}|${current.message?.subject}|${current.message?.body}`} card={current} t={t} lang={lang} onAct={act} onRewrite={rewrite} signer={signer} secondSame={secondSame} headingRef={detailHead} />
-              : <p className="rounded-xl bg-white/[0.04] p-6 text-lg text-slate-100">{t("select_none")}</p>}
+              : <p className="rounded-xl bg-white p-6 text-lg text-slate-800">{t("select_none")}</p>}
           </section>
         </div>
 
         {data && <DirectionPanel key={data.standards_version} t={t} lang={lang} hours={data.hours} standards={data.standards} by={signer} isDirection={isDirection} directionNames={dir} onDone={refresh} />}
 
-        <section aria-labelledby="journal-h" className="rounded-2xl border border-white/15 bg-white/[0.03] p-4">
-          <h2 id="journal-h" className="flex items-center gap-2 text-base font-semibold text-white"><ScrollText size={18} aria-hidden /> {t("journal")}</h2>
-          {(data?.journal.length ?? 0) === 0 ? <p className="mt-2 text-base text-slate-200">{t("journal_empty")}</p> : (
-            <ol className="mt-3 space-y-2 text-base">{data!.journal.map((e, i) => <li key={i} className="rounded-lg bg-black/25 p-2.5"><span className="text-slate-300">{new Date(e.at).toLocaleTimeString(lang === "fr" ? "fr-FR" : "en-GB")} · {e.object}</span><br /><span className="text-white">{e.actor}</span> {e.action} <span className="font-mono text-sm">{e.id}</span>{e.detail && <span className="block text-slate-200">{e.detail}</span>}</li>)}</ol>
+        <section aria-labelledby="journal-h" className="rounded-2xl border border-slate-200 bg-white p-4">
+          <h2 id="journal-h" className="flex items-center gap-2 text-base font-semibold text-slate-900"><ScrollText size={18} aria-hidden /> {t("journal")}</h2>
+          {(data?.journal.length ?? 0) === 0 ? <p className="mt-2 text-base text-slate-700">{t("journal_empty")}</p> : (
+            <ol className="mt-3 space-y-2 text-base">{data!.journal.map((e, i) => <li key={i} className="rounded-lg bg-slate-100 p-2.5"><span className="text-slate-600">{new Date(e.at).toLocaleTimeString(lang === "fr" ? "fr-FR" : "en-GB")} · {e.object}</span><br /><span className="text-slate-900">{e.actor}</span> {e.action} <span className="font-mono text-sm">{e.id}</span>{e.detail && <span className="block text-slate-700">{e.detail}</span>}</li>)}</ol>
           )}
         </section>
       </main>

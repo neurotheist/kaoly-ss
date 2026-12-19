@@ -94,3 +94,15 @@ The court's target is **+1 M€ of net result per year**; the levers found in th
 | Paris vs Lyon side by side, **no profit per branch** (no cost accounting), claims vs data | `src/components/direction/Branches.tsx` |
 
 The five levers and their measured margins (`src/lib/cockpit/bridge.ts`: hour cost 76,32 €/h from the 2026 accounts, 12,5 % average contract margin, contracts below cost re-priced) feed the cascade; the CFO signs the table. Cash (receivables) is never added to the result. 15 checks of this screen run live in the Confidence panel (`src/lib/selftest.ts`).
+
+## Administration desks (tranche 3): one ordered queue per job
+
+`/admin` replaces the tables with five desks, one per job: **Collections, Billing, Quotes, Customer service, Warranties**. Each desk answers one question ("Who do I write to or call today?") and shows the day's work, ordered, with the proof on every card. The old tables are still at `/admin/explore`.
+
+- **States:** Ready to sign (prepared by code, only a signature missing) · Needs you (a person must decide) · Blocked (a rule stops it, only the Direction unlocks) · Not yet (waiting period) · Closed · Done.
+- **Order:** collections by expected loss (amount x measured probability of paying late); billing by age of the visit; quotes: never sent first, then by amount and age.
+- **Rules in code, not in the model:** 6-week closing rule for billing (blocked beyond it, Direction unlocks by age bucket with a written reason), double signature from EUR 5,000 (a second, different signer), ±10% edit limit on billed amounts, billing amounts recomputed from the 2026 rate card. Messages are templates written by code; the optional AI rewrite sees placeholders only and may not write digits.
+- **Accessibility (autonomous work station):** skip link, landmarks, tablist with arrow keys, J/K/Enter/V/Esc shortcuts, aria-live announcements, 44 px targets, AA contrast, three text sizes, EN/FR toggle, queue + full detail side by side.
+- **Governance:** every decision goes through `checkDecision`, is journaled and append-only; batch signing (max 25) only on cards with no doubt flag; each card is journaled separately.
+- **Hours returned:** time standards (declared in the interviews or estimated) are editable by the Direction only, versioned and journaled; they are not measured.
+- **Honest limits:** demo = synthetic data, nothing is actually sent; the signer is a role chosen in the UI (server-side identity is a separate patch); "never invoiced" counts still need 30 cases checked by a Brévane person.
