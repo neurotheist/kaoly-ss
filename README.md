@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cockpit Brévane · Paris + Lyon, enfin une seule entreprise
 
-## Getting Started
+**Live app:** https://kaoly-ss.vercel.app (no login: pick a role)
+**Demo:** _(video link added before submission)_
+**Team:** Safaa & Sara · Kaoly hackathon, 19 Dec 2026
 
-First, run the development server:
+Brévane Froid & Cuisine (150 people, under court safeguard) runs two branches that were never integrated: Paris on Sellsy/Sage plus a mobile app, Lyon on EBP plus paper slips. Money leaks through visits that are never invoiced, warranties nobody claims, lapsed contracts and overdue leak checks. Cockpit Brévane merges both branches into one record. Clients and technicians **talk** to it. Specialised AI agents with locked permissions **draft**, code **computes every euro**, a person **signs**, and everything is **logged**.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+| Role | Page | What it does |
+|---|---|---|
+| Client | `/client` | Voice note (French) → summary, coverage, slot → **nothing is dispatched until the client taps Confirmer** |
+| Technician | `/tech` | Today's jobs + machine briefing → closes the visit by voice → report, contract check, warranty, invoice draft, part for next visit |
+| Administration | `/admin` | Action queue: sign live invoices; work the backlog (invoices to issue, reminders, warranties, contracts, leak checks, duplicates). Valider / Modifier / Refuser (reason required), journal, **Sage/EBP export** |
+| Direction | `/direction` | Loss waterfall clickable to source lines, Paris-vs-Lyon bottlenecks, reallocated-time sliders, risk ranking tested on history, **Confidence panel** |
+| Big screen | `/console` | The live chain Appel → … → Pièce dans la camionnette, every AI step with its output, permissions matrix, audit |
+| Offer | `/contrat`, `/dossier` | Results-based contract (under the €10k safeguard ceiling) and the one-page report for the court administrator |
+
+## How we built it with AI (and how the product works)
+
+```mermaid
+flowchart LR
+  subgraph BUILD["How we built it (19 Dec, 10:00 to 17:00)"]
+    direction TB
+    H1["Safaa and Sara<br/>case brief, interviews,<br/>product sheet (Fiche produit)"] --> CC["Claude Code (Claude Opus 5.5)<br/>pair-programmer in a cloud sandbox"]
+    DR[("Kaoly data room<br/>20 raw CSV + docs")] --> CC
+    CC -->|"pandas pipeline"| P1["pipeline/merge.py<br/>clean · SIRET/phone merge · roster for initials<br/>Lyon free-text machine linking"]
+    CC -->|"pandas pipeline"| P2["pipeline/backoffice.py<br/>rules replay (shadow mode) · action queue<br/>loss waterfall · risk backtest"]
+    CC -->|"Next.js + TS"| APP["App: 5 role screens<br/>agents · gatekeeper · rules engine"]
+    P1 & P2 --> T["Verification loops<br/>26 trap tests ×3 runs · shadow mode 97.8 %<br/>lint · type-check · build · live smoke tests"]
+    APP --> T
+    T -->|"git push"| GH["GitHub (public)"] -->|"auto deploy"| V["Vercel + Upstash Redis"]
+  end
+
+  subgraph RUN["How it works live"]
+    direction TB
+    VC["Client voice note"] & VT["Technician voice note"] --> STT["Browser speech-to-text (fr-FR)"]
+    STT --> RED["Redactor (code)<br/>names, phones → tokens"]
+    RED --> IA["Intake agent (AI)<br/>creates Request only"]
+    RED --> FA["Field agent (AI)<br/>creates VisitReport only"]
+    IA & FA --> MA["Matcher agent (AI)<br/>picks among candidates found by code"]
+    MA --> CF{"Client confirms?"}
+    MA --> BE["Billing engine (code)<br/>2026 rate card · contracts · warranty · ±10 % / doubt stop"]
+    BE --> FO["Forecast agent (AI)<br/>offer text only · weather + risk"]
+    BE --> ST["Stock (code)<br/>part for next visit → van list"]
+    CF -->|yes| DISP["Dispatch"]
+    FO & ST --> HU["Human signature<br/>Valider / Modifier / Refuser"]
+    HU --> J[("Journal + Sage/EBP export")]
+    GK["Gatekeeper: each actor may create ONE object type;<br/>every write, allowed or refused, is logged"] -.-> IA & FA & MA & BE & FO & ST & HU
+  end
+  V --> RUN
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### The four promises, and where to check them
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Promise | Mechanism | Where to verify |
+|---|---|---|
+| No invented number | Every amount is computed by `src/lib/rules.ts` from `rules/rates_2026.json`. AI output is schema-checked structured fields only | `/admin`, click any invoice line: each line names its rule |
+| No write without a signature | Agents can only create their own object type (`src/lib/gatekeeper.ts`); only a human creates an Approval | `/console` → Agents & permissions; the journal in `/admin` |
+| No surprise | Shadow mode replays the engine on **28,347 real Paris invoices: 97.8 % agree (±10 %)**; each disagreement is listed | `/direction` → Confidence panel; `pipeline/backoffice.py` |
+| No action on a doubt | Machine not found, match < 60 %, part not in catalogue, amount > ±10 % from the grid → blocked, a person must write what they checked | `src/lib/selftest.ts`, re-run live 3× at `/api/confidence` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+What we admit: speech-to-text can be wrong, so every dictation is shown before signature. In Lyon, contract coverage is judged by client code (approximate).
 
-## Learn More
+## Data pipeline (run once, outputs committed in `data/`)
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+python3 -I pipeline/merge.py      <kaoly-data-room>/data   # one record: 5,381 client rows → 5,290 clients (38 cross-branch)
+python3 -I pipeline/backoffice.py <kaoly-data-room>/data   # shadow mode, action queue, losses, bottlenecks, risk backtest
+python3 -I pipeline/forecast.py   <kaoly-data-room>/data   # revenue opportunities
+python3 -I pipeline/test_traps.py <kaoly-data-room>/data 3 # data trap bench, 3 runs
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Run locally
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+cp .env.example .env.local   # ANTHROPIC_API_KEY, optional KV_REST_API_URL / KV_REST_API_TOKEN (Upstash)
+npm run dev
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Stack: Next.js 16 (App Router) · TypeScript · Tailwind · Anthropic SDK (`claude-opus-5-5`, structured outputs) · Upstash Redis · Open-Meteo · Python/pandas. All data is the synthetic Kaoly data room. No real person is contacted.
