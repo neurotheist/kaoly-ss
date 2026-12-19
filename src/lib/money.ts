@@ -1,15 +1,15 @@
 // One definition of "euros", used on every screen.
 // signed = every amount a person validated. saved = only what Brévane would have lost without the tool
 // (visits 14+ days without invoice, warranties, invoices never reminded, lapsed contracts won back).
-import { actions } from "./data";
+import { deskFile } from "./data";
 import type { Decision } from "./store";
 
 const counts = (d: Decision) => d.decision !== "refuse" && !["cancelled", "pending_second"].includes((d as { status?: string }).status ?? "");
 
 export function tally(decisions: Decision[]) {
   const ok = decisions.filter(counts);
-  const inv = new Map((actions().invoices?.items ?? []).map((i) => [String(i.id), Number(i.age_days ?? 0)]));
-  const rem = new Map((actions().reminders?.items ?? []).map((i) => [String(i.id), Number(i.reminders ?? 0)]));
+  const inv = new Map(deskFile().invoices.map((i) => [i.id, Number(i.age_days ?? 0)]));
+  const rem = new Map(deskFile().reminders.map((i) => [i.id, Number(i.reminders ?? 0)]));
   const saved = ok.filter((d) =>
     (d.tab === "invoices" && (inv.get(d.id) ?? 0) >= 14) ||
     d.tab === "warranties" ||

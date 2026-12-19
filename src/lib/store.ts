@@ -92,6 +92,8 @@ export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36).to
 export type Decision = {
   id: string; tab: string; decision: "validate" | "modify" | "refuse"; amount: number; grid_amount: number;
   reason?: string; at: string; by: string; label?: string; branch?: string; client?: string;
+  /** over the signature threshold: the first signer leaves it pending; a different second signer makes it final */
+  status?: "pending_second"; second_by?: string; second_at?: string;
 };
 export type JournalEntry = { at: string; actor: string; action: string; object: string; id: string; detail?: string; model?: string };
 
@@ -230,4 +232,34 @@ export async function techEdits(): Promise<Record<string, TechEdit>> {
     return Object.fromEntries(Object.entries(h).map(([k, v]) => [k, typeof v === "string" ? JSON.parse(v) : v]));
   }
   return Object.fromEntries(teMem);
+}
+
+// ---------------- Administration desks: rule lifts and time standards, both signed by the Direction, both append-only
+export type Lift = { bucket: string; by: string; at: string; reason: string };
+const gl = globalThis as unknown as { __lifts?: Lift[]; __std?: StandardSet[] };
+const liftMem = (gl.__lifts ??= []);
+export async function listLifts(): Promise<Lift[]> {
+  if (redis) {
+    const v = await redis.lrange<string | Lift>("lifts", 0, -1);
+    return v.map((x) => (typeof x === "string" ? JSON.parse(x) : x));
+  }
+  return [...liftMem];
+}
+export async function saveLift(l: Lift) {
+  if (redis) await redis.lpush("lifts", JSON.stringify(l));
+  else liftMem.unshift(l);
+}
+
+export type StandardSet = { version: number; minutes: Record<string, { manual: number; tool: number }>; by: string; at: string; reason: string };
+const stdMem = (gl.__std ??= []);
+export async function listStandardSets(): Promise<StandardSet[]> {
+  if (redis) {
+    const v = await redis.lrange<string | StandardSet>("standards", 0, -1);
+    return v.map((x) => (typeof x === "string" ? JSON.parse(x) : x));
+  }
+  return [...stdMem];
+}
+export async function saveStandardSet(s: StandardSet) {
+  if (redis) await redis.lpush("standards", JSON.stringify(s));
+  else stdMem.unshift(s);
 }

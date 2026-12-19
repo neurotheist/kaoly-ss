@@ -109,3 +109,11 @@ export type Receivables = {
   lines: Record<string, { id: string; branch: string; amount: number; due: string; days_late: number; reminders: number }[]>;
 };
 export const receivables = () => load<Receivables>("receivables");
+
+// ---------- administration desks (pipeline/backoffice.py → data/desk.json): every line, not just the first 120-200 of actions.json
+export type DeskReminder = { id: string; branch: string; client: string; client_id: string | null; client_name: string | null; amount: number; days_late: number; reminders: number; due: string | null; grade: string };
+export type DeskInvoice = { id: string; branch: string; client: string; client_id: string | null; client_name: string | null; date: string | null; kind: string; tier: string; hours: number; parts_eur: number; amount: number; within_6w: boolean; age_days: number | null };
+export type DeskQuote = { id: string; client: string; client_id: string | null; client_name: string | null; branch: string; object: string; amount: number; sent: string | null; asked: string | null; age_days: number; status: string; origin: string };
+export type DeskWarranty = { id: string; visit: string; machine: string; brand: string; part: string; date: string | null; installed: string | null; amount: number; in_time: boolean; age_days: number | null };
+export type DeskFile = { as_of: string; reminders: DeskReminder[]; invoices: DeskInvoice[]; quotes: DeskQuote[]; warranties: DeskWarranty[] };
+export const deskFile = () => load<DeskFile>("desk");

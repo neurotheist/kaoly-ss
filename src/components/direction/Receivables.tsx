@@ -74,7 +74,7 @@ export function ReceivablesView({ rec, why }: { rec: Rec; why: (id: string) => v
             <li className="rounded-xl bg-white/[0.05] p-3"><b>2 · Jamais relancées, de 0 à 90 jours</b><div className="tabular-nums">{keur(young)} · {num(youngN)} factures</div><div className="text-sm text-slate-400">La masse : aucune relance aujourd&apos;hui, même pour les petits montants.</div></li>
             <li className="rounded-xl bg-white/[0.05] p-3"><b>3 · Déjà relancées, impayées de plus de 60 jours</b><div className="tabular-nums">{keur(asked)} · {num(askedN)} factures</div><div className="text-sm text-slate-400">Appel de la DAF, puis mise en demeure.</div></li>
           </ol>
-          <Link href="/admin" className="mt-3 inline-flex items-center gap-1 text-[15px] font-medium text-sky-300">Préparer les relances dans la file d&apos;actions <ArrowRight size={16} /></Link>
+          <Link href="/admin?desk=collections" className="mt-3 inline-flex items-center gap-1 text-[15px] font-medium text-sky-300">Préparer les relances dans la file d&apos;actions <ArrowRight size={16} /></Link>
         </Card>
       </div>
 

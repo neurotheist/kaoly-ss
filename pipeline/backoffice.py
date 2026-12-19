@@ -598,6 +598,28 @@ def clean(o):
     return o
 
 
+# =============================================================== FULL LISTS FOR THE ADMINISTRATION DESKS (data/desk.json)
+# actions.json keeps the first 120-200 lines per tab; the desks need every line so that groups and totals are exact.
+def _nm(code):
+    return src_name.get(code, (None, None))
+desk = {
+    "as_of": str(TODAY.date()),
+    "reminders": [{"id": x.id, "branch": x.branch, "client": x.client, "client_id": _nm(x.client)[0], "client_name": _nm(x.client)[1],
+                   "amount": round(float(x.amount), 2), "days_late": int(x.days_late), "reminders": int(x.reminders),
+                   "due": str(x.due.date()) if pd.notna(x.due) else None, "grade": score_of.get(x.client, "?")}
+                  for x in od.sort_values(["id"]).itertuples()],
+    "invoices": [dict(inv_item(x), client_id=_nm(x.client)[0], client_name=_nm(x.client)[1]) for x in un.sort_values(["id"]).itertuples()],
+    "quotes": [{"id": x.devis_id, "client": x.client_ref, "client_id": _nm(x.client_ref)[0], "client_name": _nm(x.client_ref)[1], "branch": x.branch,
+                "object": x.objet, "amount": round(float(x.montant_ht), 2), "sent": str(x.sent.date()) if pd.notna(x.sent) else None,
+                "asked": str(x.asked.date()) if pd.notna(x.asked) else None, "age_days": int(x.age), "status": x.statut, "origin": x.origine}
+               for x in open_q.sort_values(["devis_id"]).itertuples()],
+    "warranties": [{"id": f"{x.intervention_id}/{x.ref_piece}", "visit": x.intervention_id, "machine": x.equipement_id, "brand": x.marque,
+                    "part": x.ref_piece, "date": str(x.start.date()) if pd.notna(x.start) else None, "installed": str(x.installed.date()) if pd.notna(x.installed) else None,
+                    "amount": float(x.claim), "in_time": bool(x.in_time), "age_days": int(x.age) if pd.notna(x.age) else None}
+                   for x in miss.sort_values(["intervention_id", "ref_piece"]).itertuples()],
+}
+(OUT / "desk.json").write_text(json.dumps(clean(desk), ensure_ascii=False, default=str, allow_nan=False, separators=(",", ":")))
+
 for name, obj in [("shadow", shadow), ("actions", actions), ("losses", losses)]:
     (OUT / f"{name}.json").write_text(json.dumps(clean(obj), ensure_ascii=False, default=str, allow_nan=False))
 print(json.dumps({"shadow": {k: shadow[k] for k in ("invoices_replayed", "agreement_rate", "agreement_rate_with_saturday")},
