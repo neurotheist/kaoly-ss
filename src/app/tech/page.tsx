@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, ChevronRight, Clock, History, Loader2, MapPin, Package, Snowflake, Wrench } from "lucide-react";
+import { ArrowLeft, Check, Clock, History, Loader2, MapPin, Package, Snowflake } from "lucide-react";
 import { Voice } from "@/components/Voice";
 import { post, usePoll } from "@/lib/useApi";
 import type { Job } from "@/lib/store";
@@ -25,6 +25,8 @@ export default function TechPage() {
   const [techId, setTechId] = useState<string>("");
   const [jobId, setJobId] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
+  const [selDay, setSelDay] = useState<string | null>(null);
+  const [doneIds, setDoneIds] = useState<string[]>([]);
 
   const techs = meta?.techs ?? [];
   const tech = techs.find((t) => t.id === techId) ?? techs[0];
@@ -32,6 +34,7 @@ export default function TechPage() {
     const saved = localStorage.getItem("tech");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restore last technician
     if (saved) setTechId(saved);
+    setDoneIds(JSON.parse(localStorage.getItem("doneJobs") ?? "[]"));
   }, []);
 
   const jobs = useMemo(() => (meta?.schedule ?? []).filter((j) => j.tech_id === tech?.id).sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot)), [meta, tech]);
@@ -41,6 +44,11 @@ export default function TechPage() {
   async function send(text: string) {
     const r = await post<{ id: string }>("/api/voice", { kind: "tech_report", transcript: text, techId: tech?.id, scheduledId: job?.id });
     setSent(r.id);
+    if (job) {
+      const next = [...new Set([...doneIds, job.id])];
+      setDoneIds(next);
+      localStorage.setItem("doneJobs", JSON.stringify(next));
+    }
   }
 
   if (!meta) return <Shell><Loader2 className="mx-auto mt-24 animate-spin text-sky-600" /></Shell>;
@@ -79,7 +87,7 @@ export default function TechPage() {
     const m = job.machine;
     return (
       <Shell>
-        <button onClick={() => setJobId(null)} className="mb-3 flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={16} /> Mes interventions</button>
+        <button onClick={() => setJobId(null)} className="mb-3 flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={16} /> Mon planning</button>
         <div className="rounded-2xl bg-slate-900 p-4 text-white">
           <div className="flex items-center gap-2 text-xs text-sky-300"><Clock size={13} /> {job.date} · {job.slot} · {TYPE_FR[job.type] ?? job.type} · {job.priority}</div>
           <h1 className="mt-1 text-lg font-semibold">{job.client_name}</h1>
@@ -106,33 +114,89 @@ export default function TechPage() {
     );
   }
 
-  // ---- job list
+  // ---- agenda (Google-Calendar-like day view)
+  // the working week (Mon to Fri) around the scheduled jobs, empty days included
+  const first = jobs.length ? new Date(jobs[0].date + "T12:00:00") : new Date();
+  const monday = new Date(first); monday.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+  const days = Array.from({ length: 5 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d.toISOString().slice(0, 10); });
+  const firstWithJobs = days.find((d) => jobs.some((j) => j.date === d)) ?? days[0];
+  const day = days.includes(selDay ?? "") ? selDay! : firstWithJobs;
+  const todays = jobs.filter((j) => j.date === day);
+  const H0 = 8, H1 = 18, PX = 60; // 08:00 to 18:00, 60 px per hour
+  const toH = (t: string) => { const [h, m] = t.split(":").map(Number); return h + m / 60; };
+  // place overlapping slots side by side
+  const placed = todays.map((j) => { const [a, b] = j.slot.split("-"); return { j, a: toH(a), b: toH(b) }; });
+  const cols = placed.map((x, i) => placed.slice(0, i).filter((y) => y.a < x.b && x.a < y.b).length);
+  const widths = placed.map((x) => placed.filter((y) => y.a < x.b && x.a < y.b).length);
   return (
     <Shell>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between">
         <div>
           <div className="text-xs text-slate-500">Bonjour</div>
           <select value={tech?.id} onChange={(e) => { setTechId(e.target.value); localStorage.setItem("tech", e.target.value); }} className="-ml-1 bg-transparent text-lg font-semibold outline-none">
             {techs.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.branch})</option>)}
           </select>
         </div>
-        <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-medium text-sky-700">{jobs.length} interventions</span>
+        <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-medium text-sky-700">{jobs.length} cette semaine</span>
       </div>
-      <div className="space-y-2">
-        {jobs.map((j) => (
-          <button key={j.id} onClick={() => setJobId(j.id)} className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm active:scale-[0.99]">
-            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${j.priority === "P1" ? "bg-red-50 text-red-600" : "bg-sky-50 text-sky-700"}`}><Wrench size={18} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{j.client_name}</span>
-              <span className="block truncate text-xs text-slate-500">{j.date.slice(5)} · {j.slot} · {TYPE_FR[j.type] ?? j.type} · {j.machine?.type}</span>
-            </span>
-            <ChevronRight size={18} className="text-slate-300" />
-          </button>
+
+      {/* day strip */}
+      <div className="mb-3 flex gap-1.5 overflow-x-auto">
+        {days.map((d) => {
+          const dt = new Date(d + "T12:00:00");
+          const n = jobs.filter((j) => j.date === d).length;
+          return (
+            <button key={d} onClick={() => setSelDay(d)} className={`flex min-w-14 flex-1 flex-col items-center rounded-2xl px-3 py-2 ${d === day ? "bg-sky-600 text-white" : "bg-white text-slate-600"}`}>
+              <span className="text-[11px] uppercase">{dt.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}</span>
+              <span className="text-lg font-semibold leading-tight">{dt.getDate()}</span>
+              <span className={`mt-0.5 h-1.5 w-1.5 rounded-full ${n ? (d === day ? "bg-white" : "bg-sky-500") : "bg-transparent"}`} />
+            </button>
+          );
+        })}
+      </div>
+      <div className="mb-2 text-sm font-semibold capitalize text-slate-700">{day ? new Date(day + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : ""}</div>
+
+      {/* time grid */}
+      <div className="relative rounded-2xl border border-slate-200 bg-white" style={{ height: (H1 - H0) * PX + 16 }}>
+        {Array.from({ length: H1 - H0 + 1 }, (_, i) => (
+          <div key={i} className="absolute left-0 right-0 flex items-start" style={{ top: 8 + i * PX }}>
+            <span className="-mt-2 w-12 pr-2 text-right text-[11px] text-slate-400">{String(H0 + i).padStart(2, "0")}:00</span>
+            <span className="flex-1 border-t border-slate-100" />
+          </div>
         ))}
+        {placed.map(({ j, a, b }, i) => {
+          const st = TASK[j.type] ?? TASK.breakdown;
+          const finished = doneIds.includes(j.id);
+          return (
+            <button key={j.id} onClick={() => setJobId(j.id)}
+              className={`absolute overflow-hidden rounded-xl border-l-4 p-2 text-left shadow-sm transition active:scale-[0.98] ${finished ? "border-emerald-500 bg-emerald-50 opacity-70" : st.cls}`}
+              style={{ top: 8 + (a - H0) * PX + 2, height: (b - a) * PX - 4, left: `calc(3.25rem + (100% - 3.75rem) * ${cols[i] / widths[i]})`, width: `calc((100% - 3.75rem) / ${widths[i]} - 4px)` }}>
+              <div className="flex items-center gap-1 text-[11px] font-medium opacity-80">
+                {j.slot.replace("-", " – ")}
+                {j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">URGENT</span>}
+                {finished && <Check size={12} className="text-emerald-600" />}
+              </div>
+              <div className="mt-0.5 text-[13px] font-semibold leading-tight">{st.verb(j)}</div>
+              <div className="mt-0.5 truncate text-[11px] opacity-80">{j.client_name}</div>
+              {j.awaiting_part && <div className="mt-1 flex items-center gap-1 truncate text-[11px] font-medium"><Package size={11} className="shrink-0" /> {j.awaiting_part}</div>}
+            </button>
+          );
+        })}
+        {todays.length === 0 && <div className="absolute inset-0 grid place-items-center text-sm text-slate-400">Aucune intervention ce jour</div>}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate-500">
+        {Object.entries(TASK).map(([k, v]) => <span key={k} className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-sm ${v.dot}`} />{v.label}</span>)}
       </div>
     </Shell>
   );
 }
+
+const TASK: Record<string, { label: string; cls: string; dot: string; verb: (j: Sched) => string }> = {
+  breakdown: { label: "Dépannage", cls: "border-red-500 bg-red-50 text-red-900", dot: "bg-red-500", verb: (j) => `Dépanner : ${j.machine?.type.toLowerCase() ?? "équipement"}` },
+  return: { label: "Retour avec pièce", cls: "border-amber-500 bg-amber-50 text-amber-900", dot: "bg-amber-500", verb: (j) => `Revenir finir : ${j.machine?.type.toLowerCase() ?? "équipement"}` },
+  preventive: { label: "Entretien préventif", cls: "border-emerald-600 bg-emerald-50 text-emerald-900", dot: "bg-emerald-600", verb: (j) => `Entretien : ${j.machine?.type.toLowerCase() ?? "équipement"}` },
+  leak_check: { label: "Contrôle d'étanchéité", cls: "border-violet-500 bg-violet-50 text-violet-900", dot: "bg-violet-500", verb: () => "Contrôle d'étanchéité" },
+};
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (

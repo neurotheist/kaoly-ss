@@ -56,10 +56,10 @@ export function redact(text: string): {
 const RATES = RULES.branches;
 export function coverageText(tier: string | null | undefined, branch: "Paris" | "Lyon") {
   const r = RATES[branch];
-  if (tier === "Premium") return "travel, labour and parts included";
-  if (tier === "Confort") return "travel and labour included, parts billed";
-  if (tier) return "travel included, labour and parts billed";
-  return `out of contract: €${r.travel} travel + €${r.hour}/h + parts (${branch} 2026 grid)`;
+  if (tier === "Premium") return "déplacement, main-d'œuvre et pièces inclus";
+  if (tier === "Confort") return "déplacement et main-d'œuvre inclus, pièces facturées";
+  if (tier) return "déplacement inclus, main-d'œuvre et pièces facturées";
+  return `hors contrat : ${r.travel} € de déplacement + ${r.hour} €/h + pièces (grille ${branch} 2026)`;
 }
 
 export function bill(
