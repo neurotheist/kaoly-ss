@@ -171,6 +171,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
         {d?.error && <p className="p-6">{d.error}</p>}
         {c && (
           <div className="space-y-5 p-6">
+            {d.payment_first && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-900"><b>Payment first.</b> This client pays very late (score D) and has overdue invoices. Urgent breakdowns are still served; non-urgent visits and quotes need payment or a deposit. {d.money && <a href="/collect" className="font-medium underline">Open collections</a>}</p>}
             <p className="flex items-start gap-2 text-sm text-slate-600"><MapPin size={16} className="mt-0.5 shrink-0" />{c.address}{c.contact ? ` · contact ${c.contact}` : ""}{c.phone ? ` · ${c.phone}` : ""}</p>
 
             <section className="rounded-3xl bg-white p-5 ring-1 ring-slate-200">

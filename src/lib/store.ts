@@ -153,10 +153,11 @@ export async function saveAssumptionSet(s: AssumptionSet) {
 export async function clearDecisions(): Promise<string> {
   const tag = new Date().toISOString();
   if (redis) {
-    for (const k of ["decisions", "drafts", "email_jobs", "journal"]) if (await redis.exists(k)) await redis.rename(k, `${k}:archive:${tag}`);
+    for (const k of ["decisions", "drafts", "email_jobs", "journal", "collect_steps"]) if (await redis.exists(k)) await redis.rename(k, `${k}:archive:${tag}`);
   } else {
     decMem.clear();
     draftMem.clear();
+    collectMem.clear();
     jrMem.splice(0);
   }
   return tag;
@@ -262,4 +263,22 @@ export async function listStandardSets(): Promise<StandardSet[]> {
 export async function saveStandardSet(s: StandardSet) {
   if (redis) await redis.lpush("standards", JSON.stringify(s));
   else stdMem.unshift(s);
+}
+
+// ---------------- Collections by payer score: the steps signed for each client (never overwritten, appended)
+export type CollectDone = { step: number; kind: "reminder" | "firm" | "call" | "notice"; at: string; by: string; eur: number; invoices: number; note?: string; instalments?: number };
+const gc = globalThis as unknown as { __collect?: Map<string, CollectDone[]> };
+const collectMem = (gc.__collect ??= new Map());
+export async function collectLog(): Promise<Record<string, CollectDone[]>> {
+  if (redis) {
+    const h = await redis.hgetall<Record<string, string | CollectDone[]>>("collect_steps");
+    return Object.fromEntries(Object.entries(h ?? {}).map(([k, v]) => [k, typeof v === "string" ? JSON.parse(v) : v]));
+  }
+  return Object.fromEntries(collectMem);
+}
+export async function addCollectStep(client: string, d: CollectDone) {
+  const cur = (await collectLog())[client] ?? [];
+  const next = [...cur, d];
+  if (redis) await redis.hset("collect_steps", { [client]: JSON.stringify(next) });
+  else collectMem.set(client, next);
 }

@@ -1,3 +1,4 @@
+import { paymentFirst } from "@/lib/collect/policy";
 import { connection } from "next/server";
 import { clientById, losses, machineById, mergeReport, partByRef, schedule, staff, history } from "@/lib/data";
 import { PERMISSIONS } from "@/lib/gatekeeper";
@@ -17,6 +18,7 @@ export async function GET() {
       machine: m ? { type: m.type, location: m.location, brand: m.brand, model: m.model, refrigerant: m.refrigerant, installed: m.installed, breakdowns: m.breakdowns, returns: m.returns } : null,
       client_address: c?.address ?? null,
       client_sources: c?.sources ?? [],
+      payment_first: paymentFirst(j.client_id),
       awaiting_part_label: j.awaiting_part ? partByRef(j.awaiting_part)?.label ?? null : null,
       history: (history()[j.machine_id] ?? []).map(([d, t, r]) => `${d} · ${HIST_FR[t] ?? t} · ${r}`),
     };
@@ -29,7 +31,7 @@ export async function GET() {
       id: a.job_id, date: a.date, slot: a.slot, branch: a.branch as "Paris" | "Lyon", client_id: a.client_id ?? "", client_name: a.client_name, machine_id: a.machine_id ?? "",
       type: "breakdown", priority: a.priority, tech_id: a.tech_id, status: "planifiee", awaiting_part: null, note: a.symptom,
       machine: m ? { type: m.type, location: m.location, brand: m.brand, model: m.model, refrigerant: m.refrigerant, installed: m.installed, breakdowns: m.breakdowns, returns: m.returns } : null,
-      client_address: c?.address ?? null, client_sources: c?.sources ?? [], awaiting_part_label: null,
+      client_address: c?.address ?? null, client_sources: c?.sources ?? [], payment_first: paymentFirst(a.client_id), awaiting_part_label: null,
       history: a.machine_id ? (history()[a.machine_id] ?? []).map(([d, t, r]) => `${d} · ${HIST_FR[t] ?? t} · ${r}`) : [],
       live: { tracking: a.tracking, reasons: a.reasons },
     } as (typeof sched)[number]);

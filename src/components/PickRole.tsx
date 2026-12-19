@@ -11,7 +11,7 @@ const PEOPLE: P[] = [
   { who: "I'm a technician", role: "technician", icon: Wrench, tone: "from-sky-50 to-cyan-50 text-sky-700",
     actions: [["My schedule today", "/tech"], ["Dictate a report", "/tech"], ["Look up a client's machines", "/clients"]] },
   { who: "Back office, contracts, billing", role: "backoffice", icon: ClipboardCheck, tone: "from-indigo-50 to-sky-50 text-indigo-700",
-    actions: [["My work queue", "/admin"], ["Client files and contracts", "/clients"], ["Client emails", "/boite"]] },
+    actions: [["My work queue", "/admin"], ["Collections by payer score", "/collect"], ["Client files and contracts", "/clients"]] },
   { who: "Planner, team lead", role: "planner", icon: CalendarClock, tone: "from-cyan-50 to-teal-50 text-cyan-700",
     actions: [["Technicians and availability", "/techniciens"], ["New requests by email", "/boite"], ["Client files", "/clients"]] },
   { who: "CEO, management", role: "management", icon: BarChart3, tone: "from-violet-50 to-indigo-50 text-violet-700",

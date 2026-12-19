@@ -74,7 +74,7 @@ export function ReceivablesView({ rec, why }: { rec: Rec; why: (id: string) => v
             <li className="rounded-xl bg-white p-3"><b>2 · Never reminded, 0 to 90 days</b><div className="tabular-nums">{keur(young)} · {num(youngN)} invoices</div><div className="text-sm text-slate-500">The bulk: no reminder today, even for small amounts.</div></li>
             <li className="rounded-xl bg-white p-3"><b>3 · Already reminded, unpaid over 60 days</b><div className="tabular-nums">{keur(asked)} · {num(askedN)} invoices</div><div className="text-sm text-slate-500">Call from the CFO, then formal notice.</div></li>
           </ol>
-          <Link href="/admin?desk=collections" className="mt-3 inline-flex items-center gap-1 text-[15px] font-medium text-sky-700">Prepare the reminders in the action queue <ArrowRight size={16} /></Link>
+          <Link href="/collect" className="mt-3 inline-flex items-center gap-1 text-[15px] font-medium text-sky-700">Open collections by payer score <ArrowRight size={16} /></Link>
         </Card>
       </div>
 

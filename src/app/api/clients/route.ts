@@ -3,6 +3,7 @@ import path from "node:path";
 import { clients, clientById, contracts, deskFile, history, machinesOf } from "@/lib/data";
 import { guard, roleOf } from "@/lib/auth";
 import type { Contract } from "@/lib/ontology";
+import { paymentFirst } from "@/lib/collect/policy";
 
 export const dynamic = "force-dynamic";
 
@@ -92,7 +93,7 @@ function detail(id: string, money: boolean) {
   const d = deskFile();
   const base = { client: { ...c, phone: c.phone ? c.phone.slice(0, 2) + " •• •• •• " + c.phone.slice(-2) : null }, contracts: ks,
     machines: ms.map((m) => ({ id: m.id, type: m.type, brand: m.brand, model: m.model, installed: m.installed, refrigerant: m.refrigerant, last_visit: m.last_visit, breakdowns: m.breakdowns, visits: m.visits, contract_id: m.contract_id })),
-    jobs, money };
+    jobs, money, payment_first: paymentFirst(id) };
   if (!money) return base;
   return { ...base, payer: s.payer[id] ?? null,
     overdue: d.reminders.filter((x) => x.client_id === id).sort((a, b) => b.days_late - a.days_late),

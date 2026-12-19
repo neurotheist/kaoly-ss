@@ -69,6 +69,15 @@ All 5,290 merged clients (Paris Sellsy + Lyon EBP), searchable by name or code, 
 - **Contract margin**: Paris contracts with visit records. Price + extra jobs minus (travel + time on site at full hourly cost + parts at purchase price), per year.
 - **Rights, on the server**: any chosen role can open a file (`clients.view`); the payer score, margins and invoices are sent only to Back office and Management. Technicians get machines and history, no money. Phone numbers are masked.
 
+## Collections by payer score (`/collect`)
+
+Each client with overdue invoices gets the steps its payer score calls for (`src/lib/collect/policy.ts`):
+- **A and B** (pay on time or nearly): one polite reminder at the due date.
+- **C** (often late): a note 3 days before the due date, then day 15 and day 30, with a payment link.
+- **D** (very late): a note 5 days before, a firm reminder at day 10 with an offer to pay in 2 or 3 instalments, a phone call task at day 30 (the caller must write what the client said), a formal notice at day 45 signed one by one.
+- **Next visit for D clients**: urgent breakdowns are still served; non-urgent visits and quotes need payment or a deposit. The technician's job card and the client file show "Payment first".
+- Code picks the step and writes every amount, date and invoice number. The AI may only adapt the tone (it sees placeholders and may not write digits). Formal notices and call scripts are code only. A person with the Back office or Management role signs; reminders can be signed in batches of 50, calls and notices one at a time. Demo: signing writes to the journal, nothing is sent.
+
 ## Data pipeline (run once, outputs committed in `data/`)
 
 ```bash

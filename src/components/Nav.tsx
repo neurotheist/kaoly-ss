@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BookUser, ClipboardCheck, Handshake, Home, Inbox, LayoutGrid, MonitorPlay, Phone, RotateCcw, Users, Wrench, X } from "lucide-react";
+import { BarChart3, BookUser, HandCoins, ClipboardCheck, Handshake, Home, Inbox, LayoutGrid, MonitorPlay, Phone, RotateCcw, Users, Wrench, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ROLE_UI, useRole, type RoleKey } from "@/components/Role";
 
@@ -16,6 +16,7 @@ const PAGES = [
   { h: "/console", l: "Big screen", icon: MonitorPlay, step: "3 · Close" },
   { h: "/admin", l: "Back office", icon: ClipboardCheck, step: "4 · Collect" },
   { h: "/clients", l: "Clients", icon: BookUser, step: "Files" },
+  { h: "/collect", l: "Collections", icon: HandCoins, step: "4 · Collect" },
   { h: "/direction", l: "Management", icon: BarChart3, step: "5 · Grow" },
   { h: "/contrat", l: "Our offer", icon: Handshake, step: "" },
 ];
