@@ -12,6 +12,7 @@ export type Actor =
   | "Billing engine (code)"
   | "Stock (code)"
   | "Relance agent (AI)"
+  | "Reception agent (AI)"
   | "Forecast agent (AI)"
   | "Client"
   | "Dispatcher (human)"
@@ -24,6 +25,7 @@ export const PERMISSIONS: Record<Actor, { creates: ObjectType[]; reads: string; 
   "Matcher agent (AI)": { creates: ["Match"], reads: "candidate clients & machines (no personal data)", ai: true },
   "Billing engine (code)": { creates: ["InvoiceDraft"], reads: "visit report + contract + price list", ai: false },
   "Stock (code)": { creates: ["VanPick"], reads: "visit report + parts catalogue + machine brand", ai: false },
+  "Reception agent (AI)": { creates: ["CallTurn"], reads: "the redacted phone conversation so far", ai: true },
   "Relance agent (AI)": { creates: ["ClientMessage"], reads: "situation + placeholders only (no amounts, no contact names)", ai: true },
   "Forecast agent (AI)": { creates: ["Offer"], reads: "machine history + weather forecast", ai: true },
   Client: { creates: ["Confirmation"], reads: "their own request", ai: false },

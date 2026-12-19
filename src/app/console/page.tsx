@@ -98,7 +98,16 @@ export default function Console() {
               <>
                 <div className="mb-4">
                   <div className="text-xs text-slate-400">{job.id} · {job.kind === "client_request" ? "Client voice request" : "Technician voice report"}</div>
-                  <blockquote className="mt-2 rounded-xl bg-black/30 p-3 text-[15px] italic leading-relaxed text-slate-100">“{job.transcript}”</blockquote>
+                  {job.call ? (
+                    <div className="mt-2 space-y-1.5 rounded-xl bg-black/30 p-3 text-[14px] leading-relaxed">
+                      <div className="text-[11px] uppercase tracking-wide text-emerald-300">📞 Appel en direct · agent d&apos;accueil</div>
+                      {job.call.map((t, i) => (
+                        <div key={i} className={t.who === "ai" ? "text-sky-200" : "italic text-slate-100"}><b className="not-italic text-slate-400">{t.who === "ai" ? "Assistant" : "Client"} :</b> {t.text}</div>
+                      ))}
+                    </div>
+                  ) : (
+                    <blockquote className="mt-2 rounded-xl bg-black/30 p-3 text-[15px] italic leading-relaxed text-slate-100">“{job.transcript}”</blockquote>
+                  )}
                 </div>
                 <ol className="space-y-2">
                   {job.steps.map((s, i) => <StepRow key={s.key} s={s} i={i} job={job} />)}

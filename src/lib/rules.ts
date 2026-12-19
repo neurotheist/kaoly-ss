@@ -72,8 +72,8 @@ export function bill(
 ): InvoiceDraft {
   const warranty: InvoiceDraft["warranty"] = [];
   const blocked: string[] = [];
-  if (!machine) blocked.push("Machine not identified: a person must check before anything is proposed");
-  else if (matchConfidence < 0.6) blocked.push(`Machine match uncertain (${Math.round(matchConfidence * 100)}%): sent to a person`);
+  if (!machine) blocked.push("Machine non identifiée : une personne doit vérifier avant toute proposition");
+  else if (matchConfidence < 0.6) blocked.push(`Rapprochement machine incertain (${Math.round(matchConfidence * 100)} %) : envoyé à une personne`);
   const r = RATES[branch];
   const tier = contract?.tier ?? "Hors contrat";
   const lines: InvoiceLine[] = [];
@@ -87,24 +87,24 @@ export function bill(
     total: travelCovered ? 0 : r.travel,
     covered: travelCovered,
     rule: isReturn
-      ? "Return visit: travel never re-billed"
+      ? "Revisite : déplacement jamais refacturé"
       : contract
-        ? `Travel included in ${tier}`
-        : "Out-of-contract flat travel fee",
+        ? `Déplacement inclus (${tier})`
+        : "Forfait déplacement hors contrat",
   });
 
   const hours = Math.max(1, Math.ceil((report.minutes_on_site || 60) / 30) / 2);
   const laborCovered =
     contract?.tier === "Confort" || contract?.tier === "Premium";
   lines.push({
-    label: `Main-d'œuvre (${hours} h)`,
+    label: `Main-d'œuvre (${String(hours).replace(".", ",")} h)`,
     qty: hours,
     unit: r.hour,
     total: laborCovered ? 0 : +(hours * r.hour).toFixed(2),
     covered: laborCovered,
     rule: laborCovered
-      ? `Labour included in ${tier}`
-      : "Billed per half-hour started, 1 h minimum",
+      ? `Main-d'œuvre incluse (${tier})`
+      : "Par demi-heure entamée, 1 h minimum",
   });
 
   const partsCovered = contract?.tier === "Premium";
@@ -113,7 +113,7 @@ export function bill(
       partByRef(p.ref_or_label.toUpperCase()) ??
       searchParts(p.ref_or_label, 1)[0];
     if (!found) {
-      blocked.push(`Part "${p.ref_or_label}" not found in the catalogue: a person must price it`);
+      blocked.push(`Pièce « ${p.ref_or_label} » absente du catalogue : une personne doit la chiffrer`);
       continue;
     }
     // Manufacturer warranty (garanties_fabricants.md): non-consumable part on a machine still under warranty
@@ -137,22 +137,22 @@ export function bill(
       total: partsCovered ? 0 : +((p.qty || 1) * found.price).toFixed(2),
       covered: partsCovered,
       rule: partsCovered
-        ? "Parts included in Premium"
-        : "Catalog selling price",
+        ? "Pièces incluses (Premium)"
+        : "Prix de vente catalogue",
     });
   }
   if (report.outcome === "piece_a_commander")
     notes.push(
-      "Part to order: return visit to schedule (travel will not be re-billed).",
+      "Pièce à commander : revisite à planifier (déplacement non refacturé).",
     );
   if (!contract)
     notes.push(
-      "Out-of-contract client: Confort contract offer suggested by Forecast agent.",
+      "Client hors contrat : offre de contrat proposée par l'agent de prévision.",
     );
 
   if (new Date().getDay() === 6)
-    notes.push("Saturday: +50% labour surcharge possible (shown as a hypothesis, not applied).");
-  notes.push(`Late-billing rule: must be invoiced within ${RULES.late_billing_weeks} weeks, so it is prepared today.`);
+    notes.push("Samedi : majoration de 50 % possible sur la main-d'œuvre (hypothèse, non appliquée).");
+  notes.push(`Règle des ${RULES.late_billing_weeks} semaines : facture préparée le jour même.`);
   const total_ht = +lines.reduce((a, l) => a + l.total, 0).toFixed(2);
   const vat = +(total_ht * RULES.vat).toFixed(2);
   return {

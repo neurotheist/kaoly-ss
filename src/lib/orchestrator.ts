@@ -11,6 +11,7 @@ import { MODEL } from "./agents/llm";
 
 const STEPS = {
   client_request: [
+    ["call", "Phone conversation (AI asks questions)", "Reception agent (AI)"],
     ["capture", "Voice note captured", "Client phone"],
     ["redact", "Personal data tokenised", "Redactor (code)"],
     ["understand", "Request understood", "Intake agent (AI)"],
@@ -96,6 +97,8 @@ async function doMatch(job: Job, hints: { client_hint: string; machine_hint: str
 
 // ------------------------------------------------------------ client request
 export async function runClientRequest(job: Job) {
+  const call = job.steps.find((x) => x.key === "call");
+  if (call && call.status === "pending") call.status = "skipped";
   await step(job, "capture", () => ({ chars: job.transcript.length }));
   const red = await step(job, "redact", () => {
     const r = redact(job.transcript);

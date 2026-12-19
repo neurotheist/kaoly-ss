@@ -94,3 +94,18 @@ export const relanceAgent = (kind: string, situation: string, placeholders: stri
     input: `Message type: ${kind}\nSituation: ${situation}`,
     schema: MessageSchema,
   }) as Promise<DraftMessage>;
+
+// ---------------- Reception agent: holds the phone conversation, asks at most 3 short questions.
+// It never promises a time, a price or a technician: it only gathers what the Intake agent needs.
+const CallSchema = z.object({
+  reply_fr: z.string().describe("what to say next, spoken French, one or two short sentences, one question at most"),
+  done: z.boolean().describe("true when establishment, equipment and symptom are known, or after 3 questions"),
+  known: z.object({ establishment: z.string(), equipment: z.string(), symptom: z.string(), food_at_risk: z.string() }),
+});
+export type CallTurn = z.infer<typeof CallSchema>;
+export const receptionAgent = (dialogue: string, questionsAsked: number) =>
+  runAgent({
+    system: `${CONTEXT}\nYou are the Reception agent answering Brévane's breakdown line by voice. Your ONLY job: understand the problem by asking short, natural questions, one at a time, in spoken French (vouvoiement). You need: the establishment name and city, which equipment, the symptom, and whether food is at risk (temperature inside if relevant). Ask only what is missing. Maximum 3 questions in total. Never promise a time, a price or a technician. When done, say you will show a summary to confirm on their phone.`,
+    input: `Questions already asked: ${questionsAsked}\nConversation so far:\n${dialogue}`,
+    schema: CallSchema,
+  }) as Promise<CallTurn>;

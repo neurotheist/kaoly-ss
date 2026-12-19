@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Loader2, Pencil, Snowflake } from "lucide-react";
+import { Check, Loader2, Mic, Pencil, Phone, Snowflake } from "lucide-react";
+import { Call } from "@/components/Call";
 import { Voice } from "@/components/Voice";
 import { post, usePoll } from "@/lib/useApi";
 import type { Job } from "@/lib/store";
@@ -16,6 +17,7 @@ type Req = { summary: string; machine_hint: string; symptom: string; priority: s
 
 export default function ClientPage() {
   const [id, setId] = useState<string | null>(null);
+  const [mode, setMode] = useState<"choose" | "call" | "note">("choose");
   const job = usePoll<Job>(id ? `/api/jobs/${id}` : null, 1000);
   const [acting, setActing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export default function ClientPage() {
         const e = (await r.json().catch(() => ({}))) as { error?: string };
         setErr(r.status === 404 ? "Cette demande n'existe plus (démo réinitialisée). Renvoyez votre message." : e.error === "not awaiting client" ? "Un instant, le récapitulatif se finalise… réessayez." : "Impossible d'envoyer. Réessayez.");
         if (r.status === 404) setId(null);
-      } else if (action === "modify") setId(null);
+      } else if (action === "modify") { setId(null); setMode("choose"); }
     } catch {
       setErr("Pas de réseau. Réessayez.");
     }
@@ -55,10 +57,14 @@ export default function ClientPage() {
           </div>
         </div>
 
+        {!id && mode === "call" ? (
+          <Call onDone={(jid) => { setId(jid); setMode("choose"); }} onHangUp={() => setMode("choose")} />
+        ) : (
         <div className="space-y-3 px-4 py-5">
           <Bubble>Bonjour 👋 Décrivez votre problème par message vocal. Nous vous envoyons un récapitulatif à confirmer avant d&apos;envoyer un technicien.</Bubble>
 
-          {job && <Bubble me>{job.transcript}</Bubble>}
+          {job && !job.call && <Bubble me>{job.transcript}</Bubble>}
+          {job?.call?.map((t, i) => <Bubble key={i} me={t.who === "client"}>{t.who === "ai" ? "🤖 " : ""}{t.text}</Bubble>)}
 
           {job && !cov && job.status !== "failed" && (
             <Bubble><span className="flex items-center gap-2 text-slate-500"><Loader2 size={14} className="animate-spin" /> Analyse de votre demande…</span></Bubble>
@@ -88,8 +94,21 @@ export default function ClientPage() {
           )}
           {job?.status === "dispatched" && <Bubble>✅ Confirmé. Un technicien est assigné, vous recevrez son heure d&apos;arrivée.</Bubble>}
         </div>
+        )}
 
-        {!id && (
+        {!id && mode === "choose" && (
+          <div className="grid gap-3 px-4 pb-10">
+            <button type="button" onClick={() => setMode("call")} className="flex items-center gap-3 rounded-2xl bg-[#075e54] p-4 text-left text-white shadow">
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-white/15"><Phone size={20} /></span>
+              <span><span className="block font-semibold">Appeler l&apos;assistance</span><span className="block text-xs text-white/75">Un assistant vous pose quelques questions, à la voix</span></span>
+            </button>
+            <button type="button" onClick={() => setMode("note")} className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm">
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-600"><Mic size={20} /></span>
+              <span><span className="block font-semibold text-slate-800">Laisser un message vocal</span><span className="block text-xs text-slate-500">Décrivez la panne en une fois</span></span>
+            </button>
+          </div>
+        )}
+        {!id && mode === "note" && (
           <div className="px-4 pb-10">
             <Voice onSend={send} examples={EXAMPLES} label="Décrivez le problème : quel appareil, que se passe-t-il" />
           </div>

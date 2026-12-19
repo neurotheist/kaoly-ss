@@ -30,7 +30,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/invoice/[id]">)
         number: `BRV-${new Date().getFullYear()}-${id.slice(4)}`, date: today(), branch: (job.branch as "Paris" | "Lyon") ?? "Paris",
         status: decision ? "validated" : "draft", client: { name: c?.name ?? job.clientName ?? "Client", address: c?.address ?? "", id: c?.id ?? "" },
         ref: job.scheduledId ?? id, tier: inv.tier, lines: inv.lines, total_ht: ht, vat: +(ht * RULES.vat).toFixed(2), total_ttc: +(ht * (1 + RULES.vat)).toFixed(2),
-        notes: [...(decision?.decision === "modify" ? [`Montant modifié par une personne : ${decision.reason ?? ""}`] : []), ...inv.notes.filter((n) => !/Saturday|Late-billing/.test(n))],
+        notes: [...(decision?.decision === "modify" ? [`Montant modifié par une personne : ${decision.reason ?? ""}`] : []), ...inv.notes.filter((n) => !/Samedi|semaines/.test(n))],
         signedBy: decision?.by, signedAt: decision ? new Date(decision.at).toLocaleString("fr-FR") : undefined,
       };
     }

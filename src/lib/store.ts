@@ -22,6 +22,7 @@ export type Job = {
   machineId?: string | null;
   steps: Step[];
   objects: Record<string, unknown>;
+  call?: { who: "ai" | "client"; text: string; at: string }[];
   audit: AuditEvent[];
 };
 
