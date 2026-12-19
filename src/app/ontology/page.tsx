@@ -38,7 +38,7 @@ const ACTIONS: { label: string; who: string; path: Key[]; note: string }[] = [
   { label: "Book a visit", who: "Dispatch engine", path: ["Exchange", "Visit", "Technician"], note: "Skills, branch and planning checked. The client confirms before anyone moves." },
   { label: "Dictate a report", who: "Field agent", path: ["Visit", "Machine", "Part"], note: "A voice note becomes a structured report. The part is found in the nearest van." },
   { label: "Draft an invoice", who: "Billing engine", path: ["Visit", "Contract", "Invoice", "Warranty"], note: "Every euro computed from the contract and price list, warranty claim prepared." },
-  { label: "Sign an invoice", who: "Back office", path: ["Invoice", "Payment"], note: "A human signs. Above €1,500 a second person signs. One line goes in the journal." },
+  { label: "Sign an invoice", who: "Back office", path: ["Invoice", "Payment"], note: "A human signs. From €5,000 a second, different person signs. One line goes in the journal." },
 ];
 
 const AGENTS = [
@@ -60,7 +60,7 @@ const STEPS: Step[] = [
   { title: "Agents", body: "Four AI agents read the board and draft. Each may create exactly one object type, checked by the server on every write.", enables: "Automation without giving the keys away.", words: ["Agentic AI", "Least privilege"] },
   { title: "Roles and rights", body: "Four roles, rights enforced by the server, not the screen. A technician cannot sign, an agent cannot send.", enables: "The right person decides, and only them.", words: ["Role-based access", "Governance"] },
   { title: "Shadow mode", body: "A new agent runs in the shadow first: it proposes, a human decides, the gap is measured. Autonomy is earned category by category.", enables: "Trust the AI on evidence, not on faith.", words: ["Shadow mode", "Earned autonomy"] },
-  { title: "Signature thresholds", body: "Under €1,500 one signature. Above, two people. Spend capped at €10,000. The client confirms before a technician moves.", enables: "Consequence matches responsibility.", words: ["Human in the loop", "Symbiotic"] },
+  { title: "Signature thresholds", body: "Under €5,000 one signature. From €5,000, a second, different person. Over €10,000, the court administrator decides. The client confirms before a technician moves.", enables: "Consequence matches responsibility.", words: ["Human in the loop", "Symbiotic"] },
   { title: "Chained journal", body: "Every action writes one line, hashed to the previous one. Nothing is deleted; a cancellation is a new line.", enables: "Who did what, when, on whose authority. Provable.", words: ["Traceability", "Tamper-evident"] },
   { title: "Screens on top", body: "Six screens use the same board: the client speaks, the technician dictates, the back office signs, management decides.", enables: "One model, every role, end to end.", words: ["Value creation", "Operational AI"] },
 ];
@@ -122,8 +122,8 @@ export default function OntologyPage() {
                   </Panel>
                 </Fade>
                 <div className="grid gap-2 sm:grid-cols-3">
-                  <Fade show={on(8)}><Mini title="Shadow mode" tone="#45a6f2" lines={["Agent proposes · human decides", "Agreement 94% over 212 cases", "Autonomy unlocked per category"]} /></Fade>
-                  <Fade show={on(9)}><Mini title="Signature thresholds" tone="#f0b429" lines={["< €1,500 · one signature", "≥ €1,500 · two signatures", "Hard cap · €10,000"]} /></Fade>
+                  <Fade show={on(8)}><Mini title="Shadow mode" tone="#45a6f2" lines={["Agent proposes · human decides", "Replayed on 28,347 Paris invoices: 97.8% match", "Autonomy unlocked per category"]} /></Fade>
+                  <Fade show={on(9)}><Mini title="Signature thresholds" tone="#f0b429" lines={["< €5,000 · one signature", "≥ €5,000 · a second, different person", "Over €10,000 · court administrator"]} /></Fade>
                   <Fade show={on(10)}><Mini title="Chained journal" tone="#34d399" lines={[`#${4812 + (tick % 9)} sign invoice · a91f…`, `#${4811 + (tick % 9)} draft report · 3c07…`, "prev-hash → hash · append-only"]} mono /></Fade>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -180,7 +180,7 @@ export default function OntologyPage() {
                         </button>
                         {hover === k && (
                           <div className="absolute left-1/2 top-0 z-30 w-48 -translate-x-1/2 -translate-y-[115%] rounded-lg border border-white/15 bg-[#0e0d1c]/95 p-2.5 text-left shadow-2xl" style={{ transform: `translate(-50%,-115%) rotateX(-${s >= 6 ? 48 : 52}deg)` }}>
-                            <div className="mb-1 text-[11px] font-semibold">{k}</div>
+                            <div className="mb-1 text-[11px] font-semibold">{k} <span className="font-normal text-white/40">· example</span></div>
                             {o.props.map(([p, v]) => <div key={p} className="flex justify-between text-[10px]"><span className="text-white/45">{p}</span><span className="text-white/85">{v}</span></div>)}
                           </div>
                         )}

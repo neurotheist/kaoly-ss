@@ -11,7 +11,7 @@ const MOMENTS: Moment[] = [
   { tag: "1 · The client calls", big: "Voice-first intake", words: ["Agentic AI", "Zero-PII redaction", "Intent detection"], line: "The client speaks. Names are removed before any model sees them. A request is drafted." },
   { tag: "2 · Dispatch", big: "Deterministic dispatch", words: ["Skills matching", "Human confirmation", "Explainable"], line: "Code, not AI, picks the technician. Same input, same answer. The client confirms first." },
   { tag: "3 · The technician dictates", big: "Voice to report", words: ["Structured extraction", "Van-stock lookup", "Hands-free"], line: "A voice note becomes a structured visit report. The part is found in the nearest van." },
-  { tag: "4 · The invoice", big: "Signed actions", words: ["Human in the loop", "Signature thresholds", "Warranty recovery"], line: "Every euro computed by rules. A person signs. Two people above €1,500." },
+  { tag: "4 · The invoice", big: "Signed actions", words: ["Human in the loop", "Signature thresholds", "Warranty recovery"], line: "Every euro computed by rules. A person signs. A second, different person from €5,000." },
   { tag: "5 · The journal", big: "Tamper-evident", words: ["Chained audit log", "Append-only", "Accountability"], line: "Each action is one line hashed to the previous one. Nothing can be deleted." },
   { tag: "6 · Collections", big: "Cash recovered", words: ["Days sales outstanding", "Drafted reminders", "No auto-send"], line: "Overdue invoices surface, reminders are drafted, a human sends." },
   { tag: "7 · Growth", big: "Predictive revenue", words: ["Churn risk", "Heatwave playbook", "Contract renewals"], line: "Weather and machine history turn into offers before the breakdown." },
