@@ -22,7 +22,9 @@ const ACT: Record<string, string> = { archive: "a archivé", validate: "a valid�
 const COLS: Record<string, [string, (i: Item) => React.ReactNode][]> = {
   invoices: [["Bon", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Date", (i) => String(i.date ?? "")], ["Type", (i) => KIND[String(i.kind)] ?? String(i.kind)],
     ["Formule", (i) => String(i.tier)], ["Durée", (i) => `${i.hours} h`], ["Pièces", (i) => eur2(Number(i.parts_eur))]],
-  reminders: [["Facture", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Client", (i) => String(i.client_name ?? i.client)], ["Retard", (i) => `${i.days_late} j`], ["Relances", (i) => String(i.reminders)]],
+  reminders: [["Facture", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Client", (i) => String(i.client_name ?? i.client)], ["Payeur", (i) => <Grade g={String(i.grade ?? "?")} />], ["Retard", (i) => `${i.days_late} j`], ["Relances", (i) => String(i.reminders)]],
+  profitability: [["Contrat", (i) => i.id], ["Client", (i) => String(i.client_name ?? i.client)], ["Formule", (i) => `${i.tier} · ${i.machines} mach.`], ["Prix / an", (i) => eur(Number(i.fee))], ["Coût réel / an", (i) => eur(Number(i.cost_y))], ["Marge / an", (i) => <span className="text-red-300">{eur(Number(i.margin_y))}</span>], ["Prix proposé", (i) => eur(Number(i.proposed))]],
+  payers: [["Client", (i) => String(i.client_name ?? i.client)], ["Score", (i) => <Grade g={String(i.grade)} />], ["Factures", (i) => String(i.invoices)], ["En retard", (i) => `${i.late_pct} %`], ["Retard moyen", (i) => `${i.avg_late_d} j`], ["1re relance", (i) => (Number(i.chase) < 0 ? `${-Number(i.chase)} j avant l'échéance` : `J+${i.chase}`)]],
   warranties: [["Visite", (i) => String(i.visit)], ["Machine", (i) => String(i.machine ?? "")], ["Marque", (i) => String(i.brand)], ["Pièce", (i) => String(i.part)], ["Posée le", (i) => String(i.date)]],
   contracts: [["Contrat", (i) => i.id], ["Client", (i) => String(i.client_name ?? i.client)], ["Formule", (i) => String(i.tier)], ["Échéance", (i) => String(i.end ?? "")], ["Action", (i) => String(i.action)]],
   leak_checks: [["Machine", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Fluide", (i) => String(i.fluid)], ["t éq. CO2", (i) => String(i.t_co2e)], ["Dernier contrôle", (i) => String(i.last ?? "jamais")], ["Nature", (i) => String(i.action)]],
@@ -30,6 +32,11 @@ const COLS: Record<string, [string, (i: Item) => React.ReactNode][]> = {
   callbacks: [["Appel", (i) => i.id], ["Qui", (i) => String(i.client_name ?? i.caller)], ["Tél.", (i) => String(i.phone_masked)], ["Appels manqués", (i) => String(i.calls)], ["Dernier", (i) => String(i.last)], ["Motif", (i) => String(i.reason)], ["Attente", (i) => `${Math.round(Number(i.wait_s) / 60)} min`]],
   duplicates: [["Client unifié", (i) => i.id], ["Nom", (i) => String(i.name)], ["Agences", (i) => (i.branches as string[]).join(" + ")], ["Fiches sources", (i) => (i.source_ids as string[]).join(", ")], ["Lien", (i) => String(i.match)]],
 };
+
+function Grade({ g }: { g: string }) {
+  const cls = g === "A" ? "bg-emerald-500/20 text-emerald-300" : g === "B" ? "bg-sky-500/20 text-sky-300" : g === "C" ? "bg-amber-500/20 text-amber-300" : g === "D" ? "bg-red-500/20 text-red-300" : "bg-white/10 text-slate-400";
+  return <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${cls}`}>{g}</span>;
+}
 
 function warnings(tab: string, i: Item): string[] {
   if (tab === "invoices" && i.within_6w === false) return [`${i.age_days} jours : au-delà de la règle des 6 semaines`];

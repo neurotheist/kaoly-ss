@@ -371,6 +371,90 @@ actions["callbacks"] = {
                "phone_masked": str(x.number)[:5] + " •• •• " + str(x.number)[-2:], "amount": 0} for i, x in enumerate(g.head(150).itertuples())],
 }
 
+# 9. contract profitability (Paris: visits carry the contract id, durations and parts)
+# fully loaded hour: 2026 personnel + external charges (comptes_simplifies_2024-2026.md: 7,410 k€ + 1,420 k€)
+# spread over the technicians' worked hours (62 field technicians x 1,607 h). Direct salary alone is shown for reference.
+sal = pd.read_csv(D / "rh/salaries.csv")
+band = sal[sal.poste.str.contains("Technicien")].cout_annuel_charge_tranche.str.extract(r"(\d+)-(\d+)").astype(float).mean(axis=1) * 1000
+N_TECH = int(sal.poste.str.contains("Technicien frigoriste|Technicien cuisine").sum())
+HOUR_DIRECT = round(float(band.mean()) / 1607, 2)
+HOUR_COST = round((7_410_000 + 1_420_000) / (N_TECH * 1607), 2)
+used["cost"] = used.ref_piece.map(cost).fillna(0) * used.quantite
+parts_cost = used.groupby("intervention_id").cost.sum()
+vi["trip_h"] = pd.to_numeric(vi.trajet_min, errors="coerce").fillna(0) / 60
+vi["site_h"] = pd.to_numeric(vi.duree_sur_site_min, errors="coerce").fillna(0) / 60
+vi["cost_eur"] = (vi.trip_h * 2 + vi.site_h) * HOUR_COST + vi.intervention_id.map(parts_cost).fillna(0)  # trajet aller-retour
+YEARS = 2.0
+cost_by_ct = vi[vi.contrat_id.notna()].groupby("contrat_id").agg(visits=("intervention_id", "size"), cost=("cost_eur", "sum"),
+                                                                   breakdowns=("type", lambda t: int((t == "depannage").sum())))
+extra_by_ct = fi[(fi.nature == "intervention") & fi.contrat_id.notna()].groupby("contrat_id").montant_ht.sum()
+act = ct[(ct.statut == "actif") & ct.contrat_id.str.startswith("CT-IDF")].copy()
+act["start"] = pd.to_datetime(act.date_debut, errors="coerce")
+act["years_in"] = ((TODAY - act.start.clip(lower=pd.Timestamp("2024-12-01"))).dt.days / 365.25).clip(lower=0.25, upper=YEARS)
+act = act.join(cost_by_ct, on="contrat_id").join(extra_by_ct.rename("extra"), on="contrat_id").fillna({"visits": 0, "cost": 0, "breakdowns": 0, "extra": 0})
+act["fee"] = pd.to_numeric(act.prix_annuel_ht, errors="coerce")
+act["cost_y"] = act.cost / act.years_in
+act["extra_y"] = act.extra / act.years_in
+act["margin_y"] = act.fee + act.extra_y - act.cost_y
+cat_p = {k: (v["base"], v["per_machine"]) for k, v in R["contracts"].items()}
+act["catalog"] = [cat_p[f][0] + cat_p[f][1] * int(n) if f in cat_p else None for f, n in zip(act.formule, act.nb_equipements)]
+act["discount"] = (1 - act.fee / act.catalog).round(3)
+# repricing at renewal: at least the catalogue price, and enough to cover the measured cost (+15 %)
+act["proposed"] = [max(c or 0, round((k - e) * 1.15 / 10) * 10) for c, k, e in zip(act.catalog, act.cost_y, act.extra_y)]
+loss = act[act.margin_y < 0].sort_values("margin_y")
+act["end"] = pd.to_datetime(act.date_fin, errors="coerce")
+actions["profitability"] = {
+    "label": "Contrats à perte",
+    "count": int(len(loss)), "total_eur": round(float(-loss.margin_y.sum()), 2),
+    "contracts_checked": int(len(act)), "hour_cost": HOUR_COST, "hour_direct": HOUR_DIRECT,
+    "by_tier": {t: {"count": int(len(g)), "loss_eur": round(float(-g.margin_y.sum()))} for t, g in loss.groupby("formule")},
+    "uplift_eur": round(float((loss.proposed - loss.fee).sum()), 2),
+    "discounted_below_catalog": int((act.discount > 0.005).sum()),
+    "method": f"Paris, contrats actifs. Coût = (trajet aller-retour + temps sur site) × {HOUR_COST} €/h (coût complet : charges de personnel + véhicules et frais 2026 des comptes simplifiés, divisés par les heures des {N_TECH} techniciens ; salaire seul : {HOUR_DIRECT} €/h) + pièces au prix d'achat. Recettes = prix du contrat + interventions facturées en plus. Ramené à l'année.",
+    "items": [{"id": x.contrat_id, "client": x.client_ref, "tier": x.formule, "machines": int(x.nb_equipements), "fee": float(x.fee),
+               "catalog": float(x.catalog) if x.catalog else None, "visits_y": round(float(x.visits / x.years_in), 1), "cost_y": round(float(x.cost_y)),
+               "extra_y": round(float(x.extra_y)), "margin_y": round(float(x.margin_y)), "proposed": float(x.proposed),
+               "end": str(x.end.date()) if pd.notna(x.end) else None, "amount": round(float(x.proposed - x.fee), 2)} for x in loss.head(150).itertuples()],
+}
+
+# 10. client payment score (Paris Sage + Lyon EBP invoices): how each client really pays
+pay_p = fi.assign(client=fi.client_ref, due=pd.to_datetime(fi.date_echeance, errors="coerce"), paid_on=pd.to_datetime(fi.date_reglement, errors="coerce"), amt=fi.montant_ttc)
+pay_l = fl.assign(client=fl["Code client"], due=date(fl["Echéance"]), paid_on=date(fl["Réglée le"]), amt=num(fl["Total TTC"]))
+pay = pd.concat([pay_p[["client", "due", "paid_on", "amt"]], pay_l[["client", "due", "paid_on", "amt"]]], ignore_index=True)
+pay = pay[pay.due.notna()]
+pay["late_d"] = (pay.paid_on.fillna(TODAY) - pay.due).dt.days.clip(lower=0)
+pay["late"] = pay.late_d > 15
+pay["open_late"] = pay.paid_on.isna() & (pay.due < TODAY)
+sc = pay.groupby("client").agg(invoices=("amt", "size"), late_rate=("late", "mean"), avg_late=("late_d", "mean"), open_late=("open_late", "sum"), open_eur=("amt", lambda a: float(a[pay.loc[a.index, "open_late"]].sum())))
+def grade(r):
+    if r.invoices < 3:
+        return "?"
+    if r.late_rate >= 0.6 or r.avg_late > 45:
+        return "D"
+    if r.late_rate >= 0.35 or r.avg_late > 25:
+        return "C"
+    if r.late_rate >= 0.15:
+        return "B"
+    return "A"
+sc["grade"] = sc.apply(grade, axis=1)
+CHASE = {"A": 15, "B": 7, "C": 0, "D": -10, "?": 7}  # days after due date for the first reminder (D: before the due date)
+score_of = sc.grade.to_dict()
+# does the grade predict? grade computed on invoices due before 2026-06-01, checked on later ones
+cut = pd.Timestamp("2026-06-01")
+before = pay[pay.due < cut].groupby("client").agg(invoices=("amt", "size"), late_rate=("late", "mean"), avg_late=("late_d", "mean"))
+before["grade"] = before.apply(grade, axis=1)
+after_ = pay[pay.due >= cut].join(before.grade, on="client")
+backtest = {g: round(float(x.late.mean()) * 100, 1) for g, x in after_.groupby("grade") if g in "ABCD"}
+actions["payers"] = {
+    "label": "Score payeur",
+    "count": int((sc.grade == "D").sum() + (sc.grade == "C").sum()), "total_eur": round(float(sc[sc.grade.isin(["C", "D"])].open_eur.sum()), 2),
+    "grades": {g: int((sc.grade == g).sum()) for g in ["A", "B", "C", "D", "?"]},
+    "backtest_late_pct": backtest, "chase_days": CHASE,
+    "method": "Retard = jours entre l'échéance et le règlement (> 15 jours = en retard). A : moins de 15 % de factures en retard ; B : 15-35 % ; C : 35-60 % ou 25 j de retard moyen ; D : plus de 60 % ou 45 j. Calcul sur toutes les factures Paris + Lyon.",
+    "items": [{"id": cid, "client": cid, "grade": r.grade, "invoices": int(r.invoices), "late_pct": round(float(r.late_rate) * 100), "avg_late_d": round(float(r.avg_late)),
+               "open_late": int(r.open_late), "amount": round(float(r.open_eur), 2), "chase": CHASE[r.grade]} for cid, r in sc[sc.grade.isin(["C", "D"])].sort_values("open_eur", ascending=False).head(150).iterrows()],
+}
+
 # business names for the queue (no contact person): source code -> golden client
 src_name = {}
 for c in cl:
@@ -388,7 +472,8 @@ big = od[od.reminders > 0].head(60)
 mix = pd.concat([never.head(140), big]).drop_duplicates("id")
 actions["reminders"]["items"] = [{"id": x.id, "branch": x.branch, "client": x.client, "amount": round(float(x.amount), 2), "days_late": int(x.days_late),
                                   "reminders": int(x.reminders), "due": str(x.due.date()) if pd.notna(x.due) else None,
-                                  "client_id": src_name.get(x.client, (None, None))[0], "client_name": src_name.get(x.client, (None, None))[1]}
+                                  "client_id": src_name.get(x.client, (None, None))[0], "client_name": src_name.get(x.client, (None, None))[1],
+                                  "grade": score_of.get(x.client, "?"), "chase": CHASE[score_of.get(x.client, "?")]}
                                  for x in mix.itertuples()]
 actions["reminders"]["small_never_reminded"] = int(((od.reminders == 0) & (od.amount < 500)).sum())
 

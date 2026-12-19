@@ -33,7 +33,8 @@ const DAY_FR = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "
 export const dayLabel = (d: string) => `${DAY_FR[new Date(d + "T12:00:00").getDay()]} ${Number(d.slice(8))}`;
 const STATUS_FR: Record<string, string> = { conge: "en congé", maladie: "en arrêt maladie", formation: "en formation" };
 
-export type DispatchInput = { branch: string; priority: string; machineType?: string | null; brand?: string | null; clientId?: string | null };
+export type DispatchInput = { branch: string; priority: string; machineType?: string | null; brand?: string | null; clientId?: string | null; language?: string | null; languages?: Record<string, string[]> };
+const LANG_FR: Record<string, string> = { fr: "français", en: "anglais", es: "espagnol", ar: "arabe", pt: "portugais", it: "italien", de: "allemand", zh: "chinois", tr: "turc", ro: "roumain", pl: "polonais" };
 export type DispatchResult = Pick<Assignment, "tech_id" | "tech_name" | "date" | "slot" | "reasons" | "alternatives"> & { checked: number };
 
 export function pickTechnician(input: DispatchInput, live: Assignment[]): DispatchResult | null {
@@ -79,6 +80,7 @@ export function pickTechnician(input: DispatchInput, live: Assignment[]): Dispat
     else if (p?.first_time_fix != null) { score -= p.first_time_fix * 12; why.push(`réparé du 1er coup ${pct(p.first_time_fix)} en général`); }
     const br = input.brand ? p?.brands.find((x) => x.brand === input.brand) : undefined;
     if (br && br.n >= 10) { score -= 1; why.push(`connaît ${input.brand} (${br.n} dépannages)`); }
+    if (input.language && input.language !== "fr" && input.languages?.[t.id]?.includes(input.language)) { score -= 4; why.push(`parle ${LANG_FR[input.language] ?? input.language}, comme le client`); }
     if (input.priority === "P1" && p?.level === "senior") { score -= 2; why.push("senior pour une urgence"); }
     if (knows.has(t.id)) { score -= 1.5; why.push("connaît déjà ce client"); }
     if (input.priority === "P1" && t.oncall[f.date]) { score -= 1; why.push("d'astreinte"); }

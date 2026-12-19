@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Award, Clock, Loader2, Package, Search, Users, Wrench } from "lucide-react";
-import { usePoll } from "@/lib/useApi";
+import { ArrowLeft, Award, Clock, Languages, Loader2, Package, Search, Users, Wrench } from "lucide-react";
+import { post, usePoll } from "@/lib/useApi";
 import type { Profile } from "@/lib/dispatch";
 
-type T = Profile & { live_jobs: { id: string; client: string; date: string; slot: string; state: string }[] };
+type Week = { date: string; status: string; oncall: boolean; slots: { slot: string; busy: boolean; what: string | null; live: boolean }[] }[];
+type T = Profile & { week: Week; languages: string[]; languages_by: string | null; live_jobs: { id: string; client: string; date: string; slot: string; state: string }[] };
 type Data = { techs: T[]; source: string };
 
 const pct = (x: number | null | undefined) => (x == null ? "—" : `${Math.round(x * 100)} %`);
 const STATUS_FR: Record<string, string> = { travail: "présent", conge: "congé", maladie: "arrêt", formation: "formation" };
-const STATE_FR: Record<string, string> = { assigned: "assignée", en_route: "en route", arrived: "sur place", done: "terminée" };
+const LANGS: [string, string][] = [["fr", "Français"], ["en", "Anglais"], ["es", "Espagnol"], ["ar", "Arabe"], ["pt", "Portugais"], ["it", "Italien"], ["de", "Allemand"], ["zh", "Chinois"], ["tr", "Turc"], ["ro", "Roumain"]];
+const skillOf = (x: { n: number; fix: number }) => (x.n >= 20 && x.fix >= 0.7 ? ["Expert", "bg-emerald-100 text-emerald-800"] : x.n >= 10 && x.fix >= 0.6 ? ["Confirmé", "bg-sky-100 text-sky-800"] : ["En progression", "bg-amber-100 text-amber-800"]);
 const DAY = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" });
 
 export default function Techniciens() {
@@ -19,6 +21,13 @@ export default function Techniciens() {
   const [branch, setBranch] = useState<"Paris" | "Lyon">("Paris");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<string | null>(null);
+  const [langEdit, setLangEdit] = useState<Record<string, string[]>>({});
+  const [saving, setSaving] = useState(false);
+  async function saveLangs(id: string, langs: string[]) {
+    setSaving(true);
+    await post("/api/technicians", { id, languages: langs });
+    setSaving(false);
+  }
 
   if (!data) return <div className="grid min-h-dvh place-items-center bg-slate-50"><Loader2 className="animate-spin text-sky-600" /></div>;
   const list = data.techs.filter((t) => t.branch === branch && (!q || `${t.name} ${t.types.map((x) => x.type).join(" ")}`.toLowerCase().includes(q.toLowerCase())))
@@ -55,7 +64,7 @@ export default function Techniciens() {
                 <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-semibold ${x.skill === "froid" ? "bg-sky-100 text-sky-700" : "bg-amber-100 text-amber-700"}`}>{x.name.split(" ").map((w) => w[0]).join("")}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{x.name}</span>
-                  <span className="block text-[11px] text-slate-500">{x.skill === "froid" ? "Frigoriste" : "Cuisine pro"} · {x.level ?? "—"} · {x.week_jobs + x.live_jobs.length} interv. cette semaine</span>
+                  <span className="block text-[11px] text-slate-500">{x.skill === "froid" ? "Frigoriste" : "Cuisine pro"} · {x.level ?? "—"} · {x.week.filter((d) => d.status === "travail").reduce((n, d) => n + d.slots.filter((z) => !z.busy).length, 0)} créneaux libres</span>
                 </span>
                 <span className="text-right text-xs"><span className="block font-semibold">{pct(x.first_time_fix)}</span><span className="text-[10px] text-slate-400">1er coup</span></span>
               </button>
@@ -79,9 +88,15 @@ export default function Techniciens() {
 
             <div className="grid gap-4 xl:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-semibold text-slate-700">Par type de machine (dépannages, 2 ans)</div>
+                <div className="text-xs font-semibold text-slate-700">Compétences (déduites de ses dépannages réels)</div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-white">{t.skill === "froid" ? "Froid commercial" : "Cuisine professionnelle"}</span>
+                  {t.types.filter((x) => x.n >= 10).map((x) => { const [lbl, cls] = skillOf(x); return <span key={x.type} className={`rounded-full px-2 py-0.5 text-[11px] ${cls}`}>{x.type} · {lbl}</span>; })}
+                </div>
+                <p className="mt-1 text-[10px] text-slate-400">Expert : 20 dépannages ou plus et 70 % réparés du premier coup. Confirmé : 10 ou plus et 60 %.</p>
+                <div className="mt-4 text-xs font-semibold text-slate-700">Machines sur lesquelles il a travaillé (dépannages, 2 ans)</div>
                 <div className="mt-2 space-y-1.5">
-                  {t.types.slice(0, 8).map((x) => (
+                  {t.types.map((x) => (
                     <div key={x.type} className="flex items-center gap-2 text-xs">
                       <span className="w-40 shrink-0 truncate text-slate-600">{x.type}</span>
                       <div className="h-2.5 flex-1 rounded-sm bg-slate-100"><div className={`h-full rounded-r ${x.fix >= 0.7 ? "bg-emerald-500" : x.fix >= 0.6 ? "bg-sky-500" : "bg-amber-500"}`} style={{ width: `${x.fix * 100}%` }} /></div>
@@ -93,19 +108,49 @@ export default function Techniciens() {
                 {t.brands.length > 0 && (
                   <>
                     <div className="mt-4 text-xs font-semibold text-slate-700">Marques les plus réparées</div>
-                    <div className="mt-2 flex flex-wrap gap-1.5">{t.brands.slice(0, 6).map((b) => <span key={b.brand} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{b.brand} · {b.n} · {pct(b.fix)}</span>)}</div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">{t.brands.map((b) => <span key={b.brand} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{b.brand} · {b.n} · {pct(b.fix)}</span>)}</div>
                   </>
                 )}
               </div>
 
               <div className="space-y-4">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="text-xs font-semibold text-slate-700">Cette semaine (planning RH réel)</div>
-                  <div className="mt-2 flex gap-1.5">
-                    {Object.entries(t.status).map(([d, s]) => <span key={d} className={`flex-1 rounded-lg px-2 py-1.5 text-center text-[11px] ${s === "travail" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{DAY(d)}<br /><b>{STATUS_FR[s] ?? s}</b>{t.oncall[d] ? <><br />astreinte</> : null}</span>)}
+                  <div className="text-xs font-semibold text-slate-700">Disponibilités de la semaine (planning RH + interventions planifiées)</div>
+                  <div className="mt-2 grid grid-cols-5 gap-1.5">
+                    {t.week.map((d) => (
+                      <div key={d.date} className="text-center">
+                        <div className="text-[11px] font-medium text-slate-600">{DAY(d.date)}</div>
+                        {d.status !== "travail" ? (
+                          <div className="mt-1 grid h-[132px] place-items-center rounded-lg bg-slate-100 text-[11px] font-medium text-slate-500">{STATUS_FR[d.status] ?? d.status}</div>
+                        ) : (
+                          <div className="mt-1 space-y-1">
+                            {d.slots.map((z) => (
+                              <div key={z.slot} title={z.what ?? "libre"} className={`truncate rounded-md px-1 py-1.5 text-[10px] ${z.live ? "bg-sky-600 text-white" : z.busy ? "bg-slate-200 text-slate-600" : "bg-emerald-50 text-emerald-700"}`}>
+                                {z.slot.slice(0, 5)} {z.busy ? "pris" : "libre"}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {d.oncall && <div className="mt-1 text-[10px] text-violet-700">astreinte</div>}
+                      </div>
+                    ))}
                   </div>
-                  <p className="mt-2 text-[11px] text-slate-500">{t.week_jobs} interventions planifiées{t.live_jobs.length ? `, + ${t.live_jobs.length} assignée(s) par le dispatch` : ""}.</p>
-                  {t.live_jobs.map((j) => <div key={j.id} className="mt-1 rounded-lg bg-sky-50 px-2 py-1 text-[11px] text-sky-800">Nouvelle demande · {j.client} · {DAY(j.date)} {j.slot} · {STATE_FR[j.state] ?? j.state}</div>)}
+                  <p className="mt-2 text-[10px] text-slate-400">Vert : libre, le dispatch peut y placer une demande. Bleu : demande placée par le dispatch. Survolez un créneau pour voir le client.</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"><Languages size={13} /> Langues parlées</div>
+                  <p className="mt-0.5 text-[10px] text-slate-400">Absentes des fichiers Brévane : à renseigner par le responsable planning (journalisé). Le dispatch privilégie un technicien qui parle la langue du client.</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {LANGS.map(([code, label]) => {
+                      const cur = langEdit[t.id] ?? t.languages;
+                      const on = cur.includes(code);
+                      return <button key={code} onClick={() => setLangEdit((e) => ({ ...e, [t.id]: on ? cur.filter((c) => c !== code) : [...cur, code] }))} className={`rounded-full border px-2.5 py-1 text-[11px] ${on ? "border-sky-600 bg-sky-600 text-white" : "border-slate-200 text-slate-600"}`}>{label}</button>;
+                    })}
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <button disabled={saving || !langEdit[t.id]} onClick={() => saveLangs(t.id, langEdit[t.id])} className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs text-white disabled:opacity-40">{saving ? "…" : "Enregistrer"}</button>
+                    {t.languages_by && <span className="text-[10px] text-slate-400">Renseigné par {t.languages_by}</span>}
+                  </div>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="text-xs font-semibold text-slate-700">Camionnette · {t.van.refs} références</div>

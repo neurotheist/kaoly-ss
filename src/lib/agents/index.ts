@@ -13,6 +13,7 @@ const RequestSchema = z.object({
   symptom: z.string(),
   priority: z.enum(["P1", "P2", "P3"]).describe("P1 = food safety at risk / cold chain broken now; P2 = degraded; P3 = minor"),
   urgency_reason: z.string(),
+  language: z.string().describe("language the client wrote or spoke in, ISO 639-1 code: fr, en, es, ar, pt, it, de, zh..."),
 });
 export const intakeAgent = (redacted: string, clientHint?: string) =>
   runAgent({

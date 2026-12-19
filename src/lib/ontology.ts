@@ -32,7 +32,7 @@ export type ScheduledJob = {
 
 export type Request = {
   summary: string; machine_hint: string; symptom: string; priority: "P1" | "P2" | "P3";
-  client_hint: string; urgency_reason: string;
+  client_hint: string; urgency_reason: string; language?: string;
 };
 
 export type VisitReport = {

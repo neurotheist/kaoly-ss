@@ -4,7 +4,7 @@ import { commit } from "./gatekeeper";
 import { activeContract, clientById, history, machineById, machinesOf, schedule, searchClients, searchParts } from "./data";
 import { fieldAgent, forecastAgent, intakeAgent, matcherAgent } from "./agents";
 import { bill, coverageText, machineRisk, redact, weather } from "./rules";
-import { journal, listAssignments, newId, saveAssignment, saveDecision, saveJob, type Assignment, type Job, type Step, type Tracking } from "./store";
+import { journal, listAssignments, techEdits, newId, saveAssignment, saveDecision, saveJob, type Assignment, type Job, type Step, type Tracking } from "./store";
 import { dayLabel, pickTechnician } from "./dispatch";
 import type { InvoiceDraft, Match, Request, VanPick, VisitReport } from "./ontology";
 import { checkDecision, type DecisionInput } from "./decide";
@@ -160,7 +160,8 @@ async function dispatchStep(job: Job) {
     const mach = job.machineId ? machineById(job.machineId) : null;
     const branch = (mach?.branch ?? (job.clientId ? clientById(job.clientId)?.branches[0] : undefined) ?? job.branch ?? "Paris") as string;
     const live = await listAssignments();
-    const r = pickTechnician({ branch, priority: req?.priority ?? "P2", machineType: mach?.type ?? req?.machine_hint, brand: mach?.brand ?? null, clientId: job.clientId }, live);
+    const edits = await techEdits();
+    const r = pickTechnician({ branch, priority: req?.priority ?? "P2", machineType: mach?.type ?? req?.machine_hint, brand: mach?.brand ?? null, clientId: job.clientId, language: req?.language ?? null, languages: Object.fromEntries(Object.entries(edits).map(([k, v]) => [k, v.languages])) }, live);
     if (!r) throw new Error(`Aucun technicien disponible à ${branch} : le dispatcher humain reprend la main`);
     const at = new Date().toISOString();
     const a: Assignment = {

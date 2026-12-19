@@ -194,3 +194,19 @@ export async function emailLinks(): Promise<Record<string, string>> {
   if (redis) return ((await redis.hgetall<Record<string, string>>("email_jobs")) ?? {}) as Record<string, string>;
   return Object.fromEntries(mailMem);
 }
+
+// ---------------- Technician profile fields entered by a manager (not in the data room: never invented)
+export type TechEdit = { languages: string[]; by: string; at: string };
+const gt = globalThis as unknown as { __tedit?: Map<string, TechEdit> };
+const teMem = (gt.__tedit ??= new Map());
+export async function saveTechEdit(id: string, e: TechEdit) {
+  if (redis) await redis.hset("tech_edits", { [id]: JSON.stringify(e) });
+  else teMem.set(id, e);
+}
+export async function techEdits(): Promise<Record<string, TechEdit>> {
+  if (redis) {
+    const h = (await redis.hgetall<Record<string, string | TechEdit>>("tech_edits")) ?? {};
+    return Object.fromEntries(Object.entries(h).map(([k, v]) => [k, typeof v === "string" ? JSON.parse(v) : v]));
+  }
+  return Object.fromEntries(teMem);
+}

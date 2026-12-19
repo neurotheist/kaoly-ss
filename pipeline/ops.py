@@ -180,7 +180,7 @@ for t in d["techs"]:
         "jobs_2y": int(n), "breakdowns_2y": int(len(dep)), "first_time_fix": round(fixr, 3) if fixr is not None else None,
         "avg_minutes": round(float(minutes.mean())) if minutes.notna().any() else None,
         "types": [{"type": k, "n": int(r["size"]), "fix": round(float(r["mean"]), 3)} for k, r in typ.sort_values("size", ascending=False).head(12).iterrows()],
-        "brands": [{"brand": k, "n": int(r["size"]), "fix": round(float(r["mean"]), 3)} for k, r in brd.sort_values("size", ascending=False).head(8).iterrows()],
+        "brands": [{"brand": k, "n": int(r["size"]), "fix": round(float(r["mean"]), 3)} for k, r in brd.sort_values("size", ascending=False).head(15).iterrows()],
         "van": {"refs": int(len(v)), "complete_pct": round(float((v.quantite >= v.quantite_cible_kit).mean()) * 100) if len(v) else None,
                 "missing": [{"ref": x.ref, "label": str(cat_lbl.libelle.get(x.ref, x.ref)).strip(), "have": int(x.quantite), "target": int(x.quantite_cible_kit)} for x in missing.head(6).itertuples()]},
         "week_jobs": len(week), "week_present": sum(1 for dd in d["days"] if t["status"].get(dd, "travail") == "travail"),
