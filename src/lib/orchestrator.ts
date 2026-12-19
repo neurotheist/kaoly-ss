@@ -1,11 +1,11 @@
 // The orchestrator is plain code: it decides the order of steps, never an AI.
 // Each step's output is committed through the gatekeeper and saved so the DG console updates live.
 import { commit } from "./gatekeeper";
-import { activeContract, clientById, history, machineById, machinesOf, schedule, searchClients } from "./data";
+import { activeContract, clientById, history, machineById, machinesOf, schedule, searchClients, searchParts } from "./data";
 import { fieldAgent, forecastAgent, intakeAgent, matcherAgent } from "./agents";
 import { bill, coverageText, machineRisk, redact, weather } from "./rules";
 import { journal, newId, saveDecision, saveJob, type Job, type Step } from "./store";
-import type { InvoiceDraft, Match, Request, VisitReport } from "./ontology";
+import type { InvoiceDraft, Match, Request, VanPick, VisitReport } from "./ontology";
 import { checkDecision, type DecisionInput } from "./decide";
 import { MODEL } from "./agents/llm";
 
@@ -25,6 +25,7 @@ const STEPS = {
     ["match", "Client & machine matched (Paris + Lyon)", "Matcher agent (AI)"],
     ["bill", "Invoice drafted from contract rules", "Billing engine (code)"],
     ["forecast", "Risk forecast & proactive offer", "Forecast agent (AI)"],
+    ["van", "Part for next visit added to the van list", "Stock (code)"],
     ["approve", "Waiting for human approval", "DG / Admin (human)"],
   ],
 } as const;
@@ -173,6 +174,17 @@ export async function runTechReport(job: Job) {
     const offer = await forecastAgent(mach, { risk, drivers, contractTier: c?.tier ?? null, heatwave: w.summary });
     commit(job, "Forecast agent (AI)", "Offer", offer);
     return { ...offer, weather: w.summary, history: (history()[mach.id] ?? []).map(([d, t, r]) => `${d} ${t}: ${r}`) };
+  });
+  await step(job, "van", () => {
+    const needs = rep.outcome === "piece_a_commander" || /faudra|commander|prévoir|manque/i.test(rep.follow_up);
+    if (!needs) return { skipped: "no part needed for a next visit" };
+    const text = `${rep.follow_up} ${rep.parts.map((p) => p.ref_or_label).join(" ")}`;
+    const cands = searchParts(text, 8);
+    const pick = cands.find((p) => p.brand === mach?.brand) ?? cands[0];
+    if (!pick) return { skipped: "part not recognised: the dispatcher picks it" };
+    const v: VanPick = { ref: pick.ref, label: pick.label, price: pick.price, tech: job.techId ?? null, reason: rep.follow_up };
+    commit(job, "Stock (code)", "VanPick", v);
+    return v;
   });
   const s = job.steps.find((x) => x.key === "approve")!;
   s.status = "running";

@@ -52,4 +52,5 @@ export type InvoiceDraft = {
 
 export type Offer = { risk_score: number; drivers: string[]; offer_type: string; title: string; message_fr: string; est_value_eur: number };
 
-export type ObjectType = "Request" | "VisitReport" | "Match" | "InvoiceDraft" | "Offer" | "Confirmation" | "Approval" | "Redaction";
+export type ObjectType = "Request" | "VisitReport" | "Match" | "InvoiceDraft" | "Offer" | "Confirmation" | "Approval" | "Redaction" | "VanPick";
+export type VanPick = { ref: string; label: string; price: number; tech: string | null; reason: string };

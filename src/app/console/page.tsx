@@ -29,6 +29,7 @@ export default function Console() {
   const [tab, setTab] = useState<"live" | "agents" | "data">("live");
   const jobs = usePoll<Job[]>("/api/jobs", 1000) ?? [];
   const meta = usePoll<Meta>("/api/meta", 600000);
+  const recovered = usePoll<{ recovered_eur: number }>("/api/actions", 2000);
   const [sel, setSel] = useState<string | null>(null);
   const [follow, setFollow] = useState(true);
   const [origin, setOrigin] = useState("");
@@ -63,6 +64,7 @@ export default function Console() {
         </div>
       </header>
 
+      {tab === "live" && <Chain jobs={jobs} recovered={recovered?.recovered_eur ?? 0} />}
       {tab === "live" && (
         <div className="grid flex-1 grid-cols-12 gap-4 p-4">
           {/* feed */}
@@ -336,6 +338,36 @@ function DataTab({ meta }: { meta: Meta }) {
             <div className="mt-1 text-xs text-slate-500">{cc}</div>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+const CHAIN = ["Appel", "Compris", "Confirmé", "Technicien sur place", "Rapport dicté", "Contrat vérifié", "Facture préparée", "Signée", "Pièce dans la camionnette"];
+
+/** The one story of the demo, lit from the newest client call and the newest technician report. */
+function Chain({ jobs, recovered }: { jobs: Job[]; recovered: number }) {
+  const c = jobs.find((j) => j.kind === "client_request");
+  const t = jobs.find((j) => j.kind === "tech_report");
+  const done = (j: Job | undefined, k: string) => j?.steps.find((s) => s.key === k)?.status === "done";
+  const lit = [
+    !!c, done(c, "understand"), c?.status === "dispatched",
+    !!t, done(t, "understand"), done(t, "bill"), done(t, "bill"),
+    t?.status === "approved", done(t, "van") && !!t?.objects.VanPick,
+  ];
+  return (
+    <div className="flex items-center gap-3 border-b border-white/10 px-6 py-3">
+      <ol className="flex flex-1 flex-wrap items-center gap-1.5">
+        {CHAIN.map((l, i) => (
+          <li key={l} className="flex items-center gap-1.5">
+            <span className={`rounded-full px-3 py-1.5 text-sm font-medium transition-all duration-500 ${lit[i] ? "bg-emerald-500 text-emerald-950 shadow-[0_0_18px_rgba(16,185,129,.55)]" : "bg-white/5 text-slate-500"}`}>{l}</span>
+            {i < CHAIN.length - 1 && <span className={lit[i] ? "text-emerald-400" : "text-slate-600"}>→</span>}
+          </li>
+        ))}
+      </ol>
+      <div className="text-right">
+        <div className="text-[10px] uppercase tracking-wide text-slate-400">Euros récupérés</div>
+        <div className="text-2xl font-semibold tabular-nums text-emerald-400">{recovered.toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}</div>
       </div>
     </div>
   );
