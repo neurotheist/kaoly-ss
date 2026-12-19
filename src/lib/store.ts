@@ -5,7 +5,7 @@ import type { Assumptions } from "./cockpit/result";
 
 export type StepStatus = "pending" | "running" | "done" | "blocked" | "skipped";
 export type Step = { key: string; label: string; actor: string; status: StepStatus; output?: unknown; ms?: number; at?: string };
-export type JobStatus = "processing" | "awaiting_client" | "confirmed" | "dispatched" | "awaiting_approval" | "approved" | "rejected" | "failed";
+export type JobStatus = "processing" | "awaiting_client" | "confirmed" | "dispatched" | "awaiting_approval" | "approved" | "rejected" | "failed" | "answered";
 export type AuditEvent = { at: string; actor: string; action: string; object: string; allowed: boolean; detail?: string };
 
 export type Job = {

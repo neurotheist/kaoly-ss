@@ -32,7 +32,7 @@ export const PERMISSIONS: Record<Actor, { creates: ObjectType[]; reads: string; 
   "Relance agent (AI)": { creates: ["ClientMessage"], reads: "situation + placeholders only (no amounts, no contact names)", ai: true },
   "Forecast agent (AI)": { creates: ["Offer"], reads: "machine history + weather forecast", ai: true },
   Client: { creates: ["Confirmation"], reads: "their own request", ai: false },
-  "Planning (code)": { creates: ["Match"], reads: "the scheduled visit the technician opened", ai: false },
+  "Planning (code)": { creates: ["Match", "VisitStatus"], reads: "the scheduled visit the technician opened; the client's booked visits (read only)", ai: false },
   "Dispatch engine (code)": { creates: ["Assignment"], reads: "confirmed request + technicians' skills, branch, attendance and planning", ai: false },
   "Technicien (human)": { creates: ["StatusUpdate"], reads: "their own planning", ai: false },
   "Dispatcher (human)": { creates: ["Approval"], reads: "all jobs", ai: false },

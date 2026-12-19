@@ -18,6 +18,7 @@ type Meta = {
 const STATUS: Record<string, { label: string; cls: string }> = {
   processing: { label: "AI processing", cls: "bg-sky-500/15 text-sky-700" },
   awaiting_client: { label: "Waiting for client", cls: "bg-amber-500/15 text-amber-700" },
+  answered: { label: "Answered from the planning", cls: "bg-emerald-500/15 text-emerald-700" },
   dispatched: { label: "Confirmed · dispatched", cls: "bg-emerald-500/15 text-emerald-700" },
   awaiting_approval: { label: "Needs approval", cls: "bg-amber-500/15 text-amber-700" },
   approved: { label: "Approved", cls: "bg-emerald-500/15 text-emerald-700" },

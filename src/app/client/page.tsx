@@ -54,6 +54,7 @@ export default function ClientPage() {
 
   const req = job?.objects?.Request as Req | undefined;
   const cov = job?.objects?.Coverage as Coverage | undefined;
+  const visit = job?.objects?.VisitStatus as { found: boolean; answer: string; follow_link?: string } | undefined;
 
   return (
     <div className="min-h-dvh bg-[#e8eff5] lg:bg-slate-100 lg:py-8">
@@ -76,7 +77,15 @@ export default function ClientPage() {
           {job && !job.call && <Bubble me><span className="whitespace-pre-line">{job.transcript}</span></Bubble>}
           {job?.call?.map((t, i) => <Bubble key={i} me={t.who === "client"}>{t.who === "ai" ? "🤖 " : ""}{t.text}</Bubble>)}
 
-          {job && !cov && job.status !== "failed" && (
+          {visit && (
+            <Bubble>
+              <div className="font-semibold">Your visit</div>
+              <div className="mt-1 text-[13px] text-slate-800">{visit.answer}</div>
+              {visit.found && <div className="mt-2 text-[11px] text-slate-400">Read from the planning, not written by the AI.</div>}
+              {visit.follow_link && <a href={visit.follow_link} className="mt-2 block text-xs text-[#1b9fb8] underline">Follow it live</a>}
+            </Bubble>
+          )}
+          {job && !cov && !visit && job.status !== "failed" && (
             <Bubble><span className="flex items-center gap-2 text-slate-500"><Loader2 size={14} className="animate-spin" /> Analysing your request…</span></Bubble>
           )}
           {job?.status === "failed" && <Bubble>Sorry, something went wrong. An advisor will call you back.</Bubble>}

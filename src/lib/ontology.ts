@@ -33,6 +33,8 @@ export type ScheduledJob = {
 export type Request = {
   summary: string; machine_hint: string; symptom: string; priority: "P1" | "P2" | "P3";
   client_hint: string; urgency_reason: string; language?: string;
+  /** what the caller wants: a new breakdown, or news of a visit already booked ("où est mon technicien ?") */
+  intent?: "new_breakdown" | "where_is_technician" | "other";
 };
 
 export type VisitReport = {
@@ -52,5 +54,5 @@ export type InvoiceDraft = {
 
 export type Offer = { risk_score: number; drivers: string[]; offer_type: string; title: string; message_fr: string; est_value_eur: number };
 
-export type ObjectType = "Request" | "VisitReport" | "Match" | "InvoiceDraft" | "Offer" | "Confirmation" | "Approval" | "Redaction" | "VanPick" | "ClientMessage" | "CallTurn" | "Assignment" | "StatusUpdate";
+export type ObjectType = "Request" | "VisitReport" | "Match" | "InvoiceDraft" | "Offer" | "Confirmation" | "Approval" | "Redaction" | "VanPick" | "ClientMessage" | "CallTurn" | "Assignment" | "StatusUpdate" | "VisitStatus";
 export type VanPick = { ref: string; label: string; price: number; tech: string | null; reason: string };

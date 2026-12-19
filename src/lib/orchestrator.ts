@@ -5,7 +5,7 @@ import { activeContract, clientById, history, machineById, machinesOf, schedule,
 import { fieldAgent, forecastAgent, intakeAgent, matcherAgent } from "./agents";
 import { bill, coverageText, machineRisk, redact, weather } from "./rules";
 import { journal, listAssignments, techEdits, newId, saveAssignment, saveDecision, saveJob, type Assignment, type Job, type Step, type Tracking } from "./store";
-import { dayLabel, pickTechnician } from "./dispatch";
+import { dayLabel, pickTechnician, profiles } from "./dispatch";
 import type { InvoiceDraft, Match, Request, VanPick, VisitReport } from "./ontology";
 import { checkDecision, type DecisionInput } from "./decide";
 import { MODEL } from "./agents/llm";
@@ -123,14 +123,25 @@ export async function runClientRequest(job: Job) {
     return r;
   });
   await doMatch(job, req);
+  const conf = job.scheduledId ? 1 : ((job.objects["Match"] as { confidence?: number } | undefined)?.confidence ?? 0);
+  if (req.intent === "where_is_technician") {
+    await answerVisitStatus(job, conf);
+    return;
+  }
+  const live = await listAssignments();
+  const edits = await techEdits();
   await step(job, "contract", () => {
     const mach = job.machineId ? machineById(job.machineId) : null;
     const c = job.clientId ? activeContract(job.clientId, mach) : null;
     const promise = c?.tier === "Premium" ? (req.priority === "P1" ? "4 h" : "24 h") : c?.tier === "Confort" ? "24 working hours" : c ? "48 working hours" : "as soon as possible (no commitment)";
     const br = ((mach?.branch ?? (job.clientId ? clientById(job.clientId)?.branches[0] : undefined) ?? job.branch ?? "Paris") as "Paris" | "Lyon");
-    const covered = coverageText(c?.tier, br);
-    const slot = req.priority === "P1" ? "today 14:00–16:00" : req.priority === "P2" ? "tomorrow 10:00–12:00" : "within 3 working days";
-    const out = { tier: c?.tier ?? null, contract_id: c?.id ?? null, response_promise: promise, coverage: covered, proposed_slot: slot };
+    // a client we are not sure of is never told a contract or a price
+    const sure = conf >= 0.6;
+    const covered = sure ? coverageText(c?.tier, br) : "to be confirmed by an advisor (we are not sure which account is yours)";
+    // the slot shown BEFORE confirmation is the one the dispatch engine would book now (same function, nothing reserved)
+    const preview = pickTechnician({ branch: br, priority: req.priority ?? "P2", machineType: mach?.type ?? req.machine_hint, brand: mach?.brand ?? null, clientId: job.clientId, language: req.language ?? null, languages: Object.fromEntries(Object.entries(edits).map(([k, v]) => [k, v.languages])) }, live);
+    const slot = preview ? `${dayLabel(preview.date)}, ${preview.slot.replace("-", "–")}` : "an advisor calls you back to set the slot";
+    const out = { tier: sure ? (c?.tier ?? null) : null, contract_id: sure ? (c?.id ?? null) : null, response_promise: sure ? promise : "to be confirmed", coverage: covered, proposed_slot: slot, slot_source: preview ? "dispatch engine, planning + HR roster (not reserved until you confirm)" : "none" };
     job.objects["Coverage"] = out;
     // the summary and the confirm buttons must reach the phone in the same save
     job.status = "awaiting_client";
@@ -140,6 +151,39 @@ export async function runClientRequest(job: Job) {
   const s = job.steps.find((x) => x.key === "confirm")!;
   s.status = "running";
   job.status = "awaiting_client";
+  await saveJob(job);
+}
+
+/** "Où est mon technicien ?": answered from the planning and the live assignments, read only. Nothing is created. */
+async function answerVisitStatus(job: Job, conf: number) {
+  await step(job, "contract", async () => {
+    const at = new Date().toISOString();
+    let out: Record<string, unknown>;
+    if (!job.clientId || conf < 0.6) {
+      out = { found: false, answer: "We could not identify your account for sure. An advisor calls you back to give you the time of your visit.", source: "none" };
+    } else {
+      const live = (await listAssignments()).filter((a) => a.client_id === job.clientId && a.tracking[a.tracking.length - 1]?.state !== "done");
+      const planned = schedule().filter((s) => s.client_id === job.clientId).sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot));
+      const a = live.sort((x, y) => (x.date + x.slot).localeCompare(y.date + y.slot))[0];
+      const p = planned[0];
+      const STATE: Record<string, string> = { assigned: "booked", en_route: "on the way", arrived: "on site", done: "finished" };
+      if (a) {
+        const name = `${a.tech_name.split(" ")[0]} ${a.tech_name.split(" ")[1]?.[0] ?? ""}.`;
+        const state = STATE[a.tracking[a.tracking.length - 1]?.state ?? "assigned"];
+        out = { found: true, tech: name, day: dayLabel(a.date), slot: a.slot.replace("-", "–"), state, follow_link: `/client?suivi=${a.job_id}`, answer: `${name} comes ${dayLabel(a.date)}, ${a.slot.replace("-", "–")}. Status: ${state}.`, source: "live assignment" };
+      } else if (p) {
+        const t = profiles().get(p.tech_id);
+        const name = t ? `${t.name.split(" ")[0]} ${t.name.split(" ")[1]?.[0] ?? ""}.` : "Your technician";
+        out = { found: true, tech: name, day: dayLabel(p.date), slot: p.slot.replace("-", "–"), state: p.status === "en_attente_piece" ? "waiting for a part" : p.status === "en_cours" ? "in progress" : "booked", answer: `${name} comes ${dayLabel(p.date)}, ${p.slot.replace("-", "–")}.${p.status === "en_attente_piece" ? " The part has been ordered." : ""}`, source: `planning ${p.id}` };
+      } else {
+        out = { found: false, answer: "We find no visit booked for you. Do you want to report a breakdown?", source: "planning (no visit)" };
+      }
+    }
+    commit(job, "Planning (code)", "VisitStatus", { ...out, at }, String(out.source));
+    for (const k of ["confirm", "dispatch"]) { const s = job.steps.find((x) => x.key === k); if (s) s.status = "skipped"; }
+    job.status = "answered";
+    return out;
+  });
   await saveJob(job);
 }
 
@@ -247,8 +291,8 @@ export async function runTechReport(job: Job) {
   await step(job, "van", () => {
     const needs = rep.outcome === "piece_a_commander" || /faudra|commander|prévoir|manque/i.test(rep.follow_up);
     if (!needs) return { skipped: "no part needed for a next visit" };
-    const text = `${rep.follow_up} ${rep.parts.map((p) => p.ref_or_label).join(" ")}`;
-    const cands = bestParts(text);
+    // search ONLY what the technician said is needed next: the parts already fitted today must never win
+    const cands = bestParts(rep.follow_up);
     const pick = cands.find((p) => p.brand === mach?.brand) ?? cands.find((p) => /-UNI-/.test(p.ref)) ?? cands[0];
     if (!pick) return { skipped: "part not recognised: the dispatcher picks it" };
     const v: VanPick = { ref: pick.ref, label: pick.label, price: pick.price, tech: job.techId ?? null, reason: rep.follow_up };

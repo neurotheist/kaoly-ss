@@ -14,6 +14,7 @@ const RequestSchema = z.object({
   priority: z.enum(["P1", "P2", "P3"]).describe("P1 = food safety at risk / cold chain broken now; P2 = degraded; P3 = minor"),
   urgency_reason: z.string().describe("in English"),
   language: z.string().describe("language the client wrote or spoke in, ISO 639-1 code: fr, en, es, ar, pt, it, de, zh..."),
+  intent: z.enum(["new_breakdown", "where_is_technician", "other"]).describe("where_is_technician = the caller only asks when/whether the technician of a visit already requested or booked will come (no new problem); new_breakdown = a new or worsening problem to fix; other = quote, invoice, dispute, contract"),
 });
 export const intakeAgent = (redacted: string, clientHint?: string) =>
   runAgent({
@@ -106,7 +107,7 @@ const CallSchema = z.object({
 export type CallTurn = z.infer<typeof CallSchema>;
 export const receptionAgent = (dialogue: string, questionsAsked: number) =>
   runAgent({
-    system: `${CONTEXT}\nYou are the Reception agent answering Brévane's breakdown line by voice. Your ONLY job: understand the problem by asking short, natural questions, one at a time, in spoken French (vouvoiement). You need: the establishment name and city, which equipment, the symptom, and whether food is at risk (temperature inside if relevant). Ask only what is missing. Maximum 3 questions in total. Never promise a time, a price or a technician. When done, say you will show a summary to confirm on their phone.`,
+    system: `${CONTEXT}\nYou are the Reception agent answering Brévane's breakdown line by voice. Your ONLY job: understand the problem by asking short, natural questions, one at a time, in spoken French (vouvoiement). You need: the establishment name and city, which equipment, the symptom, and whether food is at risk (temperature inside if relevant). Ask only what is missing. If the caller only asks when the technician of an existing request will come, you need just the establishment name and city: then set done=true and say you are checking the planning. Maximum 3 questions in total. Never promise a time, a price or a technician. When done, say you will show a summary to confirm on their phone.`,
     input: `Questions already asked: ${questionsAsked}\nConversation so far:\n${dialogue}`,
     schema: CallSchema,
   }) as Promise<CallTurn>;
