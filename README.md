@@ -2,6 +2,7 @@
 
 **Live app:** https://kaoly-ss.vercel.app (no login: pick a role)
 **Demo:** _(video link added before submission)_
+**How we used AI:** [AGENT.md](AGENT.md)
 **Team:** Safaa & Sara · Kaoly hackathon, 19 Dec 2026
 
 Brévane Froid & Cuisine (150 people, under court safeguard) runs two branches that were never integrated: Paris on Sellsy/Sage plus a mobile app, Lyon on EBP plus paper slips. Money leaks through visits that are never invoiced, warranties nobody claims, lapsed contracts and overdue leak checks. Cockpit Brévane merges both branches into one record. Clients and technicians **talk** to it. Specialised AI agents with locked permissions **draft**, code **computes every euro**, a person **signs**, and everything is **logged**.
