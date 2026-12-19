@@ -51,13 +51,14 @@ export default function Home() {
       {/* ---------- hero */}
       <section className="relative overflow-hidden">
         <Silk />
-        <div className="relative mx-auto max-w-7xl px-4 pb-24 pt-20 sm:px-6 sm:pt-28 lg:pb-32">
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[6.8%] w-px bg-hair" /><div aria-hidden className="pointer-events-none absolute inset-y-0 right-[10.6%] w-px bg-hair" />
+        <div className="relative mx-auto max-w-[1500px] px-4 pb-28 pt-24 sm:px-6 sm:pt-32 lg:px-[11%] lg:pb-36">
           <div className="dk-in">
             <p className="text-sm font-medium text-slate-900">Visits never invoiced, found in Brévane&apos;s data <span className="ml-1.5 text-slate-500"><CountUp to={a.invoices.count} /></span></p>
           </div>
           <div className="dk-in" style={{ animationDelay: "120ms" }}>
-            <h1 className="mt-6 max-w-5xl text-[2.5rem] font-medium leading-[1.08] tracking-[-0.03em] text-slate-900 sm:text-[3.4rem] lg:text-[3.9rem]">
-              From the client&apos;s first word to payment, <span className="grad-text">nothing gets lost.</span>{" "}
+            <h1 className="mt-7 max-w-[62rem] text-[2.4rem] font-medium leading-[1.1] tracking-[-0.035em] text-[#1c1b4b] sm:text-[3.1rem] lg:text-[3.6rem]">
+              From the client&apos;s first word to payment, nothing gets lost.{" "}
               <span className="tone-soft">Technicians and clients talk, AI agents prepare the paperwork and a person signs, with every step traced.</span>
             </h1>
           </div>

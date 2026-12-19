@@ -97,7 +97,7 @@ h1, h2, h3 { letter-spacing: -0.022em; }
 @keyframes silk-drift { to { transform: translateX(42px); } }
 
 /* Two-tone headline: dark lead sentence, softer continuation, gradient words. */
-.tone-soft { color: #68778f; }
+.tone-soft { color: #6b7399; }
 .grad-text {
   background: linear-gradient(90deg, #45a6f2, #7065f1, #b06cf5, #45a6f2); background-size: 300% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; animation: grad-move 8s linear infinite;

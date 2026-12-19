@@ -29,17 +29,96 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
   return <div ref={ref} style={{ transitionDelay: `${delay}ms` }} className={`${armed ? `rv ${seen ? "on" : ""}` : ""} ${className}`}>{children}</div>;
 }
 
-/** The drifting ice-blue / violet silk band behind the hero. Pure CSS, no images. */
+/** Silk ribbon: hundreds of fine strands folded into a curtain that slowly ripples, ice blue with a little violet,
+ *  plus a few discreet snowflakes. Drawn by us on a canvas: no image, no third-party code. */
 export function Silk() {
-  return (
-    <div aria-hidden className="silk">
-      <div className="silk-band">
-        <div className="silk-blob silk-b1" /><div className="silk-blob silk-b2" /><div className="silk-blob silk-b3" />
-        <div className="silk-blob silk-b4" /><div className="silk-blob silk-b5" />
-        <div className="silk-strands" />
-      </div>
-    </div>
-  );
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let W = 0, H = 0, raf = 0;
+    const resize = () => {
+      const r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = r.width; H = r.height;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    const ro = new ResizeObserver(resize); ro.observe(cv);
+    // colour across the curtain, left edge to right edge: glacier blue dominant, violet only at the far edge
+    const STOPS: [number, [number, number, number]][] = [
+      [0, [214, 238, 255]], [0.18, [150, 205, 255]], [0.42, [96, 160, 255]], [0.66, [120, 130, 250]], [0.85, [150, 110, 245]], [1, [196, 150, 250]],
+    ];
+    const col = (t: number, light: number) => {
+      let i = 0;
+      while (i < STOPS.length - 2 && t > STOPS[i + 1][0]) i++;
+      const [t0, c0] = STOPS[i], [t1, c1] = STOPS[i + 1];
+      const k = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+      return c0.map((v, j) => Math.round(v + (c1[j] - v) * k + light * (255 - (v + (c1[j] - v) * k)))) as [number, number, number];
+    };
+    const N = 240;
+    const flakes = Array.from({ length: 16 }, (_, i) => ({ x: ((i * 0.618) % 1), y: ((i * 0.37) % 1), r: 3 + (i % 4) * 1.6, v: 0.012 + (i % 5) * 0.004, ph: i * 1.7 }));
+    const draw = (ms: number) => {
+      const t = ms / 1000;
+      ctx.clearRect(0, 0, W, H);
+      const wide = W > 760;
+      // curtain geometry (fractions of the canvas): enters at the top, sweeps down to the right
+      const topL = wide ? 0.34 : 0.25, topR = wide ? 0.80 : 0.9, botL = wide ? 0.80 : 0.7, botR = wide ? 1.12 : 1.2;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < N; i++) {
+          const u = i / (N - 1);
+          const wob = Math.sin(t * 0.55 + u * 5.2) * 0.022 + Math.sin(t * 0.33 + u * 11) * 0.01;
+          const x0 = (topL + (topR - topL) * Math.pow(u, 0.9) + wob) * W;
+          const x1 = (botL + (botR - botL) * u + wob * 0.6) * W;
+          const fold = Math.sin(u * 7 + t * 0.4) * 0.05 + Math.sin(u * 19 + t * 0.7) * 0.012;
+          const cx1 = x0 + (0.04 + fold) * W, cy1 = H * 0.12;
+          const cx2 = x1 - (0.34 - fold) * W, cy2 = H * 0.50;
+          // light and shade like folds of silk
+          const light = Math.max(0, Math.sin(u * 9.5 - t * 0.5)) * 0.45 + Math.max(0, Math.sin(u * 23 + t * 0.9)) * 0.12;
+          const [r, g, b] = col(u, light);
+          const edge = Math.min(1, u / 0.05) * Math.min(1, (1 - u) / 0.02 + 0.5);
+          ctx.beginPath();
+          ctx.moveTo(x0, -10);
+          ctx.bezierCurveTo(cx1, cy1, cx2, cy2, x1, H + 10);
+          if (pass === 0) { ctx.lineWidth = W / 90; ctx.strokeStyle = `rgba(${r},${g},${b},${0.17 * edge})`; }
+          else { ctx.lineWidth = 0.9 + (i % 3) * 0.5; ctx.strokeStyle = `rgba(${r},${g},${b},${(0.34 + (i % 4) * 0.08) * edge})`; }
+          ctx.stroke();
+        }
+      }
+      // soft white veil on the left so the text stays crisp
+      const veil = ctx.createLinearGradient(W * 0.3, 0, W * 0.62, 0);
+      veil.addColorStop(0, "rgba(255,255,255,1)"); veil.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = veil; ctx.fillRect(0, 0, W * 0.62, H);
+      // discreet snowflakes
+      ctx.lineCap = "round";
+      for (const f of flakes) {
+        const y = ((f.y + t * f.v) % 1.1) * H - 10;
+        const x = (f.x + Math.sin(t * 0.4 + f.ph) * 0.02) * W;
+        const al = 0.22 + 0.2 * Math.sin(t * 0.8 + f.ph);
+        ctx.strokeStyle = `rgba(90,150,235,${Math.max(0.1, al)})`; ctx.lineWidth = 1.1;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.15 + f.ph);
+        for (let k = 0; k < 3; k++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath(); ctx.moveTo(-f.r, 0); ctx.lineTo(f.r, 0);
+          ctx.moveTo(f.r * 0.45, 0); ctx.lineTo(f.r * 0.7, f.r * 0.3); ctx.moveTo(f.r * 0.45, 0); ctx.lineTo(f.r * 0.7, -f.r * 0.3);
+          ctx.moveTo(-f.r * 0.45, 0); ctx.lineTo(-f.r * 0.7, f.r * 0.3); ctx.moveTo(-f.r * 0.45, 0); ctx.lineTo(-f.r * 0.7, -f.r * 0.3);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    };
+    if (still) draw(4000);
+    else {
+      const loop = (ms: number) => { draw(ms); raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
+    }
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+  }, []);
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />;
 }
 
 /** Counts up from 0 to `to` when visible. */
