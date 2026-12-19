@@ -9,7 +9,7 @@ import type { InvoiceDraft, VisitReport } from "@/lib/ontology";
 
 type Draft = { channel: string; subject: string; message: string; at: string; model: string };
 type Item = Record<string, unknown> & { id: string; amount?: number; decision: DecisionView; draft?: Draft | null };
-const MSG_TABS = ["reminders", "contracts", "invoices"];
+const MSG_TABS = ["reminders", "contracts", "invoices", "quotes"];
 type Tab = { label: string; count: number; total_eur: number; items: Item[]; note?: string; [k: string]: unknown };
 type Live = { id: string; status: string; client?: string; branch?: string; createdAt: string; invoice: InvoiceDraft | null; report: VisitReport | null; decision: DecisionView };
 type Data = { tabs: Record<string, Tab>; live: Live[]; journal: { at: string; actor: string; action: string; object: string; id: string; detail?: string; model?: string }[]; recovered_eur: number; validated: number; refused: number };
@@ -26,6 +26,8 @@ const COLS: Record<string, [string, (i: Item) => React.ReactNode][]> = {
   warranties: [["Visite", (i) => String(i.visit)], ["Machine", (i) => String(i.machine ?? "")], ["Marque", (i) => String(i.brand)], ["Pièce", (i) => String(i.part)], ["Posée le", (i) => String(i.date)]],
   contracts: [["Contrat", (i) => i.id], ["Client", (i) => String(i.client_name ?? i.client)], ["Formule", (i) => String(i.tier)], ["Échéance", (i) => String(i.end ?? "")], ["Action", (i) => String(i.action)]],
   leak_checks: [["Machine", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Fluide", (i) => String(i.fluid)], ["t éq. CO2", (i) => String(i.t_co2e)], ["Dernier contrôle", (i) => String(i.last ?? "jamais")], ["Nature", (i) => String(i.action)]],
+  quotes: [["Devis", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Client", (i) => String(i.client_name ?? i.client)], ["Objet", (i) => String(i.object)], ["Envoyé", (i) => (i.sent ? `${i.sent} (${i.age_days} j)` : "jamais")], ["Action", (i) => String(i.action)]],
+  callbacks: [["Appel", (i) => i.id], ["Qui", (i) => String(i.client_name ?? i.caller)], ["Tél.", (i) => String(i.phone_masked)], ["Appels manqués", (i) => String(i.calls)], ["Dernier", (i) => String(i.last)], ["Motif", (i) => String(i.reason)], ["Attente", (i) => `${Math.round(Number(i.wait_s) / 60)} min`]],
   duplicates: [["Client unifié", (i) => i.id], ["Nom", (i) => String(i.name)], ["Agences", (i) => (i.branches as string[]).join(" + ")], ["Fiches sources", (i) => (i.source_ids as string[]).join(", ")], ["Lien", (i) => String(i.match)]],
 };
 
@@ -129,6 +131,16 @@ export default function Admin() {
                       <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-1 ${filter === k ? "bg-sky-500 text-white" : "bg-white/5 text-slate-300"}`}>{l}</button>
                     ))}
                   </div>
+                )}
+                {tab === "quotes" && (
+                  <p className="mb-2 text-xs text-slate-300">
+                    {Number(t.recent_count).toLocaleString("fr-FR")} devis de moins d&apos;un an n&apos;ont jamais eu de suite ({eur(Number(t.recent_eur))} HT), dont {String(t.never_sent)} jamais envoyés. Délai médian pour envoyer un devis : {String(t.median_send_days)} jours. Envoyé sous 2 jours, un devis est accepté {Math.round(Number(t.accept_fast) * 100)} % du temps, contre {Math.round(Number(t.accept_slow) * 100)} % plus tard. Au taux d&apos;acceptation habituel, la relance vaut environ <b className="text-white">{eur(Number(t.expected_eur))}</b>.
+                  </p>
+                )}
+                {tab === "callbacks" && (
+                  <p className="mb-2 text-xs text-slate-300">
+                    Sur {Number(t.missed_total).toLocaleString("fr-FR")} appels SAV manqués en 2 ans, <b className="text-white">{Number(t.never_followed).toLocaleString("fr-FR")} ({String(t.never_followed_pct)} %)</b> n&apos;ont eu ni rappel ni demande d&apos;intervention dans les 48 h. Voici ceux du dernier mois ({String(t.window)}), les nouvelles pannes d&apos;abord. « Valider » = rappelé, et c&apos;est journalisé.
+                  </p>
                 )}
                 {MSG_TABS.includes(tab) && <p className="mb-2 text-xs text-sky-300">✉ « Rédiger » : l&apos;agent de relance écrit le message ; les montants, dates et références sont insérés par le code. Rien ne part sans votre validation.</p>}
                 {draftErr && <p className="mb-2 text-xs text-red-300">{draftErr}</p>}

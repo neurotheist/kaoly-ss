@@ -13,6 +13,16 @@ const d = (s?: unknown) => (typeof s === "string" && s ? new Date(s).toLocaleDat
 /** Builds the situation (no numbers) for the agent, and the placeholder values that CODE will insert. */
 function brief(tab: string, i: Record<string, unknown>): { kind: string; situation: string; ph: Record<string, string> } {
   const client = String(i.client_name ?? i.client ?? "votre établissement");
+  if (tab === "quotes") {
+    const never = i.status === "a_envoyer";
+    return {
+      kind: never ? "cover email sending a quote the client asked for" : "polite follow-up on a quote that got no answer",
+      situation: never
+        ? "The client asked Brévane for a quote; it was written but never sent. Send it now, apologise briefly for the delay, offer to answer questions or adjust it. Use {CLIENT}, {DEVIS}, {OBJET}, {MONTANT}."
+        : "Brévane sent the client a quote and never heard back. Follow up kindly: ask if they had time to look at it, offer to adjust it or to visit, and remind them of the amount. Use {CLIENT}, {DEVIS}, {OBJET}, {MONTANT}, {DATE_ENVOI}.",
+      ph: { "{CLIENT}": client, "{DEVIS}": String(i.id), "{OBJET}": String(i.object).toLowerCase(), "{MONTANT}": `${eur(Number(i.amount))} HT`, ...(never ? {} : { "{DATE_ENVOI}": d(i.sent) }) },
+    };
+  }
   if (tab === "canicule") {
     const included = String(i.offer).startsWith("Visite");
     return {
@@ -49,7 +59,7 @@ function brief(tab: string, i: Record<string, unknown>): { kind: string; situati
 export async function POST(req: Request) {
   const { tab, id } = (await req.json()) as { tab: string; id: string };
   const item = tab === "canicule" ? heatFile().campaign.targets.find((x) => String(x.client_id) === id) : actions()[tab]?.items.find((x) => String(x.id) === id);
-  if (!item || !["reminders", "contracts", "invoices", "canicule"].includes(tab)) return Response.json({ error: "unknown item" }, { status: 404 });
+  if (!item || !["reminders", "contracts", "invoices", "canicule", "quotes"].includes(tab)) return Response.json({ error: "unknown item" }, { status: 404 });
   assertAllowed("Relance agent (AI)", "ClientMessage");
   const b = brief(tab, item);
   const keys = Object.keys(b.ph);

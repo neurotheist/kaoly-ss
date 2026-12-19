@@ -302,6 +302,75 @@ dups.sort(key=lambda d: -len(d["branches"]))
 actions["duplicates"] = {"label": "Doublons clients", "count": len(dups), "total_eur": 0,
                          "cross_branch": sum(len(d["branches"]) > 1 for d in dups), "items": dups[:120]}
 
+# 7. quotes nobody followed up (commerce/devis.csv): sent and never answered, or written and never sent
+dv = pd.read_csv(D / "commerce/devis.csv")
+dv["sent"] = pd.to_datetime(dv.date_envoi, errors="coerce")
+dv["asked"] = pd.to_datetime(dv.date_demande, errors="coerce")
+dv["send_days"] = (dv.sent - dv.asked).dt.days
+dv["branch"] = dv.agence.map({"Gennevilliers": "Paris", "Vénissieux": "Lyon"}).fillna("Paris")
+decided = dv[dv.statut.isin(["accepte", "refuse"])]
+acc_rate = float((decided.statut == "accepte").mean())
+fast = decided[decided.send_days <= 2]; slow = decided[decided.send_days > 2]
+open_q = dv[dv.statut.isin(["sans_reponse", "a_envoyer", "en_attente"])].copy()
+open_q["age"] = (TODAY - open_q.sent.fillna(open_q.asked)).dt.days
+open_q["action"] = open_q.statut.map({"a_envoyer": "Envoyer (jamais parti)", "sans_reponse": "Relancer (aucune réponse)", "en_attente": "Relancer (en attente)"})
+# recoverable first: never sent, then the most recent unanswered (older than 1 year is treated as lost)
+recent = open_q[open_q.age <= 365]
+order = pd.concat([recent[recent.statut == "a_envoyer"].sort_values("montant_ht", ascending=False),
+                   recent[recent.statut != "a_envoyer"].sort_values(["age", "montant_ht"], ascending=[True, False])])
+actions["quotes"] = {
+    "label": "Devis sans suite",
+    "count": int(len(open_q)), "total_eur": round(float(open_q.montant_ht.sum()), 2),
+    "recent_count": int(len(recent)), "recent_eur": round(float(recent.montant_ht.sum()), 2),
+    "expected_eur": round(float(recent.montant_ht.sum()) * acc_rate, 2), "accept_rate": round(acc_rate, 3),
+    "accept_fast": round(float((fast.statut == "accepte").mean()), 3), "accept_slow": round(float((slow.statut == "accepte").mean()), 3),
+    "median_send_days": float(dv.send_days.median()),
+    "never_sent": int((open_q.statut == "a_envoyer").sum()), "never_sent_eur": round(float(open_q[open_q.statut == "a_envoyer"].montant_ht.sum()), 2),
+    "items": [{"id": x.devis_id, "client": x.client_ref, "branch": x.branch, "object": x.objet, "amount": round(float(x.montant_ht), 2),
+               "sent": str(x.sent.date()) if pd.notna(x.sent) else None, "asked": str(x.asked.date()), "age_days": int(x.age), "status": x.statut,
+               "action": x.action, "origin": x.origine} for x in order.head(150).itertuples()],
+}
+
+# 8. missed calls never called back (telephonie/appels_aircall.csv)
+ca = pd.read_csv(D / "telephonie/appels_aircall.csv")
+ca["t"] = pd.to_datetime(ca.date_heure)
+ca = ca[ca.file.isin(["SAV IDF", "SAV Lyon", "Standard"])]
+phone_client = {}
+for c in json.loads((OUT / "clients.json").read_text()):
+    if c.get("phone"):
+        phone_client[c["phone"]] = c["source_ids"][0]
+ca["digits"] = ca.numero_appelant.str.replace(r"\D", "", regex=True)
+ca["who"] = ca.client_ref.fillna(ca.digits.map(phone_client)).fillna("tel:" + ca.digits)
+answered = ca[ca.decroche == "oui"].groupby("who").t.apply(list).to_dict()
+req_idf = pd.read_csv(D / "interventions/interventions_idf.csv", usecols=["client_ref", "date_demande"])
+req_ly = pd.read_csv(D / "interventions/interventions_lyon.csv", sep=";", encoding="utf-8-sig", usecols=["Code client", "Date demande"])
+reqs = {}
+for cid, d in zip(req_idf.client_ref, pd.to_datetime(req_idf.date_demande)):
+    reqs.setdefault(cid, []).append(d)
+for cid, d in zip(req_ly["Code client"], pd.to_datetime(req_ly["Date demande"], format="%d/%m/%Y %H:%M", errors="coerce")):
+    reqs.setdefault(cid, []).append(d)
+missed = ca[ca.decroche == "non"].copy()
+def followed(row):
+    lim = row.t + pd.Timedelta(hours=48)
+    return any(row.t < x <= lim for x in answered.get(row.who, [])) or any(pd.notna(x) and row.t < x <= lim for x in reqs.get(row.who, []))
+missed["followed"] = [followed(r) for r in missed.itertuples()]
+lost = missed[~missed.followed]
+last_month = lost[lost.t >= lost.t.max() - pd.Timedelta(days=30)]
+g = last_month.sort_values("t").groupby("who").agg(n=("t", "size"), last=("t", "max"), wait=("attente_s", "max"), queue=("file", "last"),
+                                                       motif=("motif", lambda m: next((x for x in m[::-1] if isinstance(x, str)), None)), number=("numero_appelant", "last"))
+g["prio"] = (g.motif == "nouvelle_panne").astype(int)
+g = g.sort_values(["prio", "n", "last"], ascending=False).reset_index()
+MOTIF = {"nouvelle_panne": "nouvelle panne", "suivi_intervention": "suivi d'intervention", "facture": "facture", "devis": "devis", "question": "question", "autre": "autre"}
+actions["callbacks"] = {
+    "label": "Appels à rappeler",
+    "count": int(len(g)), "total_eur": 0,
+    "missed_total": int(len(missed)), "never_followed": int(len(lost)), "never_followed_pct": round(len(lost) / len(missed) * 100, 1),
+    "window": f"{last_month.t.min().date()} → {last_month.t.max().date()}",
+    "items": [{"id": f"CB-{i + 1:04d}", "client": (x.who if not str(x.who).startswith("tel:") else None), "caller": "client connu" if not str(x.who).startswith("tel:") else "numéro inconnu",
+               "calls": int(x.n), "last": str(x.last)[:16], "wait_s": int(x.wait), "queue": x.queue, "reason": MOTIF.get(x.motif, "non renseigné"),
+               "phone_masked": str(x.number)[:5] + " •• •• " + str(x.number)[-2:], "amount": 0} for i, x in enumerate(g.head(150).itertuples())],
+}
+
 # business names for the queue (no contact person): source code -> golden client
 src_name = {}
 for c in cl:
