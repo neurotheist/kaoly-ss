@@ -2,14 +2,15 @@
 import { useEffect, useState } from "react";
 
 export function usePoll<T>(url: string | null, ms = 1000) {
-  const [data, setData] = useState<T | null>(null);
+  // data is tagged with the URL it came from, so switching URL (e.g. another email) never shows the previous item's result
+  const [state, setState] = useState<{ url: string; data: T } | null>(null);
   useEffect(() => {
     if (!url) return;
     let alive = true;
     const tick = async () => {
       try {
         const r = await fetch(url, { cache: "no-store" });
-        if (r.ok && alive) setData(await r.json());
+        if (r.ok && alive) { const data = (await r.json()) as T; setState({ url, data }); }
       } catch {}
     };
     tick();
@@ -19,7 +20,7 @@ export function usePoll<T>(url: string | null, ms = 1000) {
       clearInterval(t);
     };
   }, [url, ms]);
-  return data;
+  return state && state.url === url ? state.data : null;
 }
 
 export async function post<T = unknown>(url: string, body: unknown): Promise<T> {
