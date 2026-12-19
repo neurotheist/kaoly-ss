@@ -118,6 +118,9 @@ export async function runClientRequest(job: Job) {
     const slot = req.priority === "P1" ? "aujourd'hui 14h–16h" : req.priority === "P2" ? "demain 10h–12h" : "sous 3 jours ouvrés";
     const out = { tier: c?.tier ?? null, contract_id: c?.id ?? null, response_promise: promise, coverage: covered, proposed_slot: slot };
     job.objects["Coverage"] = out;
+    // the summary and the confirm buttons must reach the phone in the same save
+    job.status = "awaiting_client";
+    job.steps.find((x) => x.key === "confirm")!.status = "running";
     return out;
   });
   const s = job.steps.find((x) => x.key === "confirm")!;

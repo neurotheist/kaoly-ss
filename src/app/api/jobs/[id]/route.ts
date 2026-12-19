@@ -16,7 +16,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/jobs/[id]">) {
   const { action, amount, reason } = (await req.json()) as { action: "confirm" | "modify" | "approve" | "reject" | "validate" | "edit" | "refuse"; amount?: number; reason?: string };
   try {
     if (action === "confirm" || action === "modify") {
-      if (job.status !== "awaiting_client") return Response.json({ error: "not awaiting client" }, { status: 409 });
+      if (job.status !== "awaiting_client" && !(job.status === "processing" && job.objects["Coverage"])) return Response.json({ error: "not awaiting client" }, { status: 409 });
       await confirmClientRequest(job, action);
     } else {
       if (job.status !== "awaiting_approval") return Response.json({ error: "not awaiting approval" }, { status: 409 });

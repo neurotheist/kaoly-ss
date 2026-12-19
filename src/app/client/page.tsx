@@ -18,6 +18,7 @@ export default function ClientPage() {
   const [id, setId] = useState<string | null>(null);
   const job = usePoll<Job>(id ? `/api/jobs/${id}` : null, 1000);
   const [acting, setActing] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   async function send(text: string) {
     const r = await post<{ id: string }>("/api/voice", { kind: "client_request", transcript: text });
@@ -26,9 +27,18 @@ export default function ClientPage() {
   async function act(action: "confirm" | "modify") {
     if (!id) return;
     setActing(true);
-    await post(`/api/jobs/${id}`, { action });
+    setErr(null);
+    try {
+      const r = await fetch(`/api/jobs/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      if (!r.ok) {
+        const e = (await r.json().catch(() => ({}))) as { error?: string };
+        setErr(r.status === 404 ? "Cette demande n'existe plus (démo réinitialisée). Renvoyez votre message." : e.error === "not awaiting client" ? "Un instant, le récapitulatif se finalise… réessayez." : "Impossible d'envoyer. Réessayez.");
+        if (r.status === 404) setId(null);
+      } else if (action === "modify") setId(null);
+    } catch {
+      setErr("Pas de réseau. Réessayez.");
+    }
     setActing(false);
-    if (action === "modify") setId(null);
   }
 
   const req = job?.objects?.Request as Req | undefined;
@@ -67,12 +77,13 @@ export default function ClientPage() {
                 <Row k="Délai garanti" v={cov.response_promise} />
                 <Row k="Créneau proposé" v={cov.proposed_slot} />
               </div>
-              {job?.status === "awaiting_client" && (
+              {(job?.status === "awaiting_client" || job?.status === "processing") && (
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button disabled={acting} onClick={() => act("modify")} className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 py-2 text-sm"><Pencil size={14} /> Modifier</button>
-                  <button disabled={acting} onClick={() => act("confirm")} className="flex items-center justify-center gap-1.5 rounded-lg bg-[#25d366] py-2 text-sm font-semibold text-white"><Check size={15} /> Confirmer</button>
+                  <button type="button" disabled={acting} onClick={() => act("modify")} className="flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-slate-300 py-2.5 text-sm"><Pencil size={14} /> Modifier</button>
+                  <button type="button" disabled={acting} onClick={() => act("confirm")} className="flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg bg-[#25d366] py-2.5 text-sm font-semibold text-white disabled:opacity-60">{acting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Confirmer</button>
                 </div>
               )}
+              {err && <div className="mt-2 text-xs text-red-600">{err}</div>}
             </Bubble>
           )}
           {job?.status === "dispatched" && <Bubble>✅ Confirmé. Un technicien est assigné, vous recevrez son heure d&apos;arrivée.</Bubble>}
