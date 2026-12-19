@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { usePoll } from "@/lib/useApi";
 import { DEFS } from "@/lib/cockpit/defs";
+import { CockpitMaps } from "@/components/CockpitMap";
 
 // ---------- types (shape of /api/cockpit)
 type Line = { label: string; eur: number; count: number; tab: string | null; def: string };
@@ -56,19 +57,19 @@ export default function Cockpit() {
 
   const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
 
-  if (!d) return <div className="grid min-h-dvh place-items-center bg-[#f5f5f7] text-slate-500">Chargement du cockpit…</div>;
+  if (!d) return <div className="grid min-h-dvh place-items-center bg-[#0a0e1a] text-slate-400">Chargement du cockpit…</div>;
   const open = d.dg.filter((x) => !x.chosen).length;
   const why = (id: string) => setPanel({ kind: "def", id });
   const lines = (title: string, tab: string | null) => tab && setPanel({ kind: "lines", title, tab });
   const title = view === "trust" ? "Confiance" : VIEWS.find((v) => v.key === view)!.label;
 
   return (
-    <div className="flex min-h-dvh bg-[#f5f5f7] text-slate-900">
+    <div className="flex min-h-dvh bg-[#0a0e1a] text-slate-100">
       {/* ---------- left navigation */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-black/5 bg-white/70 px-3 py-5 backdrop-blur md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-white/10 bg-white/[0.03] px-3 py-5 backdrop-blur md:flex">
         <Link href="/" className="mb-6 px-3">
           <div className="text-[15px] font-semibold tracking-tight">Brévane</div>
-          <div className="text-sm text-slate-500">Cockpit de direction</div>
+          <div className="text-sm text-slate-400">Cockpit de direction</div>
         </Link>
         <nav className="space-y-0.5">
           {VIEWS.map((v) => (
@@ -76,18 +77,18 @@ export default function Cockpit() {
               badge={v.key === "decisions" && open ? open : v.key === "activity" && d.waiting ? d.waiting : undefined} />
           ))}
         </nav>
-        <div className="mt-auto space-y-0.5 border-t border-black/5 pt-3">
+        <div className="mt-auto space-y-0.5 border-t border-white/10 pt-3">
           <NavItem active={view === "trust"} onClick={() => go("trust")} icon={ShieldCheck} label="Confiance" />
-          <Link href="/dossier" className="flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-slate-600 hover:bg-black/5"><FileText size={18} /> Dossier tribunal</Link>
-          <Link href="/contrat" className="flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-slate-600 hover:bg-black/5"><Handshake size={18} /> Notre offre</Link>
-          <Link href="/direction/detail" className="flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-slate-600 hover:bg-black/5"><ChevronRight size={18} /> Analyses détaillées</Link>
+          <Link href="/dossier" className="flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-slate-400 hover:bg-white/10"><FileText size={18} /> Dossier tribunal</Link>
+          <Link href="/contrat" className="flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-slate-400 hover:bg-white/10"><Handshake size={18} /> Notre offre</Link>
+          <Link href="/direction/detail" className="flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-slate-400 hover:bg-white/10"><ChevronRight size={18} /> Analyses détaillées</Link>
         </div>
       </aside>
 
       {/* ---------- main */}
       <main className="min-w-0 flex-1">
-        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-black/5 bg-[#f5f5f7]/85 px-5 py-3 backdrop-blur md:px-8">
-          <select value={view} onChange={(e) => go(e.target.value as View)} className="rounded-lg border border-black/10 bg-white px-2 py-1.5 text-sm md:hidden" aria-label="Vue">
+        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[#0a0e1a]/85 px-5 py-3 backdrop-blur md:px-8">
+          <select value={view} onChange={(e) => go(e.target.value as View)} className="rounded-lg border border-white/15 bg-[#0a0e1a] px-2 py-1.5 text-sm md:hidden" aria-label="Vue">
             {VIEWS.map((v) => <option key={v.key} value={v.key}>{v.label}</option>)}
             <option value="trust">Confiance</option>
           </select>
@@ -112,12 +113,12 @@ export default function Cockpit() {
 
       {/* ---------- right panel, closed by default */}
       {panel && (
-        <aside className="fixed inset-y-0 right-0 z-20 flex w-full max-w-md flex-col border-l border-black/5 bg-white shadow-2xl">
-          <div className="flex items-center border-b border-black/5 px-5 py-4">
+        <aside className="fixed inset-y-0 right-0 z-20 flex w-full max-w-md flex-col border-l border-white/10 bg-[#0f1424] shadow-2xl">
+          <div className="flex items-center border-b border-white/10 px-5 py-4">
             <div className="text-lg font-semibold">
               {panel.kind === "journal" ? "Journal" : panel.kind === "map" ? "Carte de l'entreprise" : panel.kind === "def" ? "D'où vient ce chiffre" : panel.title}
             </div>
-            <button onClick={() => setPanel(null)} className="ml-auto rounded-lg p-1.5 hover:bg-black/5" aria-label="Fermer"><X size={18} /></button>
+            <button onClick={() => setPanel(null)} className="ml-auto rounded-lg p-1.5 hover:bg-white/10" aria-label="Fermer"><X size={18} /></button>
           </div>
           <div className="flex-1 overflow-y-auto px-5 py-4">
             {panel.kind === "journal" && <JournalList items={d.journal} />}
@@ -140,28 +141,42 @@ function PlanView({ d, why, go }: { d: Cockpit; why: (id: string) => void; go: (
   const leakMonth = d.money.lost[0].eur / 24 + d.money.now[0].eur / 24;
   const now = d.money.now.reduce((s, l) => s + l.eur, 0);
   const daysLeft = d.days_left;
+  const st = Object.fromEntries(d.flow.steps.map((x) => [x.key, x]));
+  const pains = {
+    Paris: [
+      { label: "Délai d'intervention", value: st.request.Paris },
+      { label: "Facture émise", value: st.invoice.Paris },
+      { label: "Jamais facturé", value: keur(st.invoice.leak!.Paris.eur), tone: "red" as const },
+    ],
+    Lyon: [
+      { label: "Rapport saisi", value: st.report.Lyon, tone: "amber" as const },
+      { label: "Facture émise", value: st.invoice.Lyon, tone: "red" as const },
+      { label: "Jamais facturé", value: keur(st.invoice.leak!.Lyon.eur), tone: "red" as const },
+    ],
+  };
   return (
     <>
       <Card>
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <div className="text-sm font-medium text-slate-500">Objectif du tribunal <Why onClick={() => why("target")} /></div>
-          <div className="text-sm text-slate-500">· {num(daysLeft)} jours avant le 30 juin 2027</div>
+          <div className="text-sm font-medium text-slate-400">Objectif du tribunal <Why onClick={() => why("target")} /></div>
+          <div className="text-sm text-slate-400">· {num(daysLeft)} jours avant le 30 juin 2027</div>
         </div>
         <div className="mt-1 text-3xl font-semibold tracking-tight">+{keur(d.target)} de résultat par an</div>
-        <div className="relative mt-6 h-4 rounded-full bg-slate-100">
-          <div className="absolute inset-y-0 left-0 rounded-full bg-emerald-200" style={{ width: `${(potential / scale) * 100}%` }} />
-          <div className="absolute inset-y-0 left-0 rounded-full bg-emerald-600" style={{ width: `${Math.max((signed / scale) * 100, signed ? 0.6 : 0)}%` }} />
-          <div className="absolute -top-2 bottom-[-8px] w-0.5 bg-slate-900" style={{ left: `${(d.target / scale) * 100}%` }} />
+        <div className="relative mt-6 h-4 rounded-full bg-white/10">
+          <div className="absolute inset-y-0 left-0 rounded-full bg-emerald-900" style={{ width: `${(potential / scale) * 100}%` }} />
+          <div className="absolute inset-y-0 left-0 rounded-full bg-emerald-400" style={{ width: `${Math.max((signed / scale) * 100, signed ? 0.6 : 0)}%` }} />
+          <div className="absolute -top-2 bottom-[-8px] w-0.5 bg-white" style={{ left: `${(d.target / scale) * 100}%` }} />
         </div>
         <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-[15px]">
-          <span><b className="text-emerald-700">{eur(signed)}</b> signés <Why onClick={() => why("signed")} /></span>
+          <span><b className="text-emerald-400">{eur(signed)}</b> signés <Why onClick={() => why("signed")} /></span>
           <span><b>{keur(potential)}</b> de potentiel identifié par an, soit {Math.round((potential / d.target) * 100)} % de l&apos;objectif <Why onClick={() => why("plan")} /></span>
         </div>
       </Card>
 
+      <CockpitMaps pains={pains} />
       <div className="grid gap-4 md:grid-cols-3">
-        <Big label="Fuite encore ouverte" value={`${keur(leakMonth)} / mois`} tone="text-red-600" sub="visites terminées jamais facturées" onWhy={() => why("leak_month")} />
-        <Big label="Récupérable maintenant" value={keur(now)} tone="text-emerald-700" sub="sans lever aucune règle" onWhy={() => why("now_total")} />
+        <Big label="Fuite encore ouverte" value={`${keur(leakMonth)} / mois`} tone="text-red-400" sub="visites terminées jamais facturées" onWhy={() => why("leak_month")} />
+        <Big label="Récupérable maintenant" value={keur(now)} tone="text-emerald-400" sub="sans lever aucune règle" onWhy={() => why("now_total")} />
         <Big label="Trésorerie bloquée" value={keur(d.money.cash.eur)} sub="factures jamais relancées" onWhy={() => why("cash")} />
       </div>
 
@@ -169,13 +184,13 @@ function PlanView({ d, why, go }: { d: Cockpit; why: (id: string) => void; go: (
         <div className="px-6 pt-5 text-lg font-semibold">Les 4 leviers du plan</div>
         <div className="mt-3 divide-y divide-black/5">
           {d.levers.map((l) => {
-            const state = l.signed > 0 ? ["En cours", "bg-emerald-100 text-emerald-800"] : ["À lancer", "bg-amber-100 text-amber-800"];
+            const state = l.signed > 0 ? ["En cours", "bg-emerald-500/15 text-emerald-300"] : ["À lancer", "bg-amber-500/15 text-amber-300"];
             return (
               <div key={l.key} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 px-6 py-4 md:grid-cols-[2fr_1.4fr_1fr_1fr_auto]">
                 <div className="font-medium">{l.label} <Why onClick={() => why(l.def)} /></div>
-                <div className="hidden text-slate-600 md:block">{l.owner}</div>
-                <div className="hidden text-right tabular-nums md:block">{keur(l.potential)}<span className="text-slate-500"> / an</span></div>
-                <div className="hidden text-right tabular-nums text-emerald-700 md:block">{l.signed ? eur(l.signed) : "—"}</div>
+                <div className="hidden text-slate-400 md:block">{l.owner}</div>
+                <div className="hidden text-right tabular-nums md:block">{keur(l.potential)}<span className="text-slate-400"> / an</span></div>
+                <div className="hidden text-right tabular-nums text-emerald-400 md:block">{l.signed ? eur(l.signed) : "—"}</div>
                 <span className={`rounded-full px-2.5 py-1 text-sm font-medium ${state[1]}`}>{state[0]}</span>
               </div>
             );
@@ -186,17 +201,17 @@ function PlanView({ d, why, go }: { d: Cockpit; why: (id: string) => void; go: (
       <Card>
         <div className="flex items-center">
           <div className="text-lg font-semibold">Ce qui vous attend</div>
-          <button onClick={() => go("decisions")} className="ml-auto flex items-center gap-1 text-[15px] font-medium text-sky-700">Tout voir <ArrowRight size={16} /></button>
+          <button onClick={() => go("decisions")} className="ml-auto flex items-center gap-1 text-[15px] font-medium text-sky-300">Tout voir <ArrowRight size={16} /></button>
         </div>
         <div className="mt-3 divide-y divide-black/5">
           {d.dg.filter((x) => !x.chosen).slice(0, 3).map((x) => (
             <button key={x.id} onClick={() => go("decisions")} className="flex w-full items-center gap-4 py-3 text-left">
               <Gavel size={18} className="text-slate-400" />
-              <div className="flex-1"><div className="font-medium">{x.title}</div><div className="text-[15px] text-slate-600">{x.impact}</div></div>
-              <div className="hidden text-sm text-slate-500 md:block">{x.deadline}</div>
+              <div className="flex-1"><div className="font-medium">{x.title}</div><div className="text-[15px] text-slate-400">{x.impact}</div></div>
+              <div className="hidden text-sm text-slate-400 md:block">{x.deadline}</div>
             </button>
           ))}
-          {d.dg.every((x) => x.chosen) && <div className="py-3 text-slate-600">Toutes les décisions sont prises.</div>}
+          {d.dg.every((x) => x.chosen) && <div className="py-3 text-slate-400">Toutes les décisions sont prises.</div>}
         </div>
       </Card>
     </>
@@ -208,15 +223,15 @@ function FlowView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; li
   const s = d.flow.steps.find((x) => x.key === sel)!;
   return (
     <>
-      <p className="text-[17px] text-slate-600">Le parcours d&apos;un euro, de l&apos;appel du client à l&apos;encaissement. En rouge : là où Lyon décroche, et ce qui fuit.</p>
+      <p className="text-[17px] text-slate-400">Le parcours d&apos;un euro, de l&apos;appel du client à l&apos;encaissement. En rouge : là où Lyon décroche, et ce qui fuit.</p>
       <Card>
         <div className="overflow-x-auto">
           <div className="grid min-w-[760px] grid-cols-[80px_repeat(5,1fr)] gap-x-3 gap-y-3">
             <div />
             {d.flow.steps.map((x) => (
               <button key={x.key} onClick={() => setSel(x.key)}
-                className={`rounded-xl px-3 py-2 text-left text-[15px] font-semibold ${sel === x.key ? "bg-slate-900 text-white" : "bg-slate-100"} ${x.bottleneck ? "ring-2 ring-red-500" : ""}`}>
-                {x.label}{x.bottleneck && <div className={`text-xs font-medium ${sel === x.key ? "text-red-300" : "text-red-600"}`}>Goulot</div>}
+                className={`rounded-xl px-3 py-2 text-left text-[15px] font-semibold ${sel === x.key ? "bg-white text-slate-900" : "bg-white/10"} ${x.bottleneck ? "ring-2 ring-red-500" : ""}`}>
+                {x.label}{x.bottleneck && <div className={`text-xs font-medium ${sel === x.key ? "text-red-300" : "text-red-400"}`}>Goulot</div>}
               </button>
             ))}
             {(["Paris", "Lyon"] as const).map((b) => (
@@ -227,27 +242,27 @@ function FlowView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; li
       </Card>
       <Card>
         <div className="flex items-center gap-2 text-lg font-semibold">{s.label} <Why onClick={() => why(s.def)} /></div>
-        <p className="mt-1 text-[15px] text-slate-600">{DEFS[s.def]?.definition}</p>
+        <p className="mt-1 text-[15px] text-slate-400">{DEFS[s.def]?.definition}</p>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {s.Paris && <Mini label="Paris" value={s.Paris} />}
-          {s.Lyon && <Mini label="Lyon" value={s.Lyon} tone={s.worst === "Lyon" ? "text-red-600" : undefined} />}
+          {s.Lyon && <Mini label="Lyon" value={s.Lyon} tone={s.worst === "Lyon" ? "text-red-400" : undefined} />}
           <Mini label="Ce qu'il faut savoir" value={s.note} small />
         </div>
         {s.leak && (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {Object.entries(s.leak).map(([b, v]) => (
-              <button key={b} onClick={() => lines(`Visites jamais facturées · ${b}`, "invoices")} className="rounded-xl bg-red-50 p-4 text-left">
-                <div className="text-sm text-red-700">{b} · jamais facturé</div>
-                <div className="text-2xl font-semibold text-red-700">{keur(v.eur)}</div>
-                <div className="text-[15px] text-red-700/80">{num(v.count)} visites sur 24 mois · voir les lignes</div>
+              <button key={b} onClick={() => lines(`Visites jamais facturées · ${b}`, "invoices")} className="rounded-xl bg-red-500/10 p-4 text-left">
+                <div className="text-sm text-red-300">{b} · jamais facturé</div>
+                <div className="text-2xl font-semibold text-red-300">{keur(v.eur)}</div>
+                <div className="text-[15px] text-red-300/80">{num(v.count)} visites sur 24 mois · voir les lignes</div>
               </button>
             ))}
           </div>
         )}
         {s.cash && (
-          <button onClick={() => lines("Factures jamais relancées", "reminders")} className="mt-4 rounded-xl bg-amber-50 p-4 text-left">
-            <div className="text-sm text-amber-800">Trésorerie bloquée, Paris et Lyon</div>
-            <div className="text-2xl font-semibold text-amber-800">{keur(s.cash)} TTC</div>
+          <button onClick={() => lines("Factures jamais relancées", "reminders")} className="mt-4 rounded-xl bg-amber-500/10 p-4 text-left">
+            <div className="text-sm text-amber-300">Trésorerie bloquée, Paris et Lyon</div>
+            <div className="text-2xl font-semibold text-amber-300">{keur(s.cash)} TTC</div>
           </button>
         )}
       </Card>
@@ -258,15 +273,15 @@ function FlowView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; li
 function FlowRow({ b, steps }: { b: "Paris" | "Lyon"; steps: Step[] }) {
   return (
     <>
-      <div className="self-center text-[15px] font-semibold text-slate-500">{b}</div>
+      <div className="self-center text-[15px] font-semibold text-slate-400">{b}</div>
       {steps.map((x) => {
         const bad = x.worst === b;
         const leak = x.leak?.[b];
         return (
-          <div key={x.key} className={`rounded-xl border px-3 py-3 ${bad ? "border-red-200 bg-red-50" : "border-black/5 bg-white"}`}>
-            {x[b] && <div className={`text-lg font-semibold ${bad ? "text-red-700" : ""}`}>{x[b]}</div>}
-            {leak && <div className="text-sm text-red-700">{keur(leak.eur)} jamais facturés</div>}
-            {x.cash && <div className="text-sm text-amber-800">{b === "Paris" ? `${keur(x.cash)} TTC non relancés` : "total des 2 sites"}</div>}
+          <div key={x.key} className={`rounded-xl border px-3 py-3 ${bad ? "border-red-500/30 bg-red-500/10" : "border-white/10 bg-white/[0.04]"}`}>
+            {x[b] && <div className={`text-lg font-semibold ${bad ? "text-red-300" : ""}`}>{x[b]}</div>}
+            {leak && <div className="text-sm text-red-300">{keur(leak.eur)} jamais facturés</div>}
+            {x.cash && <div className="text-sm text-amber-300">{b === "Paris" ? `${keur(x.cash)} TTC non relancés` : "total des 2 sites"}</div>}
           </div>
         );
       })}
@@ -279,13 +294,13 @@ function MoneyView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; l
     <Card>
       <div className={`text-sm font-semibold uppercase tracking-wide ${tone}`}>{title}</div>
       <div className="mt-1 text-3xl font-semibold tracking-tight">{keur(items.reduce((s, l) => s + l.eur, 0))}</div>
-      <div className="text-[15px] text-slate-600">{sub}</div>
+      <div className="text-[15px] text-slate-400">{sub}</div>
       <div className="mt-4 divide-y divide-black/5">
         {items.map((l) => (
           <div key={l.label} className="flex items-center gap-3 py-3">
             <button onClick={() => lines(l.label, l.tab)} disabled={!l.tab} className="flex-1 text-left">
               <div className="font-medium">{l.label}</div>
-              <div className="text-[15px] text-slate-600">{num(l.count)} lignes{l.tab ? " · voir" : ""}</div>
+              <div className="text-[15px] text-slate-400">{num(l.count)} lignes{l.tab ? " · voir" : ""}</div>
             </button>
             <div className="text-right font-semibold tabular-nums">{keur(l.eur)}</div>
             <Why onClick={() => why(l.def)} />
@@ -296,17 +311,17 @@ function MoneyView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; l
   );
   return (
     <>
-      <p className="text-[17px] text-slate-600">Trois natures d&apos;argent qu&apos;on ne mélange jamais : ce qui est perdu, ce qu&apos;on peut récupérer aujourd&apos;hui, et ce qu&apos;on peut gagner chaque année.</p>
+      <p className="text-[17px] text-slate-400">Trois natures d&apos;argent qu&apos;on ne mélange jamais : ce qui est perdu, ce qu&apos;on peut récupérer aujourd&apos;hui, et ce qu&apos;on peut gagner chaque année.</p>
       <div className="grid gap-4 lg:grid-cols-3">
-        {col("Perdu", "sur 24 mois : on arrête la fuite", "text-red-600", d.money.lost)}
-        {col("Récupérable maintenant", "à facturer ou réclamer cette semaine", "text-emerald-700", d.money.now)}
-        {col("À gagner chaque année", "ventes et contrats, au tarif actuel", "text-sky-700", d.money.yearly)}
+        {col("Perdu", "sur 24 mois : on arrête la fuite", "text-red-400", d.money.lost)}
+        {col("Récupérable maintenant", "à facturer ou réclamer cette semaine", "text-emerald-400", d.money.now)}
+        {col("À gagner chaque année", "ventes et contrats, au tarif actuel", "text-sky-300", d.money.yearly)}
       </div>
       <Card>
         <div className="flex items-center gap-3">
           <div className="flex-1">
-            <div className="text-sm font-semibold uppercase tracking-wide text-amber-700">Trésorerie, pas résultat</div>
-            <div className="mt-1 text-[15px] text-slate-600">{d.money.cash.label} · {num(d.money.cash.count)} factures</div>
+            <div className="text-sm font-semibold uppercase tracking-wide text-amber-300">Trésorerie, pas résultat</div>
+            <div className="mt-1 text-[15px] text-slate-400">{d.money.cash.label} · {num(d.money.cash.count)} factures</div>
           </div>
           <button onClick={() => lines(d.money.cash.label, "reminders")} className="text-3xl font-semibold tracking-tight">{keur(d.money.cash.eur)}</button>
           <Why onClick={() => why("cash")} />
@@ -319,7 +334,7 @@ function MoneyView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; l
 function DecisionsView({ d }: { d: Cockpit }) {
   return (
     <>
-      <p className="text-[17px] text-slate-600">Ce que vous seule pouvez trancher. Chaque choix est signé de votre nom, daté, et peut être repris avec un motif : rien n&apos;est effacé.</p>
+      <p className="text-[17px] text-slate-400">Ce que vous seule pouvez trancher. Chaque choix est signé de votre nom, daté, et peut être repris avec un motif : rien n&apos;est effacé.</p>
       {d.dg.map((x) => <DecisionCard key={x.id} x={x} />)}
     </>
   );
@@ -343,43 +358,43 @@ function DecisionCard({ x }: { x: Dg }) {
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex-1">
           <div className="text-xl font-semibold tracking-tight">{x.title}</div>
-          <p className="mt-1 text-[15px] text-slate-600">{x.why}</p>
+          <p className="mt-1 text-[15px] text-slate-400">{x.why}</p>
         </div>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium">{x.deadline}</span>
+        <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-medium">{x.deadline}</span>
       </div>
-      <div className="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-[15px]"><b>Impact :</b> {x.impact}</div>
+      <div className="mt-3 rounded-xl bg-white/[0.05] px-4 py-3 text-[15px]"><b>Impact :</b> {x.impact}</div>
       <div className="mt-3 grid gap-2 text-[15px] md:grid-cols-3">
-        <div><span className="text-slate-500">Recommande · </span>{x.recommends}</div>
-        <div><span className="text-slate-500">Décide · </span>{x.decides}</div>
-        <div><span className="text-slate-500">Exécute · </span>{x.executes}</div>
+        <div><span className="text-slate-400">Recommande · </span>{x.recommends}</div>
+        <div><span className="text-slate-400">Décide · </span>{x.decides}</div>
+        <div><span className="text-slate-400">Exécute · </span>{x.executes}</div>
       </div>
       {chosen ? (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-emerald-50 px-4 py-3">
-          <Check size={18} className="text-emerald-700" />
-          <div className="flex-1 text-[15px]"><b>{chosen.label}</b> · {chosen.effect}<div className="text-sm text-emerald-800">{x.chosen_by}, {time(x.chosen_at!)}</div></div>
-          {!undo && <button onClick={() => setUndo(true)} className="flex items-center gap-1 text-[15px] font-medium text-slate-700"><Undo2 size={16} /> Revenir sur ce choix</button>}
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-emerald-500/10 px-4 py-3">
+          <Check size={18} className="text-emerald-400" />
+          <div className="flex-1 text-[15px]"><b>{chosen.label}</b> · {chosen.effect}<div className="text-sm text-emerald-300">{x.chosen_by}, {time(x.chosen_at!)}</div></div>
+          {!undo && <button onClick={() => setUndo(true)} className="flex items-center gap-1 text-[15px] font-medium text-slate-300"><Undo2 size={16} /> Revenir sur ce choix</button>}
         </div>
       ) : (
         <div className="mt-4 grid gap-2 md:grid-cols-3">
           {x.options.map((o) => (
             <button key={o.key} disabled={busy} onClick={() => send(o.key)}
-              className={`rounded-xl border px-4 py-3 text-left transition hover:border-slate-900 ${o.key === x.recommended ? "border-slate-900" : "border-black/10"}`}>
-              <div className="font-semibold">{o.label}{o.key === x.recommended && <span className="ml-2 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-medium text-white">Recommandé</span>}</div>
-              <div className="mt-0.5 text-[15px] text-slate-600">{o.effect}</div>
+              className={`rounded-xl border px-4 py-3 text-left transition hover:border-white ${o.key === x.recommended ? "border-white" : "border-white/15"}`}>
+              <div className="font-semibold">{o.label}{o.key === x.recommended && <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-900">Recommandé</span>}</div>
+              <div className="mt-0.5 text-[15px] text-slate-400">{o.effect}</div>
             </button>
           ))}
         </div>
       )}
       {undo && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Motif (obligatoire)" className="min-w-60 flex-1 rounded-xl border border-black/10 px-3 py-2 text-[15px]" />
-          <button disabled={busy} onClick={() => send(null)} className="rounded-xl bg-slate-900 px-4 py-2 text-[15px] font-medium text-white">Confirmer</button>
-          <button onClick={() => setUndo(false)} className="px-2 text-[15px] text-slate-600">Annuler</button>
+          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Motif (obligatoire)" className="min-w-60 flex-1 rounded-xl border border-white/15 px-3 py-2 text-[15px]" />
+          <button disabled={busy} onClick={() => send(null)} className="rounded-xl bg-white px-4 py-2 text-[15px] font-medium text-slate-900">Confirmer</button>
+          <button onClick={() => setUndo(false)} className="px-2 text-[15px] text-slate-400">Annuler</button>
         </div>
       )}
-      {err && <div className="mt-2 text-[15px] text-red-600">{err}</div>}
+      {err && <div className="mt-2 text-[15px] text-red-400">{err}</div>}
       {x.history.length > 1 && (
-        <details className="mt-3 text-[15px] text-slate-600">
+        <details className="mt-3 text-[15px] text-slate-400">
           <summary className="cursor-pointer">Historique de cette décision</summary>
           <ul className="mt-2 space-y-1">{x.history.map((h, i) => <li key={i}>{time(h.at)} · {h.actor} · {h.detail}</li>)}</ul>
         </details>
@@ -411,19 +426,19 @@ function ActivityView({ d }: { d: Cockpit }) {
   const humans = d.agents.filter((a) => !a.ai && !/\(code\)/.test(a.name));
   return (
     <>
-      <p className="text-[17px] text-slate-600">Chaque agent a un poste, comme un salarié : ce qu&apos;il lit, ce qu&apos;il a le droit de produire, et une personne qui signe derrière lui. Aucun agent ne valide.</p>
+      <p className="text-[17px] text-slate-400">Chaque agent a un poste, comme un salarié : ce qu&apos;il lit, ce qu&apos;il a le droit de produire, et une personne qui signe derrière lui. Aucun agent ne valide.</p>
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Card>
           <div className="text-lg font-semibold">Aujourd&apos;hui</div>
-          {d.waiting > 0 && <div className="mt-2 rounded-xl bg-amber-50 px-4 py-2 text-[15px] text-amber-900">{d.waiting} facture{d.waiting > 1 ? "s" : ""} dictée{d.waiting > 1 ? "s" : ""} attend{d.waiting > 1 ? "ent" : ""} une signature.</div>}
+          {d.waiting > 0 && <div className="mt-2 rounded-xl bg-amber-500/10 px-4 py-2 text-[15px] text-amber-200">{d.waiting} facture{d.waiting > 1 ? "s" : ""} dictée{d.waiting > 1 ? "s" : ""} attend{d.waiting > 1 ? "ent" : ""} une signature.</div>}
           <div className="mt-3"><JournalList items={d.journal.slice(0, 15)} /></div>
         </Card>
         <Card>
           <div className="text-lg font-semibold">Qui a signé</div>
           <div className="mt-3 divide-y divide-black/5">
-            {d.signers.length === 0 && <div className="py-2 text-slate-600">Personne n&apos;a encore signé.</div>}
+            {d.signers.length === 0 && <div className="py-2 text-slate-400">Personne n&apos;a encore signé.</div>}
             {d.signers.map((s) => (
-              <div key={s.by} className="flex items-center gap-3 py-2.5"><User size={18} className="text-slate-400" /><div className="flex-1 font-medium">{s.by}</div><div className="tabular-nums text-slate-600">{s.n} · {eur(s.eur)}</div></div>
+              <div key={s.by} className="flex items-center gap-3 py-2.5"><User size={18} className="text-slate-400" /><div className="flex-1 font-medium">{s.by}</div><div className="tabular-nums text-slate-400">{s.n} · {eur(s.eur)}</div></div>
             ))}
           </div>
         </Card>
@@ -434,18 +449,18 @@ function ActivityView({ d }: { d: Cockpit }) {
           {[...ai, ...code].map((a) => {
             const fr = AGENT_FR[a.name] ?? { name: a.name, reads: a.reads, makes: a.creates.join(", "), signer: "une personne" };
             return (
-              <div key={a.name} className="rounded-xl border border-black/5 p-4">
-                <div className="flex items-center gap-2 font-semibold">{a.ai ? <Bot size={18} className="text-sky-700" /> : <Workflow size={18} className="text-slate-500" />}{fr.name}</div>
-                <div className="mt-1 text-sm text-slate-500">{a.ai ? `IA · ${d.model}` : "Code, sans IA : même entrée, même sortie"}</div>
-                <div className="mt-2 text-[15px]"><span className="text-slate-500">Lit · </span>{fr.reads}</div>
-                <div className="text-[15px]"><span className="text-slate-500">Produit · </span>{fr.makes}</div>
-                <div className="text-[15px]"><span className="text-slate-500">Qui signe · </span>{fr.signer}</div>
-                {a.name.startsWith("Billing") && <div className="mt-2 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm text-emerald-800">Période d&apos;essai réussie : {pct(d.shadow.rate)} d&apos;accord sur {num(d.shadow.replayed)} vraies factures</div>}
+              <div key={a.name} className="rounded-xl border border-white/10 p-4">
+                <div className="flex items-center gap-2 font-semibold">{a.ai ? <Bot size={18} className="text-sky-300" /> : <Workflow size={18} className="text-slate-400" />}{fr.name}</div>
+                <div className="mt-1 text-sm text-slate-400">{a.ai ? `IA · ${d.model}` : "Code, sans IA : même entrée, même sortie"}</div>
+                <div className="mt-2 text-[15px]"><span className="text-slate-400">Lit · </span>{fr.reads}</div>
+                <div className="text-[15px]"><span className="text-slate-400">Produit · </span>{fr.makes}</div>
+                <div className="text-[15px]"><span className="text-slate-400">Qui signe · </span>{fr.signer}</div>
+                {a.name.startsWith("Billing") && <div className="mt-2 rounded-lg bg-emerald-500/10 px-3 py-1.5 text-sm text-emerald-300">Période d&apos;essai réussie : {pct(d.shadow.rate)} d&apos;accord sur {num(d.shadow.replayed)} vraies factures</div>}
               </div>
             );
           })}
         </div>
-        <div className="mt-4 text-[15px] text-slate-600">Les personnes qui signent : {humans.map((h) => HUMAN_FR[h.name] ?? h.name).join(", ")}. Aucune ligne n&apos;est écrite dans Sage ou EBP sans elles.</div>
+        <div className="mt-4 text-[15px] text-slate-400">Les personnes qui signent : {humans.map((h) => HUMAN_FR[h.name] ?? h.name).join(", ")}. Aucune ligne n&apos;est écrite dans Sage ou EBP sans elles.</div>
       </Card>
     </>
   );
@@ -458,18 +473,18 @@ function GrowthView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; 
     <>
       <div className="grid gap-4 md:grid-cols-3">
         {d.money.yearly.map((l) => (
-          <Big key={l.label} label={l.label} value={keur(l.eur)} sub={`${num(l.count)} clients ou machines · par an`} tone="text-sky-700" onWhy={() => why(l.def)} onClick={() => lines(l.label, l.tab)} />
+          <Big key={l.label} label={l.label} value={keur(l.eur)} sub={`${num(l.count)} clients ou machines · par an`} tone="text-sky-300" onWhy={() => why(l.def)} onClick={() => lines(l.label, l.tab)} />
         ))}
         <Big label="Machines à risque élevé" value={num(d.growth.risk.high ?? 0)} sub={`sur ${num(Object.values(d.growth.risk).reduce((s, n) => s + n, 0))} machines`} />
       </div>
       <Card>
         <div className="text-lg font-semibold">Le score de risque est-il fiable ?</div>
-        <p className="mt-1 text-[15px] text-slate-600">Testé sur le passé : machines classées au {new Date(bt.cutoff).toLocaleDateString("fr-FR")}, pannes observées jusqu&apos;au {new Date(bt.after_until).toLocaleDateString("fr-FR")}. Les machines « élevé » tombent {bt.lift.toLocaleString("fr-FR")} fois plus en panne que les « faible ».</p>
+        <p className="mt-1 text-[15px] text-slate-400">Testé sur le passé : machines classées au {new Date(bt.cutoff).toLocaleDateString("fr-FR")}, pannes observées jusqu&apos;au {new Date(bt.after_until).toLocaleDateString("fr-FR")}. Les machines « élevé » tombent {bt.lift.toLocaleString("fr-FR")} fois plus en panne que les « faible ».</p>
         <div className="mt-4 space-y-3">
           {bt.buckets.map((b) => (
             <div key={b.bucket} className="grid grid-cols-[90px_1fr_70px] items-center gap-3 text-[15px]">
               <div className="capitalize">{b.bucket}</div>
-              <div className="h-3 rounded-full bg-slate-100"><div className={`h-3 rounded-full ${b.bucket === "élevé" ? "bg-red-500" : b.bucket === "moyen" ? "bg-amber-400" : "bg-slate-300"}`} style={{ width: `${(b.broke_after / max) * 100}%` }} /></div>
+              <div className="h-3 rounded-full bg-white/10"><div className={`h-3 rounded-full ${b.bucket === "élevé" ? "bg-red-500" : b.bucket === "moyen" ? "bg-amber-400" : "bg-slate-600"}`} style={{ width: `${(b.broke_after / max) * 100}%` }} /></div>
               <div className="text-right tabular-nums">{pct(b.broke_after)}</div>
             </div>
           ))}
@@ -481,17 +496,17 @@ function GrowthView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; 
           {d.growth.hot.map((m) => (
             <div key={String(m.id)} className="grid grid-cols-[1fr_auto] gap-x-4 px-6 py-3 text-[15px] md:grid-cols-[1.5fr_1.2fr_auto_auto]">
               <div className="font-medium">{String(m.client)}</div>
-              <div className="hidden text-slate-600 md:block">{String(m.type)} · {String(m.brand)} · {Math.round(Number(m.age))} ans · {String(m.refrigerant)}</div>
-              <div className="hidden text-slate-600 md:block">{String(m.breakdowns)} pannes</div>
-              <div className="font-semibold tabular-nums text-red-600">{Math.round(Number(m.risk) * 100)}</div>
+              <div className="hidden text-slate-400 md:block">{String(m.type)} · {String(m.brand)} · {Math.round(Number(m.age))} ans · {String(m.refrigerant)}</div>
+              <div className="hidden text-slate-400 md:block">{String(m.breakdowns)} pannes</div>
+              <div className="font-semibold tabular-nums text-red-400">{Math.round(Number(m.risk) * 100)}</div>
             </div>
           ))}
         </div>
-        <div className="px-6 pb-5 pt-2 text-sm text-slate-500">Pas de chiffre d&apos;affaires « attendu » ici : aucun taux de conversion n&apos;a été mesuré.</div>
+        <div className="px-6 pb-5 pt-2 text-sm text-slate-400">Pas de chiffre d&apos;affaires « attendu » ici : aucun taux de conversion n&apos;a été mesuré.</div>
       </Card>
-      <Link href="/direction/detail" className="flex items-center gap-3 rounded-2xl bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
-        <TrendingUp size={20} className="text-sky-700" />
-        <div className="flex-1"><div className="text-lg font-semibold">Campagne canicule, sur la vraie météo</div><div className="text-[15px] text-slate-600">Clients à prévenir avant la chaleur et créneaux libres de la semaine.</div></div>
+      <Link href="/direction/detail" className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-6 border border-white/5">
+        <TrendingUp size={20} className="text-sky-300" />
+        <div className="flex-1"><div className="text-lg font-semibold">Campagne canicule, sur la vraie météo</div><div className="text-[15px] text-slate-400">Clients à prévenir avant la chaleur et créneaux libres de la semaine.</div></div>
         <ArrowRight size={18} />
       </Link>
     </>
@@ -516,46 +531,46 @@ function ExploreView() {
     <>
       <div className="relative">
         <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input value={q} onChange={(e) => { setQ(e.target.value); setSel(null); setC(null); }} placeholder="Chercher un client : nom, ville…" className="w-full rounded-2xl border border-black/10 bg-white py-4 pl-12 pr-4 text-lg outline-none focus:border-slate-900" />
+        <input value={q} onChange={(e) => { setQ(e.target.value); setSel(null); setC(null); }} placeholder="Chercher un client : nom, ville…" className="w-full rounded-2xl border border-white/15 bg-white/5 py-4 pl-12 pr-4 text-lg outline-none focus:border-white" />
       </div>
       {!sel && hits.length > 0 && (
         <Card pad={false}><div className="divide-y divide-black/5">
           {hits.map((h) => (
             <button key={h.id} onClick={() => setSel(h.id)} className="flex w-full items-center gap-3 px-6 py-3 text-left">
-              <div className="flex-1"><div className="font-medium">{h.name}</div><div className="text-[15px] text-slate-600">{h.address}</div></div>
-              <div className="text-sm text-slate-500">{h.branches.join(" + ")}</div><ChevronRight size={18} className="text-slate-400" />
+              <div className="flex-1"><div className="font-medium">{h.name}</div><div className="text-[15px] text-slate-400">{h.address}</div></div>
+              <div className="text-sm text-slate-400">{h.branches.join(" + ")}</div><ChevronRight size={18} className="text-slate-400" />
             </button>
           ))}
         </div></Card>
       )}
-      {!sel && !hits.length && <p className="text-[17px] text-slate-600">Une seule fiche par client, Paris et Lyon réunis : ses machines, ses contrats, ses visites et ce qui reste à faire.</p>}
+      {!sel && !hits.length && <p className="text-[17px] text-slate-400">Une seule fiche par client, Paris et Lyon réunis : ses machines, ses contrats, ses visites et ce qui reste à faire.</p>}
       {c?.client && (
         <>
           <Card>
             <div className="text-2xl font-semibold tracking-tight">{c.client.name}</div>
-            <div className="text-[15px] text-slate-600">{c.client.address} · {c.client.branches.join(" + ")}{c.client.segment ? ` · ${c.client.segment}` : ""}</div>
-            <div className="mt-2 text-sm text-slate-500">Fiches sources réunies : {c.client.source_ids.join(", ")} ({c.client.match})</div>
+            <div className="text-[15px] text-slate-400">{c.client.address} · {c.client.branches.join(" + ")}{c.client.segment ? ` · ${c.client.segment}` : ""}</div>
+            <div className="mt-2 text-sm text-slate-400">Fiches sources réunies : {c.client.source_ids.join(", ")} ({c.client.match})</div>
           </Card>
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <div className="text-lg font-semibold">Contrats</div>
-              {c.contracts.length === 0 && <div className="mt-2 text-slate-600">Aucun contrat : chaque visite est facturée.</div>}
+              {c.contracts.length === 0 && <div className="mt-2 text-slate-400">Aucun contrat : chaque visite est facturée.</div>}
               {c.contracts.map((k: Item) => <div key={String(k.id)} className="mt-2 flex text-[15px]"><span className="flex-1">{String(k.tier)} · {String(k.status)}</span><span className="tabular-nums">{eur(Number(k.annual_fee))} / an</span></div>)}
               <div className="mt-5 text-lg font-semibold">À faire</div>
-              {c.open.length === 0 && <div className="mt-2 text-slate-600">Rien dans la file d&apos;actions.</div>}
+              {c.open.length === 0 && <div className="mt-2 text-slate-400">Rien dans la file d&apos;actions.</div>}
               {c.open.map((o: Item) => <div key={`${o.tab}${o.id}`} className="mt-2 flex text-[15px]"><span className="flex-1">{String(o.label)} · {String(o.id)}</span><span className="tabular-nums">{eur(Number(o.amount))}</span></div>)}
             </Card>
             <Card>
               <div className="text-lg font-semibold">Machines ({c.machines.length})</div>
               {c.machines.slice(0, 12).map((m: Item) => (
-                <div key={String(m.id)} className="mt-2 flex text-[15px]"><span className="flex-1">{String(m.type)} · {String(m.brand)}</span><span className="text-slate-600">{String(m.breakdowns)} pannes · {String(m.returns)} revisites</span></div>
+                <div key={String(m.id)} className="mt-2 flex text-[15px]"><span className="flex-1">{String(m.type)} · {String(m.brand)}</span><span className="text-slate-400">{String(m.breakdowns)} pannes · {String(m.returns)} revisites</span></div>
               ))}
             </Card>
           </div>
           <Card>
             <div className="text-lg font-semibold">Dernières visites</div>
-            {c.visits.length === 0 && <div className="mt-2 text-slate-600">Aucune visite.</div>}
-            {c.visits.map((v: Item, i: number) => <div key={i} className="mt-2 grid grid-cols-[110px_120px_1fr] text-[15px]"><span className="tabular-nums text-slate-600">{String(v.date)}</span><span>{VISIT_FR[String(v.type)] ?? String(v.type)}</span><span className="text-slate-700">{String(v.result)}</span></div>)}
+            {c.visits.length === 0 && <div className="mt-2 text-slate-400">Aucune visite.</div>}
+            {c.visits.map((v: Item, i: number) => <div key={i} className="mt-2 grid grid-cols-[110px_120px_1fr] text-[15px]"><span className="tabular-nums text-slate-400">{String(v.date)}</span><span>{VISIT_FR[String(v.type)] ?? String(v.type)}</span><span className="text-slate-300">{String(v.result)}</span></div>)}
           </Card>
         </>
       )}
@@ -575,12 +590,12 @@ function TrustView({ d }: { d: Cockpit }) {
   ];
   return (
     <>
-      <p className="text-[17px] text-slate-600">Ce qui rend ce cockpit digne de confiance, et la preuve de chaque point.</p>
+      <p className="text-[17px] text-slate-400">Ce qui rend ce cockpit digne de confiance, et la preuve de chaque point.</p>
       <Card pad={false}><div className="divide-y divide-black/5">
         {rows.map((r) => (
           <div key={r.t} className="grid gap-1 px-6 py-4 md:grid-cols-[220px_1fr]">
-            <div className="flex items-center gap-2 font-semibold"><ShieldCheck size={18} className="text-emerald-700" />{r.t}</div>
-            <div><div className="font-medium">{r.s}</div><div className="text-[15px] text-slate-600">{r.p}</div></div>
+            <div className="flex items-center gap-2 font-semibold"><ShieldCheck size={18} className="text-emerald-400" />{r.t}</div>
+            <div><div className="font-medium">{r.s}</div><div className="text-[15px] text-slate-400">{r.p}</div></div>
           </div>
         ))}
       </div></Card>
@@ -591,16 +606,16 @@ function TrustView({ d }: { d: Cockpit }) {
 // ================= right panel contents
 
 function JournalList({ items }: { items: J[] }) {
-  if (!items.length) return <div className="text-slate-600">Rien de signé pour l&apos;instant.</div>;
+  if (!items.length) return <div className="text-slate-400">Rien de signé pour l&apos;instant.</div>;
   return (
     <ul className="space-y-3">
       {items.map((e, i) => (
         <li key={i} className="flex gap-3 text-[15px]">
-          <span className="mt-0.5 shrink-0">{/\(AI\)|agent/i.test(e.actor) ? <Bot size={16} className="text-sky-700" /> : <User size={16} className="text-slate-500" />}</span>
+          <span className="mt-0.5 shrink-0">{/\(AI\)|agent/i.test(e.actor) ? <Bot size={16} className="text-sky-300" /> : <User size={16} className="text-slate-400" />}</span>
           <div className="min-w-0">
-            <div><b>{e.actor}</b> {ACT[e.action] ?? e.action} {e.object} <span className="text-slate-500">{e.id}</span></div>
-            {e.detail && <div className="text-slate-600">{e.detail}</div>}
-            <div className="text-sm text-slate-500">{time(e.at)}</div>
+            <div><b>{e.actor}</b> {ACT[e.action] ?? e.action} {e.object} <span className="text-slate-400">{e.id}</span></div>
+            {e.detail && <div className="text-slate-400">{e.detail}</div>}
+            <div className="text-sm text-slate-400">{time(e.at)}</div>
           </div>
         </li>
       ))}
@@ -625,13 +640,13 @@ function OntologyMap({ d }: { d: Cockpit }) {
   const o = d.ontology.objects.find((x) => x.key === sel);
   return (
     <>
-      <p className="text-[15px] text-slate-600">Les objets de l&apos;entreprise et leurs liens, Paris et Lyon réunis. Les agents ne lisent et n&apos;écrivent que ces objets, chacun dans son périmètre.</p>
+      <p className="text-[15px] text-slate-400">Les objets de l&apos;entreprise et leurs liens, Paris et Lyon réunis. Les agents ne lisent et n&apos;écrivent que ces objets, chacun dans son périmètre.</p>
       <svg viewBox="0 0 100 100" className="mt-4 w-full">
         {d.ontology.links.map(([a, verb, b]) => {
           const [x1, y1] = POS[a]; const [x2, y2] = POS[b];
           return (
             <g key={`${a}${b}`}>
-              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#cbd5e1" strokeWidth={0.5} />
+              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#475569" strokeWidth={0.5} />
               <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 1} fontSize={2.6} textAnchor="middle" fill="#64748b">{verb}</text>
             </g>
           );
@@ -640,18 +655,18 @@ function OntologyMap({ d }: { d: Cockpit }) {
           const [cx, cy] = POS[x.key];
           return (
             <g key={x.key} onClick={() => setSel(x.key)} className="cursor-pointer">
-              <rect x={cx - 12} y={cy - 5.5} width={24} height={11} rx={3} fill={sel === x.key ? "#0f172a" : "#fff"} stroke="#0f172a" strokeWidth={0.4} />
-              <text x={cx} y={cy - 0.5} fontSize={3.2} fontWeight={600} textAnchor="middle" fill={sel === x.key ? "#fff" : "#0f172a"}>{x.key}</text>
-              <text x={cx} y={cy + 3.3} fontSize={2.6} textAnchor="middle" fill={sel === x.key ? "#cbd5e1" : "#64748b"}>{x.count != null ? num(x.count) : "Sage + EBP"}</text>
+              <rect x={cx - 12} y={cy - 5.5} width={24} height={11} rx={3} fill={sel === x.key ? "#f1f5f9" : "#111827"} stroke="#94a3b8" strokeWidth={0.4} />
+              <text x={cx} y={cy - 0.5} fontSize={3.2} fontWeight={600} textAnchor="middle" fill={sel === x.key ? "#0f172a" : "#f1f5f9"}>{x.key}</text>
+              <text x={cx} y={cy + 3.3} fontSize={2.6} textAnchor="middle" fill={sel === x.key ? "#475569" : "#94a3b8"}>{x.count != null ? num(x.count) : "Sage + EBP"}</text>
             </g>
           );
         })}
       </svg>
       {o && (
-        <div className="mt-3 rounded-xl bg-slate-50 p-4 text-[15px]">
+        <div className="mt-3 rounded-xl bg-white/[0.05] p-4 text-[15px]">
           <div className="font-semibold">{o.key}{o.count != null ? ` · ${num(o.count)}` : ""}</div>
-          {o.note && <div className="text-slate-600">{o.note}</div>}
-          <div className="mt-2 text-slate-600">Écrit par : {WRITERS[o.key]}</div>
+          {o.note && <div className="text-slate-400">{o.note}</div>}
+          <div className="mt-2 text-slate-400">Écrit par : {WRITERS[o.key]}</div>
         </div>
       )}
     </>
@@ -660,14 +675,14 @@ function OntologyMap({ d }: { d: Cockpit }) {
 
 function DefPanel({ id }: { id: string }) {
   const x = DEFS[id];
-  if (!x) return <div className="text-slate-600">Définition à venir.</div>;
+  if (!x) return <div className="text-slate-400">Définition à venir.</div>;
   return (
     <div className="space-y-4 text-[15px]">
       <div className="text-xl font-semibold">{x.title}</div>
       <Sec t="Ce que c'est">{x.definition}</Sec>
       <Sec t="Comment c'est calculé">{x.formula}</Sec>
       <Sec t="Source">{x.source}</Sec>
-      <div className="rounded-xl bg-emerald-50 px-4 py-3 text-emerald-900">Calculé par du code sur les fichiers bruts. Aucun modèle d&apos;IA n&apos;a produit ce chiffre.</div>
+      <div className="rounded-xl bg-emerald-500/10 px-4 py-3 text-emerald-200">Calculé par du code sur les fichiers bruts. Aucun modèle d&apos;IA n&apos;a produit ce chiffre.</div>
     </div>
   );
 }
@@ -675,19 +690,19 @@ function DefPanel({ id }: { id: string }) {
 function LinesPanel({ items }: { items: Item[] }) {
   return (
     <>
-      <div className="text-[15px] text-slate-600">Les {items.length} premières lignes, par montant. La liste complète est dans la file d&apos;actions.</div>
+      <div className="text-[15px] text-slate-400">Les {items.length} premières lignes, par montant. La liste complète est dans la file d&apos;actions.</div>
       <ul className="mt-3 divide-y divide-black/5">
         {items.map((i) => (
           <li key={String(i.id)} className="flex gap-3 py-2.5 text-[15px]">
             <div className="min-w-0 flex-1">
               <div className="font-medium">{String(i.client_name ?? i.name ?? i.client ?? i.machine ?? "")}</div>
-              <div className="truncate text-slate-500">{String(i.id)}{i.branch ? ` · ${i.branch}` : ""}{i.date ? ` · ${i.date}` : ""}{i.days_late ? ` · ${i.days_late} j de retard` : ""}</div>
+              <div className="truncate text-slate-400">{String(i.id)}{i.branch ? ` · ${i.branch}` : ""}{i.date ? ` · ${i.date}` : ""}{i.days_late ? ` · ${i.days_late} j de retard` : ""}</div>
             </div>
             <div className="tabular-nums font-semibold">{i.amount != null ? eur(Number(i.amount)) : ""}</div>
           </li>
         ))}
       </ul>
-      <Link href={`/admin`} className="mt-4 inline-flex items-center gap-1 text-[15px] font-medium text-sky-700">Ouvrir la file d&apos;actions <ArrowRight size={16} /></Link>
+      <Link href={`/admin`} className="mt-4 inline-flex items-center gap-1 text-[15px] font-medium text-sky-300">Ouvrir la file d&apos;actions <ArrowRight size={16} /></Link>
     </>
   );
 }
@@ -695,37 +710,37 @@ function LinesPanel({ items }: { items: Item[] }) {
 // ================= small parts
 
 function Card({ children, pad = true }: { children: React.ReactNode; pad?: boolean }) {
-  return <section className={`rounded-2xl bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] ${pad ? "p-6" : "pb-1"}`}>{children}</section>;
+  return <section className={`rounded-2xl bg-white/[0.04] border border-white/5 ${pad ? "p-6" : "pb-1"}`}>{children}</section>;
 }
 function Big({ label, value, sub, tone, onWhy, onClick }: { label: string; value: string; sub?: string; tone?: string; onWhy?: () => void; onClick?: () => void }) {
   return (
     <Card>
-      <div className="text-[15px] font-medium text-slate-600">{label} {onWhy && <Why onClick={onWhy} />}</div>
+      <div className="text-[15px] font-medium text-slate-400">{label} {onWhy && <Why onClick={onWhy} />}</div>
       <button onClick={onClick} disabled={!onClick} className={`mt-1 text-left text-3xl font-semibold tracking-tight ${tone ?? ""}`}>{value}</button>
-      {sub && <div className="text-[15px] text-slate-600">{sub}</div>}
+      {sub && <div className="text-[15px] text-slate-400">{sub}</div>}
     </Card>
   );
 }
 function Mini({ label, value, tone, small }: { label: string; value: string; tone?: string; small?: boolean }) {
-  return <div className="rounded-xl bg-slate-50 p-4"><div className="text-sm text-slate-500">{label}</div><div className={`${small ? "text-[15px] font-medium" : "text-2xl font-semibold"} ${tone ?? ""}`}>{value}</div></div>;
+  return <div className="rounded-xl bg-white/[0.05] p-4"><div className="text-sm text-slate-400">{label}</div><div className={`${small ? "text-[15px] font-medium" : "text-2xl font-semibold"} ${tone ?? ""}`}>{value}</div></div>;
 }
 function Sec({ t, children }: { t: string; children: React.ReactNode }) {
-  return <div><div className="text-sm font-semibold uppercase tracking-wide text-slate-500">{t}</div><div className="mt-1">{children}</div></div>;
+  return <div><div className="text-sm font-semibold uppercase tracking-wide text-slate-400">{t}</div><div className="mt-1">{children}</div></div>;
 }
 function Why({ onClick }: { onClick: () => void }) {
-  return <button onClick={(e) => { e.stopPropagation(); onClick(); }} className="inline-flex align-middle text-slate-400 hover:text-slate-900" aria-label="D'où vient ce chiffre ?"><CircleHelp size={16} /></button>;
+  return <button onClick={(e) => { e.stopPropagation(); onClick(); }} className="inline-flex align-middle text-slate-400 hover:text-slate-100" aria-label="D'où vient ce chiffre ?"><CircleHelp size={16} /></button>;
 }
 function NavItem({ active, onClick, icon: Icon, label, badge }: { active: boolean; onClick: () => void; icon: React.ComponentType<{ size?: number }>; label: string; badge?: number }) {
   return (
-    <button onClick={onClick} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[15px] ${active ? "bg-slate-900 font-medium text-white" : "text-slate-700 hover:bg-black/5"}`}>
+    <button onClick={onClick} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[15px] ${active ? "bg-white font-medium text-slate-900" : "text-slate-300 hover:bg-white/10"}`}>
       <Icon size={18} /><span className="flex-1">{label}</span>
-      {badge ? <span className={`rounded-full px-2 text-sm font-semibold ${active ? "bg-white text-slate-900" : "bg-red-500 text-white"}`}>{badge}</span> : null}
+      {badge ? <span className={`rounded-full px-2 text-sm font-semibold ${active ? "bg-slate-900 text-white" : "bg-red-500 text-white"}`}>{badge}</span> : null}
     </button>
   );
 }
 function TopBtn({ active, onClick, icon: Icon, label }: { active: boolean; onClick: () => void; icon: React.ComponentType<{ size?: number }>; label: string }) {
   return (
-    <button onClick={onClick} className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[15px] ${active ? "border-slate-900 bg-slate-900 text-white" : "border-black/10 bg-white"}`}>
+    <button onClick={onClick} className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[15px] ${active ? "border-white bg-white text-slate-900" : "border-white/15 bg-white/[0.04]"}`}>
       <Icon size={16} /><span className="hidden sm:inline">{label}</span>
     </button>
   );
