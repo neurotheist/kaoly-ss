@@ -6,7 +6,7 @@ export function Logo({ size = "md", dark = true }: { size?: "sm" | "md" | "lg"; 
   const icon = size === "lg" ? 24 : size === "sm" ? 16 : 20;
   return (
     <span className="inline-flex items-center gap-3">
-      <span className={`grid place-items-center bg-gradient-to-br from-sky-300 via-sky-500 to-indigo-600 shadow-lg shadow-sky-500/20 ring-1 ring-white/20 ${box}`}>
+      <span className={`grid place-items-center rounded-lg bg-gradient-to-br from-indigo-400 via-sky-500 to-sky-700 shadow-lg shadow-sky-500/25 ring-1 ring-white/20 ${box}`}>
         <Snowflake size={icon} className="text-white" strokeWidth={2.2} />
       </span>
       <span className="leading-tight">

@@ -27,21 +27,20 @@ export function PickRole() {
     router.push(href);
   };
   return (
-    <section aria-labelledby="who" className="mt-12">
-      <h2 id="who" className="text-2xl font-semibold text-slate-900">Who are you?</h2>
-      <p className="mt-1 text-slate-600">One click opens your screen. Staff roles are checked by the server on every action.</p>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {PEOPLE.map(({ who, role: r, icon: Icon, tone, actions }) => (
-          <div key={who} className={`flex flex-col rounded-3xl bg-gradient-to-br p-5 ring-1 ring-slate-200 ${tone.split(" ").slice(0, 2).join(" ")} ${r && r === role ? "ring-2 ring-sky-500" : ""}`}>
+    <section aria-labelledby="who">
+      <h2 id="who" className="max-w-3xl text-3xl font-medium leading-tight text-slate-900 sm:text-[2.6rem]">Who are you? <span className="tone-soft">One click opens your screen. Staff roles are checked by the server on every action.</span></h2>
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {PEOPLE.map(({ who, role: r, icon: Icon, actions }) => (
+          <div key={who} className={`card-x flex flex-col p-5 ${r && r === role ? "!border-sky-500 ring-2 ring-sky-200" : ""}`}>
             <div className="flex items-center gap-3">
-              <span className={`grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-sm ${tone.split(" ")[2]}`}><Icon size={24} /></span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-400 via-sky-500 to-sky-700 text-white shadow-md shadow-sky-600/25"><Icon size={24} /></span>
               <h3 className="text-lg font-semibold leading-tight text-slate-900">{who}</h3>
             </div>
             {r && r === role && <span className="mt-2 text-xs font-semibold text-sky-700">You are acting in this role</span>}
             <div className="mt-4 flex flex-1 flex-col gap-2">
               {actions.map(([label, href], i) => (
                 <button key={label} onClick={() => go(r, href)}
-                  className={`rounded-2xl px-4 py-3 text-left text-[15px] font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-400 ${i === 0 ? "bg-sky-600 text-white hover:bg-sky-700" : "bg-white text-slate-800 hover:bg-slate-50"}`}>
+                  className={`rounded-lg px-3.5 py-2.5 text-left text-[14px] font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-400 ${i === 0 ? "bg-sky-600 text-white shadow-[0_6px_16px_-8px_rgba(90,78,230,.8)] hover:bg-sky-700" : "text-sky-700 hover:bg-sky-50"}`}>
                   {label} →
                 </button>
               ))}

@@ -44,32 +44,32 @@ export function Nav() {
     return (
       <div className="fixed bottom-3 left-3 z-50 print:hidden">
         {open && (
-          <div className="mb-2 w-60 overflow-hidden border border-slate-200 bg-white py-1 text-sm text-slate-700 shadow-none">
+          <div className="mb-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white/95 py-1 text-sm text-slate-700 shadow-xl backdrop-blur">
             {PAGES.map(({ h, l, icon: Icon, step }) => (
               <Link key={h} href={h} onClick={() => setOpen(false)} className={`flex items-center gap-2 px-3 py-2 ${isActive(h) ? "bg-canvas font-semibold text-ink" : "hover:bg-canvas"}`}><Icon size={15} />{l}<span className="ml-auto text-[11px] font-normal text-slate-400">{step}</span></Link>
             ))}
           </div>
         )}
-        <button onClick={() => setOpen(!open)} aria-label="Menu" className="flex items-center gap-1.5 bg-slate-900/85 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur">
+        <button onClick={() => setOpen(!open)} aria-label="Menu" className="flex items-center gap-1.5 rounded-lg bg-slate-900/85 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur">
           {open ? <X size={14} /> : <LayoutGrid size={14} />} Pages
         </button>
       </div>
     );
   }
   return (
-    <header className="sticky top-0 z-40 border-b border-hair bg-white/95 backdrop-blur print:hidden">
+    <header className="sticky top-0 z-40 border-b border-hair/70 bg-white/80 backdrop-blur-xl backdrop-saturate-150 print:hidden">
       <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
         <Link href="/" className="mr-auto shrink-0 md:mr-0"><Logo size="sm" dark={false} /></Link>
         <nav className="order-last flex min-w-0 basis-full gap-1 overflow-x-auto md:order-none md:flex-1 md:basis-auto [scrollbar-width:none]">
           {PAGES.map(({ h, l, icon: Icon }) => (
-            <Link key={h} href={h} className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] transition-colors ${isActive(h) ? "border-ink font-semibold text-ink" : "border-transparent text-mute hover:text-ink"}`}>
-              <Icon size={15} /><span className="hidden lg:inline">{l}</span>
+            <Link key={h} href={h} title={l} className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${isActive(h) ? "bg-sky-50 font-medium text-sky-700" : "text-mute hover:bg-slate-50 hover:text-ink"}`}>
+              <Icon size={15} /><span className={isActive(h) ? "hidden lg:inline" : "hidden 2xl:inline"}>{l}</span>
             </Link>
           ))}
         </nav>
         <RolePicker />
-        <button onClick={click} title="Archives everything, deletes nothing" className={`flex shrink-0 items-center gap-1.5 border px-3 py-1.5 text-xs ${reset === "confirm" ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-200 text-slate-500 hover:bg-slate-50"}`}>
-          <RotateCcw size={13} /> <span className={reset === "idle" ? "hidden sm:inline" : ""}>{reset === "idle" ? "New demo" : reset === "confirm" ? "Click to confirm" : "Archived ✓"}</span>
+        <button onClick={click} title="Archives everything, deletes nothing" className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs ${reset === "confirm" ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-200 text-slate-500 hover:bg-slate-50"}`}>
+          <RotateCcw size={13} /> <span className={reset === "idle" ? "hidden 2xl:inline" : ""}>{reset === "idle" ? "New demo" : reset === "confirm" ? "Click to confirm" : "Archived ✓"}</span>
         </button>
       </div>
     </header>
@@ -80,7 +80,7 @@ export function Nav() {
 function RolePicker() {
   const { role, choose } = useRole();
   return (
-    <label className="flex shrink-0 items-center gap-1.5 border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600">
+    <label className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600">
       <span className="hidden sm:inline">Acting as</span>
       <select aria-label="Acting as" value={role ?? ""} onChange={(e) => choose((e.target.value || null) as RoleKey | null)} className="bg-transparent font-medium text-slate-900 outline-none">
         <option value="">Choose a role</option>
