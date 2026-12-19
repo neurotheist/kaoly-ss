@@ -7,6 +7,14 @@
   --font-mono: var(--font-geist-mono);
 }
 @theme {
+  --color-ink: #0B1220;
+  --color-canvas: #F5F5F3;
+  --color-hair: #D9DCE1;
+  --color-mute: #5B6370;
+  --color-accent: #1F4BFF;
+  --color-signal: #D92D20;
+  --color-warn: #B54708;
+  --color-ok: #067647;
   --color-sky-50: #ecfbfd;
   --color-sky-100: #d3f3f8;
   --color-sky-200: #a9e6f0;
@@ -43,3 +51,14 @@ body { font-family: var(--font-geist-sans), system-ui, sans-serif; }
     radial-gradient(900px 500px at -10% 110%, rgba(63, 111, 184, 0.14), transparent 60%);
   background-attachment: fixed;
 }
+
+/* Back office: sharp, quiet motion. Everything stops for people who ask for reduced motion. */
+@keyframes dk-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@keyframes dk-slide { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@keyframes dk-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes dk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.dk-in { animation: dk-in .4s cubic-bezier(.2, .7, .2, 1) both; }
+.dk-slide { animation: dk-slide .32s cubic-bezier(.2, .7, .2, 1) both; }
+.dk-bar { transform-origin: left; animation: dk-bar .8s cubic-bezier(.2, .7, .2, 1) both; }
+.dk-pulse { animation: dk-pulse 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .dk-in, .dk-slide, .dk-bar, .dk-pulse { animation: none; } }

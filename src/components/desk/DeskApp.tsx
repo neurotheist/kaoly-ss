@@ -1,14 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ClipboardCheck, Database, Inbox, Loader2, ScrollText, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Database, Inbox, Loader2, ScrollText, ShieldCheck } from "lucide-react";
 import { useRole } from "@/components/Role";
-import { PageHeader } from "@/components/PageHeader";
 import { DESKS, type Card, type DeskKey, type DeskSummary, type State } from "@/lib/desk/types";
 import { Detail, type Act } from "./Detail";
 import { Buckets, ClientFinder, DirectionPanel } from "./Extras";
 import { makeT, type Lang } from "./i18n";
-import { DESK_STYLE, LEVEL_STYLE, STATE_ICON, STATE_STYLE, fmtDur, fmtEur, fmtN } from "./ui";
+import { DESK_CODE, LEVEL_STYLE, STATE_ICON, STATE_STYLE, fmtDur, fmtEur, fmtN } from "./ui";
 
 type PCard = Card & { priority?: { score: number; level: 1 | 2 | 3; rank: number; days?: number } };
 type Payload = {
@@ -21,6 +20,20 @@ type Payload = {
 };
 const STATES: State[] = ["ready", "todo", "blocked", "wait", "closed", "done"];
 const PAGE = 40;
+/** A number that counts up to its value (text only, no state). Shown at once under reduced motion. */
+function Num({ v, fmt }: { v: number; fmt: (n: number) => string }) {
+  const el = useRef<HTMLSpanElement>(null);
+  const from = useRef(0);
+  useEffect(() => {
+    const node = el.current; if (!node) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { node.textContent = fmt(v); from.current = v; return; }
+    const a = from.current, t0 = performance.now(); let raf = 0;
+    const tick = (now: number) => { const k = Math.min(1, (now - t0) / 700); const e = 1 - Math.pow(1 - k, 3); node.textContent = fmt(a + (v - a) * e); if (k < 1) raf = requestAnimationFrame(tick); else from.current = v; };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [v, fmt]);
+  return <span ref={el}>{fmt(v)}</span>;
+}
 type View = DeskKey | "priority";
 const VIEWS: View[] = ["priority", ...DESKS];
 const BATCH_MAX = 25;
@@ -68,6 +81,7 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
     return () => { alive = false; clearInterval(h); };
   }, [url, rev]);
 
+  useEffect(() => { if (isPrio) return; fetch("/api/desk?priority=1&limit=1", { cache: "no-store" }).then((r) => r.json()).then((j: Payload) => { if (j.p_levels) setLv(j.p_levels); }).catch(() => {}); }, [isPrio, rev]);
   useEffect(() => { if (!announce) return; const h = setTimeout(() => setAnnounce(""), 4500); return () => clearTimeout(h); }, [announce]);
   const refresh = useCallback(() => setRev((r) => r + 1), []);
   const dir = data?.roles.direction ?? [];
@@ -143,105 +157,123 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
   const whyP = (p?: Record<string, string | number>) => (p && "eur" in p ? { ...p, eur: fmtEur(lang, Number(p.eur)) } : p) as Record<string, string | number>;
   const maxScore = Math.max(1, ...cards.map((c) => c.priority?.score ?? c.eur));
 
-  const seg = (on: boolean) => `grid min-h-8 min-w-8 place-items-center rounded-md px-2 text-xs font-semibold ring-1 ${on ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`;
+  const fE = useCallback((n: number) => fmtEur(lang, Math.round(n)), [lang]);
+  const fE2 = useCallback((n: number) => fmtEur(lang, n, 2), [lang]);
+  const fN = useCallback((n: number) => fmtN(lang, Math.round(n)), [lang]);
+  const fH = useCallback((n: number) => n.toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { maximumFractionDigits: 1 }) + " h", [lang]);
+  const lab = "text-[10px] font-semibold uppercase tracking-[0.14em] text-mute";
+  const ctl = (on: boolean) => `px-2 py-1 text-[11px] font-semibold uppercase tracking-wider border-b-2 ${on ? "border-ink text-ink" : "border-transparent text-mute hover:text-ink"}`;
+  const vIdx = VIEWS.indexOf(desk);
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-800">
-      <a href="#queue" className="sr-only z-50 rounded bg-white px-4 py-3 text-sm font-semibold text-slate-950 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">{t("skip")}</a>
-      <PageHeader icon={ClipboardCheck} title={t("title")} sub={t("subtitle")}>
-        <div className="flex items-stretch divide-x divide-slate-200 rounded-xl bg-white ring-1 ring-slate-200">
-          <div className="px-4 py-1.5 text-right" aria-label={`${t("signed")} ${fmtEur(lang, data?.signed_eur ?? 0, 2)}`}><div className="text-[11px] uppercase tracking-wide text-slate-500">{t("signed")}</div><div className="text-lg font-semibold tabular-nums text-emerald-700">{fmtEur(lang, data?.signed_eur ?? 0, 2)}</div></div>
-          <div className="px-4 py-1.5 text-right"><div className="text-[11px] uppercase tracking-wide text-slate-500">{t("saved_of")}</div><div className="text-lg font-semibold tabular-nums text-slate-900">{fmtEur(lang, data?.saved_eur ?? 0, 2)}</div></div>
-          <div className="px-4 py-1.5 text-right"><div className="text-[11px] uppercase tracking-wide text-slate-500">{t("hours_returned")}</div><div className="text-lg font-semibold tabular-nums text-sky-800">{t("total_h", { h: (data?.hours.hours ?? 0).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { maximumFractionDigits: 1 }) })}</div></div>
-        </div>
-        <div className="flex items-center gap-1" role="group" aria-label={t("size")}>
-          {(["100", "115", "130"] as const).map((s, i) => <button key={s} type="button" aria-pressed={scale === s} aria-label={`${t("size")} ${s}%`} onClick={() => setScale(s)} className={seg(scale === s)}><span style={{ fontSize: 11 + i * 2 }} aria-hidden>A</span></button>)}
-          <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden />
-          {(["en", "fr"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => setLang(l)} className={seg(lang === l)}>{l.toUpperCase()}</button>)}
-          <Link href="/admin/explore" className="ml-1 inline-flex min-h-8 items-center gap-1.5 rounded-md bg-white px-2.5 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"><Database size={14} aria-hidden /> {t("explore")}</Link>
-        </div>
-      </PageHeader>
+    <div className="min-h-dvh bg-canvas text-ink">
+      <a href="#queue" className="sr-only z-50 bg-white px-4 py-3 text-sm font-semibold text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">{t("skip")}</a>
 
-      <nav aria-label="Desks" className="mx-auto max-w-[1500px] px-3 pt-1 sm:px-6">
-        <div role="tablist" aria-label="Desks" className="grid grid-cols-2 gap-2 md:grid-cols-6">
-          {VIEWS.map((d, i) => {
-            const on = desk === d;
-            const s = d === "priority" ? null : sum(d);
-            const n = s ? s.counts.ready + s.counts.todo : 0; const bl = s?.counts.blocked ?? 0;
-            const eur = s ? s.eur.ready + s.eur.todo + s.eur.blocked : 0;
-            const p = lv;
-            return (
-              <button key={d} id={`tab-${d}`} role="tab" aria-selected={on} aria-controls="queue-panel" tabIndex={on ? 0 : -1} onKeyDown={(e) => tabKey(e, i)} onClick={() => switchDesk(d)}
-                className={`flex min-h-[84px] flex-col justify-between rounded-xl p-3 text-left ring-1 transition ${on ? (d === "priority" ? "bg-red-600 text-white ring-red-600" : "bg-slate-900 text-white ring-slate-900") : "bg-white text-slate-900 ring-slate-200 hover:ring-slate-400"} ${d === "priority" ? "md:col-span-1" : ""}`}>
-                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide"><span className={`h-2 w-2 rounded-full ${d === "priority" ? (on ? "bg-white" : "bg-red-600") : d === "collections" ? "bg-sky-500" : d === "billing" ? "bg-emerald-500" : d === "quotes" ? "bg-indigo-500" : d === "service" ? "bg-amber-500" : "bg-rose-500"}`} aria-hidden />{d === "priority" ? t("tab_priority") : t(`desk.${d}`)}</span>
-                <span className="text-xl font-semibold tabular-nums leading-tight">{d === "priority" ? (p ? fmtN(lang, p[1]) : "–") : eur > 0 ? fmtEur(lang, eur) : fmtN(lang, n + bl)}</span>
-                <span className={`text-xs ${on ? "text-white/90" : "text-slate-600"}`}>{d === "priority" ? t("p1") : <>{t("tile_todo", { n: fmtN(lang, n) })}{bl > 0 ? ` · ${t("tile_blocked", { n: fmtN(lang, bl) })}` : ""}</>}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      <main id="queue-panel" role="tabpanel" aria-labelledby={`tab-${desk}`} className="mx-auto max-w-[1500px] space-y-3 px-3 py-3 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+      <header className="border-b border-hair bg-white">
+        <div className="mx-auto flex max-w-[1500px] flex-wrap items-end justify-between gap-x-10 gap-y-4 px-4 pb-4 pt-6 sm:px-8">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">{t(`q.${desk}`)}</h1>
-            <p className="text-sm text-slate-600" aria-live="polite">
+            <p className={lab}>Brévane · {t("title")}</p>
+            <h1 className="mt-1 font-serif text-[30px] font-normal leading-tight tracking-tight">{t(`q.${desk}`)}</h1>
+            <p className="mt-1 max-w-2xl text-[13px] text-mute" aria-live="polite">
               {isPrio ? t("prio_note") : summary ? (summary.counts.ready + summary.counts.todo + summary.counts.blocked === 0 ? t("day_empty") : t("day_line_h", { ready: fmtN(lang, summary.counts.ready), rh: fmtDur(lang, summary.minutes.ready), todo: fmtN(lang, summary.counts.todo), th: fmtDur(lang, summary.minutes.todo), blocked: fmtN(lang, summary.counts.blocked) })) : t("loading")}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isPrio && data?.p_levels && ([1, 2, 3] as const).map((l) => <span key={l} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${LEVEL_STYLE[l].chip}`}><span className={`grid h-4 w-4 place-items-center rounded-full text-[10px] ${LEVEL_STYLE[l].dot}`}>{l}</span>{t(`p${l}`)} · {fmtN(lang, data.p_levels![l])}</span>)}
-            {desk === "service" && <Link href="/boite" className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-white px-2.5 text-xs font-medium text-slate-700 ring-1 ring-slate-300"><Inbox size={14} aria-hidden /> {t("go_inbox")}</Link>}
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+            <dl className="flex gap-8" aria-label={t("signed")}>
+              <div><dt className={lab}>{t("signed")}</dt><dd className="font-serif text-[26px] leading-none tabular-nums text-ok"><Num v={data?.signed_eur ?? 0} fmt={fE2} /></dd></div>
+              <div><dt className={lab}>{t("saved_of")}</dt><dd className="font-serif text-[26px] leading-none tabular-nums"><Num v={data?.saved_eur ?? 0} fmt={fE2} /></dd></div>
+              <div><dt className={lab}>{t("hours_returned")}</dt><dd className="font-serif text-[26px] leading-none tabular-nums"><Num v={data?.hours.hours ?? 0} fmt={fH} /></dd></div>
+            </dl>
+            <div className="flex items-center gap-1" role="group" aria-label={t("size")}>
+              {(["100", "115", "130"] as const).map((s, i) => <button key={s} type="button" aria-pressed={scale === s} aria-label={`${t("size")} ${s}%`} onClick={() => setScale(s)} className={ctl(scale === s)}><span style={{ fontSize: 10 + i * 2 }} aria-hidden>A</span></button>)}
+              <span className="mx-1 h-4 w-px bg-hair" aria-hidden />
+              {(["en", "fr"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => setLang(l)} className={ctl(lang === l)}>{l}</button>)}
+              <span className="mx-1 h-4 w-px bg-hair" aria-hidden />
+              <Link href="/admin/explore" className="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-mute hover:text-ink"><Database size={12} aria-hidden /> {t("explore")}</Link>
+            </div>
           </div>
         </div>
 
-        {!isPrio && (
-          <div role="tablist" aria-label="States" className="flex flex-wrap gap-1.5">
-            {STATES.map((s) => { const n = summary?.counts[s] ?? 0; if (n === 0 && s !== state && !["ready", "todo", "done"].includes(s)) return null; const Icon = STATE_ICON[s]; return (
-              <button key={s} role="tab" aria-selected={state === s} onClick={() => { resetView(); setState(s); setPages(1); setBucket(null); }} className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold ring-1 ${state === s ? STATE_STYLE[s] + " ring-2" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>
-                <Icon size={14} aria-hidden /> {t(`state.${s}`)} <span className="tabular-nums">{fmtN(lang, n)}</span>{summary && s !== "done" && summary.eur[s] > 0 && <span className="hidden font-normal text-slate-600 sm:inline">· {fmtEur(lang, summary.eur[s])}</span>}
-              </button>); })}
-            <span className="ml-1 self-center text-xs text-slate-500">{t(`stated.${state}`)}</span>
+        <nav aria-label="Desks" className="relative mx-auto max-w-[1500px] px-4 sm:px-8">
+          <div role="tablist" aria-label="Desks" className="grid grid-cols-2 border-l border-hair md:grid-cols-6">
+            {VIEWS.map((d, i) => {
+              const on = desk === d;
+              const s = d === "priority" ? null : sum(d);
+              const n = s ? s.counts.ready + s.counts.todo : 0; const bl = s?.counts.blocked ?? 0;
+              const eur = s ? s.eur.ready + s.eur.todo + s.eur.blocked : 0;
+              return (
+                <button key={d} id={`tab-${d}`} role="tab" aria-selected={on} aria-controls="queue-panel" tabIndex={on ? 0 : -1} onKeyDown={(e) => tabKey(e, i)} onClick={() => switchDesk(d)}
+                  className={`group flex min-h-[92px] flex-col justify-between border-r border-t border-hair px-4 py-3 text-left transition-colors duration-200 md:border-t-0 ${on ? "bg-white" : "bg-canvas hover:bg-white"}`}>
+                  <span className={`${lab} ${on ? "text-ink" : ""}`}>{d === "priority" ? t("tab_priority") : t(`desk.${d}`)}</span>
+                  <span className={`font-serif text-[26px] leading-none tabular-nums ${d === "priority" ? "text-signal" : ""}`}>
+                    {d === "priority" ? (lv ? <Num v={lv[1]} fmt={fN} /> : "–") : eur > 0 ? <Num v={eur} fmt={fE} /> : <Num v={n + bl} fmt={fN} />}
+                  </span>
+                  <span className="text-[11px] text-mute">{d === "priority" ? t("p1") : <>{t("tile_todo", { n: fmtN(lang, n) })}{bl > 0 ? ` · ${t("tile_blocked", { n: fmtN(lang, bl) })}` : ""}</>}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
+          <span aria-hidden className="pointer-events-none absolute bottom-0 left-4 hidden h-[3px] bg-ink transition-transform duration-300 ease-out sm:left-8 md:block" style={{ width: "calc((100% - 4rem) / 6)", transform: `translateX(${vIdx * 100}%)` }} />
+        </nav>
+      </header>
+
+      <main id="queue-panel" role="tabpanel" aria-labelledby={`tab-${desk}`} className="mx-auto max-w-[1500px] space-y-4 px-4 py-5 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {isPrio ? (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[12px]">
+              {([1, 2, 3] as const).map((l) => <span key={l} className="inline-flex items-center gap-2"><span className={`h-2.5 w-2.5 ${LEVEL_STYLE[l].bar} ${l === 1 ? "dk-pulse" : ""}`} aria-hidden /><span className="font-semibold">{t(`p${l}`)}</span><span className="tabular-nums text-mute">{lv ? fmtN(lang, lv[l]) : "–"}</span></span>)}
+            </div>
+          ) : (
+            <div role="tablist" aria-label="States" className="flex flex-wrap gap-x-5 border-b border-hair">
+              {STATES.map((s) => { const n = summary?.counts[s] ?? 0; if (n === 0 && s !== state && !["ready", "todo", "done"].includes(s)) return null; const Icon = STATE_ICON[s]; return (
+                <button key={s} role="tab" aria-selected={state === s} onClick={() => { resetView(); setState(s); setPages(1); setBucket(null); }} className={`-mb-px inline-flex items-center gap-1.5 border-b-2 py-2 text-[12px] font-semibold uppercase tracking-wider transition-colors ${state === s ? "border-ink text-ink" : "border-transparent text-mute hover:text-ink"}`}>
+                  <Icon size={13} aria-hidden /> {t(`state.${s}`)} <span className="tabular-nums font-normal">{fmtN(lang, n)}</span>{summary && s !== "done" && summary.eur[s] > 0 && <span className="hidden font-normal normal-case tracking-normal sm:inline">· {fmtEur(lang, summary.eur[s])}</span>}
+                </button>); })}
+            </div>
+          )}
+          <div className="flex items-center gap-3 text-[12px] text-mute">
+            {!isPrio && <span>{t(`stated.${state}`)}</span>}
+            {desk === "service" && <Link href="/boite" className="inline-flex items-center gap-1.5 border border-hair bg-white px-2.5 py-1 font-semibold uppercase tracking-wider text-ink"><Inbox size={12} aria-hidden /> {t("go_inbox")}</Link>}
+          </div>
+        </div>
 
         {desk === "billing" && state === "blocked" && data && <Buckets t={t} lang={lang} buckets={data.buckets} active={bucket} onPick={(b) => { resetView(); setBucket(b); setPages(1); }} isDirection={mgmt} by={dir[0] ?? ""} onDone={refresh} />}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(380px,0.85fr)]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(400px,0.9fr)]">
           <section id="queue" aria-label={isPrio ? t("tab_priority") : t(`state.${state}`)} tabIndex={-1} className={`min-w-0 ${mobileDetail && current ? "hidden lg:block" : ""}`}>
             {BATCH_ELIGIBLE.length > 0 && (
-              <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-white p-2 ring-1 ring-slate-200">
-                <button type="button" onClick={() => setPicked(BATCH_ELIGIBLE.slice(0, BATCH_MAX).map((c) => c.id))} className="min-h-8 rounded-md px-3 text-xs font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">{t("select_batch")} ({Math.min(BATCH_MAX, BATCH_ELIGIBLE.length)})</button>
-                <button type="button" disabled={!picked.length} onClick={batch} className="min-h-8 rounded-md bg-emerald-600 px-3 text-xs font-semibold text-white disabled:opacity-40">{t("batch_sign", { n: picked.length })}</button>
-                <span className="text-xs text-slate-500">{t("batch_hint", { max: BATCH_MAX })}</span>
-                <div role="alert" className={batchErr ? "w-full text-xs text-red-800" : "sr-only"}>{batchErr}</div>
+              <div className="mb-3 flex flex-wrap items-center gap-3 border border-hair bg-white px-3 py-2">
+                <button type="button" onClick={() => setPicked(BATCH_ELIGIBLE.slice(0, BATCH_MAX).map((c) => c.id))} className="border border-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider hover:bg-ink hover:text-white">{t("select_batch")} · {Math.min(BATCH_MAX, BATCH_ELIGIBLE.length)}</button>
+                <button type="button" disabled={!picked.length} onClick={batch} className="bg-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-accent disabled:opacity-30">{t("batch_sign", { n: picked.length })}</button>
+                <span className="text-[11px] text-mute">{t("batch_hint", { max: BATCH_MAX })}</span>
+                <div role="alert" className={batchErr ? "w-full text-xs text-signal" : "sr-only"}>{batchErr}</div>
               </div>
             )}
-            {!data && <p className="flex items-center gap-2 text-sm text-slate-700"><Loader2 className="animate-spin" size={16} aria-hidden /> {t("loading")}</p>}
-            {data && cards.length === 0 && <p className="rounded-xl bg-white p-4 text-sm text-slate-700 ring-1 ring-slate-200">{t("empty")}</p>}
-            <ol ref={listRef} className="overflow-hidden rounded-xl bg-white ring-1 ring-slate-200">
+            {!data && <p className="flex items-center gap-2 text-sm text-mute"><Loader2 className="animate-spin" size={14} aria-hidden /> {t("loading")}</p>}
+            {data && cards.length === 0 && <p className="border border-hair bg-white p-4 text-sm text-mute">{t("empty")}</p>}
+            <div className="mb-1 hidden grid-cols-[36px_1fr_132px] gap-3 px-3 sm:grid"><span className={lab}>#</span><span className={lab}>{t("col_client")} · {t("col_why")}</span><span className={`${lab} text-right`}>{t("col_at_stake")}</span></div>
+            <ol ref={listRef} className="border-y border-hair bg-white">
               {cards.map((c, idx) => {
                 const on = c.id === selId;
-                const lv = c.priority?.level;
+                const lvl = c.priority?.level;
                 const score = c.priority?.score ?? c.eur;
                 return (
-                  <li key={c.id} className={`flex items-stretch border-b border-slate-100 last:border-0 ${on ? "bg-sky-50" : ""}`}>
+                  <li key={`${desk}-${c.id}`} className="dk-in flex items-stretch border-b border-hair last:border-0" style={{ animationDelay: `${Math.min(idx, 20) * 28}ms` }}>
                     {eligibleForBatch(c) && (
-                      <label className="grid w-10 shrink-0 cursor-pointer place-items-center"><span className="sr-only">{t("select_batch")}: {c.title}</span>
-                        <input type="checkbox" checked={picked.includes(c.id)} onChange={() => toggle(c.id)} className="h-4 w-4 accent-emerald-600" /></label>
+                      <label className="grid w-9 shrink-0 cursor-pointer place-items-center"><span className="sr-only">{t("select_batch")}: {c.title}</span>
+                        <input type="checkbox" checked={picked.includes(c.id)} onChange={() => toggle(c.id)} className="h-3.5 w-3.5 accent-ink" /></label>
                     )}
                     <button type="button" aria-current={on ? "true" : undefined} onClick={() => { setSel(c.id); setMobileDetail(true); setTimeout(() => detailHead.current?.focus(), 50); }}
-                      className={`grid min-h-[60px] w-full min-w-0 grid-cols-[28px_1fr_auto] items-center gap-3 px-3 py-2 text-left hover:bg-slate-50 ${on ? "shadow-[inset_3px_0_0_#0284c7]" : ""}`}>
-                      <span className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold ${lv ? LEVEL_STYLE[lv].dot : "bg-slate-200 text-slate-700"}`} aria-label={lv ? `${t(`p${lv}`)} #${c.priority!.rank}` : `#${idx + 1}`}>{c.priority?.rank ?? idx + 1}</span>
+                      className={`grid min-h-[62px] w-full min-w-0 grid-cols-[36px_1fr_132px] items-center gap-3 px-3 py-2 text-left transition-[background,box-shadow] duration-150 ${lvl ? LEVEL_STYLE[lvl].rule : ""} ${on ? "bg-canvas" : "hover:bg-canvas"}`}>
+                      <span className="font-mono text-[11px] tabular-nums text-mute" aria-label={lvl ? `${t(`p${lvl}`)} #${c.priority!.rank}` : `#${idx + 1}`}>{String(c.priority?.rank ?? idx + 1).padStart(2, "0")}</span>
                       <span className="min-w-0">
-                        <span className="flex items-center gap-2"><span className="truncate text-[15px] font-semibold text-slate-900">{c.title}</span>{isPrio && <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${DESK_STYLE[c.desk]}`}>{t(`desk.${c.desk}`)}</span>}</span>
-                        <span className="block truncate text-xs text-slate-600">{t(`why.${c.why.code}`, whyP(c.why.p as Record<string, string | number>))}</span>
+                        <span className="flex items-center gap-2"><span className="truncate text-[14px] font-semibold">{c.title}</span>{isPrio && <span className="shrink-0 border border-hair px-1 font-mono text-[9px] tracking-wider text-mute">{DESK_CODE[c.desk]}</span>}</span>
+                        <span className="block truncate text-[12px] text-mute">{t(`why.${c.why.code}`, whyP(c.why.p as Record<string, string | number>))}</span>
                       </span>
-                      <span className="w-28 text-right">
-                        <span className="block text-[15px] font-semibold tabular-nums text-slate-900">{c.eur > 0 ? fmtEur(lang, c.eur) : "–"}</span>
-                        <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden><span className={`block h-full rounded-full ${lv ? LEVEL_STYLE[lv].bar : "bg-slate-400"}`} style={{ width: `${Math.max(4, Math.round((score / maxScore) * 100))}%` }} /></span>
-                        <span className="mt-0.5 block text-[11px] text-slate-500"><span className={c.state === "ready" ? "font-semibold text-emerald-700" : "font-semibold text-amber-700"}>{t(`state.${c.state}`)}</span> · {c.minutes} {t("min")}</span>
+                      <span className="text-right">
+                        <span className="block font-serif text-[17px] tabular-nums leading-tight">{c.eur > 0 ? fmtEur(lang, c.eur) : "–"}</span>
+                        <span className="mt-1 block h-[3px] bg-canvas" aria-hidden><span className={`dk-bar block h-full ${lvl ? LEVEL_STYLE[lvl].bar : "bg-mute"}`} style={{ width: `${Math.max(4, Math.round((score / maxScore) * 100))}%`, animationDelay: `${Math.min(idx, 20) * 28 + 150}ms`, marginLeft: "auto" }} /></span>
+                        <span className="mt-0.5 block text-[10px] uppercase tracking-wider"><span className={c.state === "ready" ? "font-semibold text-ok" : "font-semibold text-warn"}>{t(`state.${c.state}`)}</span> <span className="text-mute">· {c.minutes} {t("min")}</span></span>
                       </span>
                     </button>
                   </li>
@@ -249,17 +281,17 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
               })}
             </ol>
             {data && !isPrio && data.total > cards.length && (
-              <div className="mt-2 flex flex-wrap items-center gap-3"><span className="text-xs text-slate-600">{t("showing", { a: 1, b: cards.length, n: fmtN(lang, data.total) })}</span>
-                <button type="button" onClick={() => setPages((p) => p + 1)} className="min-h-8 rounded-md bg-white px-3 text-xs font-medium text-slate-800 ring-1 ring-slate-300">{t("more")}</button></div>
+              <div className="mt-3 flex flex-wrap items-center gap-3"><span className="text-[12px] text-mute">{t("showing", { a: 1, b: cards.length, n: fmtN(lang, data.total) })}</span>
+                <button type="button" onClick={() => setPages((p) => p + 1)} className="border border-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider hover:bg-ink hover:text-white">{t("more")}</button></div>
             )}
-            {data && isPrio && <p className="mt-2 text-xs text-slate-500">{t("ranked_of", { n: fmtN(lang, data.total), k: cards.length })} · {t("shortcuts")}</p>}
+            {data && isPrio && <p className="mt-2 text-[11px] text-mute">{t("ranked_of", { n: fmtN(lang, data.total), k: cards.length })} · {t("shortcuts")}</p>}
           </section>
 
           <section aria-label="Card" className={`min-w-0 lg:sticky lg:top-16 lg:self-start ${!mobileDetail && current ? "hidden lg:block" : ""}`}>
-            {mobileDetail && <button type="button" onClick={() => setMobileDetail(false)} className="mb-2 inline-flex min-h-9 items-center gap-2 rounded-md bg-white px-3 text-sm text-slate-900 ring-1 ring-slate-300 lg:hidden"><ArrowLeft size={16} aria-hidden /> {t("back")}</button>}
-            <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto">
-              {current ? <Detail key={`${current.id}|${current.message?.subject}|${current.message?.body}`} card={current} t={t} lang={lang} onAct={act} onRewrite={rewrite} signer={signer} secondSame={secondSame} lockedMsg={lockedMsg} headingRef={detailHead} />
-                : <p className="text-sm text-slate-700">{t("select_none")}</p>}
+            {mobileDetail && <button type="button" onClick={() => setMobileDetail(false)} className="mb-2 inline-flex items-center gap-2 border border-hair bg-white px-3 py-2 text-[12px] font-semibold uppercase tracking-wider lg:hidden"><ArrowLeft size={14} aria-hidden /> {t("back")}</button>}
+            <div className="border border-hair border-t-2 border-t-ink bg-white p-5 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto">
+              {current ? <div key={current.id} className="dk-slide"><Detail key={`${current.id}|${current.message?.subject}|${current.message?.body}`} card={current} t={t} lang={lang} onAct={act} onRewrite={rewrite} signer={signer} secondSame={secondSame} lockedMsg={lockedMsg} headingRef={detailHead} /></div>
+                : <p className="text-sm text-mute">{t("select_none")}</p>}
             </div>
           </section>
         </div>
@@ -267,21 +299,21 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
         <ClientFinder t={t} lang={lang} />
 
         {mgmt && data && (
-          <section aria-label={t("mgmt_only")} className="rounded-xl bg-violet-50 p-3 ring-1 ring-violet-200">
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-violet-900"><ShieldCheck size={16} aria-hidden /> {t("mgmt_only")}</h2>
+          <section aria-label={t("mgmt_only")} className="border border-ink bg-white p-4">
+            <h2 className={`${lab} mb-3 flex items-center gap-2 text-ink`}><ShieldCheck size={14} aria-hidden /> {t("mgmt_only")}</h2>
             <DirectionPanel key={data.standards_version} t={t} lang={lang} hours={data.hours} standards={data.standards} by={dir[0] ?? ""} isDirection directionNames={dir} onDone={refresh} />
           </section>
         )}
 
-        <details className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
-          <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-900"><ScrollText size={16} aria-hidden /> {t("journal")}</summary>
-          {(data?.journal.length ?? 0) === 0 ? <p className="mt-2 text-sm text-slate-600">{t("journal_empty")}</p> : (
-            <ol className="mt-2 space-y-1.5 text-sm">{data!.journal.map((e, i) => <li key={i} className="rounded-md bg-slate-50 p-2"><span className="text-xs text-slate-500">{new Date(e.at).toLocaleTimeString(lang === "fr" ? "fr-FR" : "en-GB")} · {e.object}</span><br /><span className="text-slate-900">{e.actor}</span> {e.action} <span className="font-mono text-xs">{e.id}</span>{e.detail && <span className="block text-xs text-slate-600">{e.detail}</span>}</li>)}</ol>
+        <details className="border border-hair bg-white p-3">
+          <summary className={`${lab} flex cursor-pointer items-center gap-2 text-ink`}><ScrollText size={14} aria-hidden /> {t("journal")}</summary>
+          {(data?.journal.length ?? 0) === 0 ? <p className="mt-2 text-sm text-mute">{t("journal_empty")}</p> : (
+            <ol className="mt-2 divide-y divide-hair text-[13px]">{data!.journal.map((e, i) => <li key={i} className="py-1.5"><span className="font-mono text-[11px] text-mute">{new Date(e.at).toLocaleTimeString(lang === "fr" ? "fr-FR" : "en-GB")} · {e.object}</span><br /><span className="font-semibold">{e.actor}</span> {e.action} <span className="font-mono text-[11px]">{e.id}</span>{e.detail && <span className="block text-[12px] text-mute">{e.detail}</span>}</li>)}</ol>
           )}
         </details>
       </main>
       <div role="status" aria-live="polite" className="sr-only">{announce}</div>
-      {announce && <div aria-hidden className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg">{announce}</div>}
+      {announce && <div aria-hidden className="dk-in fixed bottom-4 left-1/2 z-40 -translate-x-1/2 bg-ink px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg">{announce}</div>}
     </div>
   );
 }
