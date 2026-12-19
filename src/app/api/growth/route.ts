@@ -1,5 +1,7 @@
 import { guard, roleOf, signer } from "@/lib/auth";
 import { growth } from "@/lib/data";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { addGrowth, growthLog, journal, type GrowthDone } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +27,10 @@ export async function GET(req: Request) {
   const sum = (k: GrowthDone["kind"]) => ({ n: signed.filter((d) => d.kind === k).length, eur: Math.round(signed.filter((d) => d.kind === k).reduce((s, d) => s + d.eur, 0)) });
   const { rows: _r, ...ren } = G.renewals; const { rows: _l, ...lost } = G.lost; const { rows: _p, ...pros } = G.prospects;
   void _r; void _l; void _p;
+  const H = JSON.parse(readFileSync(path.join(process.cwd(), "data", "heat.json"), "utf8")) as { monthly: { month: string; breakdowns_paris: number; breakdowns_lyon: number; missed_pct: number }[]; evidence: Record<string, number | string>; campaign: { targets: unknown[] } };
+  const season = { monthly: H.monthly.slice(-12).map((m) => ({ month: m.month, breakdowns: m.breakdowns_paris + m.breakdowns_lyon, missed_pct: m.missed_pct })), evidence: H.evidence, targets: H.campaign.targets.length };
   return Response.json({
-    as_of: G.as_of, renewals: ren, lost, prospects: pros, kit: { ...G.kit, done: done["kit:pilot"] ?? null },
+    season, prospects_offer_eur: Math.round(G.prospects.rows.reduce((s, r) => s + r.offer_confort, 0)), as_of: G.as_of, renewals: ren, lost, prospects: pros, kit: { ...G.kit, done: done["kit:pilot"] ?? null },
     tab, rows, total, page, role: roleOf(req),
     tracking: { renewal: sum("renewal"), winback: sum("winback"), prospect: sum("prospect") },
   }, { headers: { "Cache-Control": "no-store" } });
