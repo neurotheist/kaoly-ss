@@ -7,7 +7,7 @@ import type {
   Machine,
   VisitReport,
 } from "./ontology";
-import { partByRef, searchParts } from "./data";
+import { bestParts, partByRef, searchParts } from "./data";
 import RATES_FILE from "../../rules/rates_2026.json";
 
 export const RULES = RATES_FILE;
@@ -116,9 +116,13 @@ export function bill(
 
   const partsCovered = contract?.tier === "Premium";
   for (const p of report.parts) {
+    // never bill another brand's part on this machine: same brand first, then a universal part
+    const cands = bestParts(p.ref_or_label);
     const found =
       partByRef(p.ref_or_label.toUpperCase()) ??
-      searchParts(p.ref_or_label, 1)[0];
+      cands.find((c) => machine && c.brand === machine.brand) ??
+      cands.find((c) => /-UNI-/.test(c.ref)) ??
+      cands[0];
     if (!found) {
       blocked.push(`Pièce « ${p.ref_or_label} » absente du catalogue : une personne doit la chiffrer`);
       continue;

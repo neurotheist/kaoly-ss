@@ -68,6 +68,13 @@ export function searchClients(hint: string, branch?: string, limit = 6): { clien
 }
 
 export const partByRef = (ref: string) => parts().find((p) => p.ref === ref);
+/** Best-matching parts for a label, restricted to the best score, so a brand preference never picks a worse match. */
+export function bestParts(label: string): Part[] {
+  const q = norm(label).split(" ").filter((t) => t.length > 2);
+  const sc = parts().map((p) => ({ p, s: q.filter((t) => norm(`${p.label} ${p.ref} ${p.family}`).includes(t)).length })).filter((x) => x.s > 0);
+  const top = Math.max(0, ...sc.map((x) => x.s));
+  return sc.filter((x) => x.s === top).map((x) => x.p);
+}
 export function searchParts(label: string, limit = 3): Part[] {
   const q = norm(label).split(" ").filter((t) => t.length > 2);
   return parts()

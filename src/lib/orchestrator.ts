@@ -1,7 +1,7 @@
 // The orchestrator is plain code: it decides the order of steps, never an AI.
 // Each step's output is committed through the gatekeeper and saved so the DG console updates live.
 import { commit } from "./gatekeeper";
-import { activeContract, clientById, history, machineById, machinesOf, schedule, searchClients, searchParts } from "./data";
+import { activeContract, clientById, history, machineById, machinesOf, schedule, searchClients, bestParts } from "./data";
 import { fieldAgent, forecastAgent, intakeAgent, matcherAgent } from "./agents";
 import { bill, coverageText, machineRisk, redact, weather } from "./rules";
 import { journal, listAssignments, techEdits, newId, saveAssignment, saveDecision, saveJob, type Assignment, type Job, type Step, type Tracking } from "./store";
@@ -79,6 +79,15 @@ function candidatesFor(clientHint: string, machineHint: string, branch?: string,
 
 async function doMatch(job: Job, hints: { client_hint: string; machine_hint: string }) {
   return step(job, "match", async () => {
+    // a visit opened from the planning already knows its client and machine: the AI must not overwrite them
+    if (job.scheduledId && job.clientId && job.machineId) {
+      const known: Match = { client_id: job.clientId, machine_id: job.machineId, confidence: 1, reasoning: "Visite ouverte depuis le planning : client et machine connus." };
+      commit(job, "Planning (code)", "Match", known, job.scheduledId);
+      const c = clientById(job.clientId), mach = machineById(job.machineId);
+      job.clientName = c?.name ?? job.clientName;
+      return { ...known, client: c ? { name: c.name, branches: c.branches, source_ids: c.source_ids, sources: c.sources } : null,
+        machine: mach ? { id: mach.id, type: mach.type, location: mach.location, brand: mach.brand, refrigerant: mach.refrigerant, installed: mach.installed } : null, candidates: [] };
+    }
     const cands = candidatesFor(hints.client_hint, hints.machine_hint, job.branch, job.clientId);
     const m: Match = await matcherAgent(hints, cands);
     commit(job, "Matcher agent (AI)", "Match", m, `${cands.length} candidates`);
@@ -239,8 +248,8 @@ export async function runTechReport(job: Job) {
     const needs = rep.outcome === "piece_a_commander" || /faudra|commander|prévoir|manque/i.test(rep.follow_up);
     if (!needs) return { skipped: "no part needed for a next visit" };
     const text = `${rep.follow_up} ${rep.parts.map((p) => p.ref_or_label).join(" ")}`;
-    const cands = searchParts(text, 8);
-    const pick = cands.find((p) => p.brand === mach?.brand) ?? cands[0];
+    const cands = bestParts(text);
+    const pick = cands.find((p) => p.brand === mach?.brand) ?? cands.find((p) => /-UNI-/.test(p.ref)) ?? cands[0];
     if (!pick) return { skipped: "part not recognised: the dispatcher picks it" };
     const v: VanPick = { ref: pick.ref, label: pick.label, price: pick.price, tech: job.techId ?? null, reason: rep.follow_up };
     commit(job, "Stock (code)", "VanPick", v);
