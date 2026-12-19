@@ -12,7 +12,8 @@ type Sched = {
   machine: { type: string; location: string; brand: string; model: string; refrigerant: string | null; installed: string | null; breakdowns: number; returns: number } | null;
   history: string[];
 };
-type Meta = { techs: { id: string; name: string; branch: string; jobs: number }[]; schedule: Sched[] };
+type VanKit = { add: { ref: string; label: string; returns_caused: number; per_month: number }[]; kit_refs: number; remove_count: number };
+type Meta = { techs: { id: string; name: string; branch: string; jobs: number }[]; schedule: (Sched & { awaiting_part_label?: string | null })[]; vanKit: VanKit };
 
 const TYPE_FR: Record<string, string> = { breakdown: "Dépannage", return: "Retour", preventive: "Préventive", leak_check: "Contrôle étanchéité" };
 const EXAMPLES = [
@@ -27,6 +28,8 @@ export default function TechPage() {
   const [sent, setSent] = useState<string | null>(null);
   const [selDay, setSelDay] = useState<string | null>(null);
   const [doneIds, setDoneIds] = useState<string[]>([]);
+  const [van, setVan] = useState(false);
+  const liveJobs = usePoll<Job[]>(van ? "/api/jobs" : null, 3000);
 
   const techs = meta?.techs ?? [];
   const tech = techs.find((t) => t.id === techId) ?? techs[0];
@@ -114,6 +117,34 @@ export default function TechPage() {
     );
   }
 
+  // ---- my van: what to load (parts awaited by my jobs + parts I asked for by voice) + the new kit
+  if (van) {
+    const awaited = jobs.filter((j) => j.awaiting_part);
+    const asked = (liveJobs ?? []).filter((j) => j.techId === tech?.id && j.objects?.VanPick).map((j) => ({ id: j.id, p: j.objects.VanPick as { ref: string; label: string; reason: string }, client: j.clientName }));
+    return (
+      <Shell>
+        <button onClick={() => setVan(false)} className="mb-3 flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={16} /> Mon planning</button>
+        <h1 className="text-lg font-semibold">Ma camionnette</h1>
+        <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
+          <div className="text-xs font-semibold text-slate-700">À charger pour mes prochaines visites</div>
+          {awaited.length + asked.length === 0 && <p className="mt-1 text-xs text-slate-400">Rien de spécial.</p>}
+          <ul className="mt-2 space-y-2">
+            {asked.map((a) => <li key={a.id} className="flex items-start gap-2 text-sm"><Package size={15} className="mt-0.5 text-sky-600" /><span><b>{a.p.label}</b> <span className="text-xs text-slate-400">({a.p.ref})</span><br /><span className="text-xs text-slate-500">Demandé à la voix · {a.client}</span></span></li>)}
+            {awaited.map((j) => <li key={j.id} className="flex items-start gap-2 text-sm"><Package size={15} className="mt-0.5 text-amber-600" /><span><b>{j.awaiting_part_label ?? j.awaiting_part}</b> <span className="text-xs text-slate-400">({j.awaiting_part})</span><br /><span className="text-xs text-slate-500">{new Date(j.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })} · {j.client_name}</span></span></li>)}
+          </ul>
+        </div>
+        <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
+          <div className="text-xs font-semibold text-slate-700">Nouveau kit proposé (le kit date de 2019)</div>
+          <p className="mt-1 text-xs text-slate-500">Les pièces qui ont le plus souvent obligé à revenir chez le client. À ajouter :</p>
+          <ul className="mt-2 space-y-1.5">
+            {meta.vanKit.add.slice(0, 8).map((a) => <li key={a.ref} className="flex justify-between gap-2 text-xs"><span className="text-slate-800">{a.label}</span><span className="shrink-0 text-slate-400">{a.returns_caused} retours</span></li>)}
+          </ul>
+          <p className="mt-2 text-xs text-slate-500">Et {meta.vanKit.remove_count} des {meta.vanKit.kit_refs} références du kit actuel servent moins d&apos;une fois par mois : à rendre au magasin.</p>
+        </div>
+      </Shell>
+    );
+  }
+
   // ---- agenda (Google-Calendar-like day view)
   // the working week (Mon to Fri) around the scheduled jobs, empty days included
   const first = jobs.length ? new Date(jobs[0].date + "T12:00:00") : new Date();
@@ -137,7 +168,7 @@ export default function TechPage() {
             {techs.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.branch})</option>)}
           </select>
         </div>
-        <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-medium text-sky-700">{jobs.length} cette semaine</span>
+        <button onClick={() => setVan(true)} className="flex items-center gap-1 rounded-full bg-sky-600 px-3 py-1.5 text-xs font-medium text-white"><Package size={13} /> Ma camionnette</button>
       </div>
 
       {/* day strip */}

@@ -120,9 +120,26 @@ export async function readJournal(limit = 100): Promise<JournalEntry[]> {
 }
 
 export async function clearDecisions() {
-  if (redis) await redis.del("decisions", "journal");
+  if (redis) await redis.del("decisions", "journal", "drafts");
   else {
     decMem.clear();
+    draftMem.clear();
     jrMem.length = 0;
   }
+}
+
+// ---------------- Drafted client messages (Relance agent)
+export type Draft = { id: string; tab: string; channel: string; subject: string; message: string; at: string; model: string; placeholders: Record<string, string> };
+const gd = globalThis as unknown as { __drafts?: Map<string, Draft> };
+const draftMem = (gd.__drafts ??= new Map());
+export async function saveDraft(d: Draft) {
+  if (redis) await redis.hset("drafts", { [d.id]: JSON.stringify(d) });
+  else draftMem.set(d.id, d);
+}
+export async function listDrafts(): Promise<Draft[]> {
+  if (redis) {
+    const h = await redis.hgetall<Record<string, string | Draft>>("drafts");
+    return Object.values(h ?? {}).map((v) => (typeof v === "string" ? JSON.parse(v) : v));
+  }
+  return [...draftMem.values()];
 }

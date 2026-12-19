@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { clientById, machineById, mergeReport, schedule, staff, history } from "@/lib/data";
+import { clientById, losses, machineById, mergeReport, partByRef, schedule, staff, history } from "@/lib/data";
 import { PERMISSIONS } from "@/lib/gatekeeper";
 import { MODEL } from "@/lib/agents/llm";
 import { storeKind } from "@/lib/store";
@@ -15,6 +15,7 @@ export async function GET() {
       machine: m ? { type: m.type, location: m.location, brand: m.brand, model: m.model, refrigerant: m.refrigerant, installed: m.installed, breakdowns: m.breakdowns, returns: m.returns } : null,
       client_address: c?.address ?? null,
       client_sources: c?.sources ?? [],
+      awaiting_part_label: j.awaiting_part ? partByRef(j.awaiting_part)?.label ?? null : null,
       history: (history()[j.machine_id] ?? []).map(([d, t, r]) => `${d} · ${t} · ${r}`),
     };
   });
@@ -23,5 +24,6 @@ export async function GET() {
     merge: mergeReport(), permissions: PERMISSIONS,
     techs: techs.map((t) => ({ id: t.id, name: `${t.first} ${t.last}`, branch: t.branch, jobs: sched.filter((j) => j.tech_id === t.id).length })).filter((t) => t.jobs > 0),
     schedule: sched,
+    vanKit: (losses() as unknown as { van_kit: unknown }).van_kit,
   });
 }

@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
-import { Download, FileCheck2, ScrollText, ShieldCheck, Zap } from "lucide-react";
+import { Download, FileCheck2, Loader2, Mail, ScrollText, ShieldCheck, Zap } from "lucide-react";
 import { usePoll } from "@/lib/useApi";
 import { Decide, sendDecision, type DecisionView } from "@/components/Decide";
 import type { InvoiceDraft, VisitReport } from "@/lib/ontology";
 
-type Item = Record<string, unknown> & { id: string; amount?: number; decision: DecisionView };
+type Draft = { channel: string; subject: string; message: string; at: string; model: string };
+type Item = Record<string, unknown> & { id: string; amount?: number; decision: DecisionView; draft?: Draft | null };
+const MSG_TABS = ["reminders", "contracts", "invoices"];
 type Tab = { label: string; count: number; total_eur: number; items: Item[]; note?: string; [k: string]: unknown };
 type Live = { id: string; status: string; client?: string; branch?: string; createdAt: string; invoice: InvoiceDraft | null; report: VisitReport | null; decision: DecisionView };
 type Data = { tabs: Record<string, Tab>; live: Live[]; journal: { at: string; actor: string; action: string; object: string; id: string; detail?: string; model?: string }[]; recovered_eur: number; validated: number; refused: number };
@@ -15,14 +17,14 @@ type Data = { tabs: Record<string, Tab>; live: Live[]; journal: { at: string; ac
 const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const eur2 = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const KIND: Record<string, string> = { breakdown: "Dépannage", return: "Revisite", leak_check: "Contrôle étanchéité", absent: "Client absent", preventive: "Préventive" };
-const ACT: Record<string, string> = { validate: "a validé", modify: "a modifié", refuse: "a refusé" };
+const ACT: Record<string, string> = { validate: "a validé", modify: "a modifié", refuse: "a refusé", draft: "a rédigé", send: "a validé l'envoi de" };
 
 const COLS: Record<string, [string, (i: Item) => React.ReactNode][]> = {
   invoices: [["Bon", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Date", (i) => String(i.date ?? "")], ["Type", (i) => KIND[String(i.kind)] ?? String(i.kind)],
     ["Formule", (i) => String(i.tier)], ["Durée", (i) => `${i.hours} h`], ["Pièces", (i) => eur2(Number(i.parts_eur))]],
-  reminders: [["Facture", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Client", (i) => String(i.client)], ["Retard", (i) => `${i.days_late} j`], ["Relances", (i) => String(i.reminders)]],
+  reminders: [["Facture", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Client", (i) => String(i.client_name ?? i.client)], ["Retard", (i) => `${i.days_late} j`], ["Relances", (i) => String(i.reminders)]],
   warranties: [["Visite", (i) => String(i.visit)], ["Machine", (i) => String(i.machine ?? "")], ["Marque", (i) => String(i.brand)], ["Pièce", (i) => String(i.part)], ["Posée le", (i) => String(i.date)]],
-  contracts: [["Contrat", (i) => i.id], ["Client", (i) => String(i.client)], ["Formule", (i) => String(i.tier)], ["Échéance", (i) => String(i.end ?? "")], ["Action", (i) => String(i.action)]],
+  contracts: [["Contrat", (i) => i.id], ["Client", (i) => String(i.client_name ?? i.client)], ["Formule", (i) => String(i.tier)], ["Échéance", (i) => String(i.end ?? "")], ["Action", (i) => String(i.action)]],
   leak_checks: [["Machine", (i) => i.id], ["Agence", (i) => String(i.branch)], ["Fluide", (i) => String(i.fluid)], ["t éq. CO2", (i) => String(i.t_co2e)], ["Dernier contrôle", (i) => String(i.last ?? "jamais")], ["Nature", (i) => String(i.action)]],
   duplicates: [["Client unifié", (i) => i.id], ["Nom", (i) => String(i.name)], ["Agences", (i) => (i.branches as string[]).join(" + ")], ["Fiches sources", (i) => (i.source_ids as string[]).join(", ")], ["Lien", (i) => String(i.match)]],
 };
@@ -36,8 +38,18 @@ function warnings(tab: string, i: Item): string[] {
 export default function Admin() {
   const data = usePoll<Data>("/api/actions", 1500);
   const [tab, setTab] = useState("invoices");
+  const [filter, setFilter] = useState<"never" | "small" | "all">("never");
+  const [drafting, setDrafting] = useState<string | null>(null);
+  const [draftErr, setDraftErr] = useState<string | null>(null);
+  const draft = async (id: string) => {
+    setDrafting(id); setDraftErr(null);
+    const r = await fetch("/api/draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab, id }) });
+    if (!r.ok) setDraftErr(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "Erreur");
+    setDrafting(null);
+  };
   const pending = data?.live.filter((l) => l.status === "awaiting_approval") ?? [];
   const t = data?.tabs[tab];
+  const rows = (t?.items ?? []).filter((i) => tab !== "reminders" || filter === "all" || (filter === "never" ? Number(i.reminders) === 0 : Number(i.amount) < 500)).slice(0, 60);
 
   return (
     <div className="min-h-dvh bg-[#0b1020] text-slate-200">
@@ -110,21 +122,50 @@ export default function Admin() {
             {t && (
               <div className="p-3">
                 {t.note && <p className="mb-2 text-xs text-slate-400">{t.note}</p>}
+                {tab === "reminders" && (
+                  <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs">
+                    {([["never", `Jamais relancées (${t.never_reminded})`], ["small", `Petites factures < 500 € (${t.small_never_reminded} jamais relancées)`], ["all", "Toutes"]] as const).map(([k, l]) => (
+                      <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-1 ${filter === k ? "bg-sky-500 text-white" : "bg-white/5 text-slate-300"}`}>{l}</button>
+                    ))}
+                  </div>
+                )}
+                {MSG_TABS.includes(tab) && <p className="mb-2 text-xs text-sky-300">✉ « Rédiger » : l&apos;agent de relance écrit le message ; les montants, dates et références sont insérés par le code. Rien ne part sans votre validation.</p>}
+                {draftErr && <p className="mb-2 text-xs text-red-300">{draftErr}</p>}
                 <div className="max-h-[60vh] overflow-auto">
                   <table className="w-full text-xs">
                     <thead className="sticky top-0 bg-[#121830] text-left text-slate-400">
                       <tr>{COLS[tab]?.map(([h]) => <th key={h} className="px-2 py-2 font-medium">{h}</th>)}<th className="px-2 py-2 text-right font-medium">Montant</th><th className="px-2 py-2 font-medium">Décision</th></tr>
                     </thead>
                     <tbody>
-                      {t.items.slice(0, 60).map((i) => (
-                        <tr key={i.id} className="border-t border-white/5 align-top">
-                          {COLS[tab]?.map(([h, f]) => <td key={h} className="px-2 py-2">{f(i)}</td>)}
-                          <td className="px-2 py-2 text-right tabular-nums text-white">{i.amount ? eur2(Number(i.amount)) : "—"}</td>
-                          <td className="px-2 py-2">
-                            <Decide compact amount={Number(i.amount ?? 0)} decision={i.decision} warn={warnings(tab, i)}
-                              onSubmit={(d) => sendDecision("/api/actions", { ...d, id: i.id, tab })} />
-                          </td>
-                        </tr>
+                      {rows.map((i) => (
+                        <Fragment key={i.id}>
+                          <tr className="border-t border-white/5 align-top">
+                            {COLS[tab]?.map(([h, f]) => <td key={h} className="px-2 py-2">{f(i)}</td>)}
+                            <td className="px-2 py-2 text-right tabular-nums text-white">{i.amount ? eur2(Number(i.amount)) : "—"}</td>
+                            <td className="px-2 py-2">
+                              {MSG_TABS.includes(tab) && !i.draft && !i.decision ? (
+                                <button disabled={drafting === i.id} onClick={() => draft(i.id)} className="flex items-center gap-1 rounded-lg bg-sky-500/90 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-60">
+                                  {drafting === i.id ? <Loader2 size={13} className="animate-spin" /> : <Mail size={13} />} Rédiger
+                                </button>
+                              ) : (
+                                <Decide compact amount={Number(i.amount ?? 0)} decision={i.decision} warn={warnings(tab, i)}
+                                  onSubmit={(d) => sendDecision("/api/actions", { ...d, id: i.id, tab })} />
+                              )}
+                            </td>
+                          </tr>
+                          {i.draft && (
+                            <tr>
+                              <td colSpan={(COLS[tab]?.length ?? 0) + 2} className="px-2 pb-3">
+                                <div className="rounded-xl border border-sky-400/30 bg-sky-400/[0.06] p-3 text-xs">
+                                  <div className="flex items-center gap-2 text-slate-400"><Mail size={13} /> {i.draft.channel === "sms" ? "SMS" : "E-mail"} rédigé par l&apos;agent de relance · {i.draft.model} · montants insérés par le code</div>
+                                  {i.draft.channel !== "sms" && <div className="mt-1 font-semibold text-white">{i.draft.subject}</div>}
+                                  <p className="mt-1 whitespace-pre-line text-slate-200">{i.draft.message}</p>
+                                  {i.decision && i.decision.decision !== "refuse" && <div className="mt-2 text-emerald-300">✓ Validé pour envoi (démo : données synthétiques, rien n&apos;est réellement envoyé)</div>}
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       ))}
                     </tbody>
                   </table>

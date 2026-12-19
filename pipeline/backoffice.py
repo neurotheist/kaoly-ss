@@ -302,6 +302,27 @@ dups.sort(key=lambda d: -len(d["branches"]))
 actions["duplicates"] = {"label": "Doublons clients", "count": len(dups), "total_eur": 0,
                          "cross_branch": sum(len(d["branches"]) > 1 for d in dups), "items": dups[:120]}
 
+# business names for the queue (no contact person): source code -> golden client
+src_name = {}
+for c in cl:
+    for sid in c["source_ids"]:
+        src_name[sid] = (c["id"], c["name"])
+for t in actions.values():
+    for it in t["items"]:
+        code = it.get("client")
+        if isinstance(code, str) and code in src_name:
+            it["client_id"], it["client_name"] = src_name[code]
+
+# reminders: never-reminded first (small ones included), then by days late; plus the biggest amounts
+never = od[od.reminders == 0].sort_values("days_late", ascending=False)
+big = od[od.reminders > 0].head(60)
+mix = pd.concat([never.head(140), big]).drop_duplicates("id")
+actions["reminders"]["items"] = [{"id": x.id, "branch": x.branch, "client": x.client, "amount": round(float(x.amount), 2), "days_late": int(x.days_late),
+                                  "reminders": int(x.reminders), "due": str(x.due.date()) if pd.notna(x.due) else None,
+                                  "client_id": src_name.get(x.client, (None, None))[0], "client_name": src_name.get(x.client, (None, None))[1]}
+                                 for x in mix.itertuples()]
+actions["reminders"]["small_never_reminded"] = int(((od.reminders == 0) & (od.amount < 500)).sum())
+
 # =============================================================== LOSS WATERFALL
 under = sh[(~sh.ok) & (sh.gap < 0)]
 losses = {
@@ -344,6 +365,43 @@ losses["time_bank"] = {
     "parts_cause_share": round(float((pv[pv.kind != "return"].resultat == "piece_a_commander").sum() / max(1, len(ret_p))), 2),
     "hour_value": R["branches"]["Paris"]["hour"],
 }
+# =============================================================== VAN KIT REVIEW (kit_vehicule_2019.md, never revised)
+sv = pd.read_csv(D / "stock/stock_vehicules.csv")
+kit = set(sv.ref)
+kinds = pd.concat([vi[["intervention_id", "kind"]], vl.rename(columns={"N° bon": "intervention_id"})[["intervention_id", "kind"]]])
+uk = used.merge(kinds, on="intervention_id", how="left")
+months = max(1, (TODAY - min(vi.start.min(), vl.start.min())).days / 30.44)
+# a part fitted on a RETURN visit is a part that was missing on the first visit
+ret = uk[uk.kind == "return"].groupby("ref_piece").agg(returns=("intervention_id", "nunique"), qty=("quantite", "sum"))
+use = uk.groupby("ref_piece").agg(uses=("intervention_id", "nunique"))
+techs_n = sv.technicien.nunique()
+cand = ret.join(use, how="left").sort_values("returns", ascending=False)
+cand["in_kit"] = cand.index.isin(kit)
+cand["family"] = cand.index.map(family)
+cand["label"] = cand.index.map(dict(zip(cat.ref, cat.libelle)))
+cand["unit_cost"] = cand.index.map(cost)
+add = cand[~cand.in_kit].head(15)
+kit_use = use.reindex(sorted(kit)).fillna(0).uses
+remove_all = kit_use[kit_use / months < 1]
+remove = remove_all.sort_values().head(10)
+held = sv.assign(v=sv.ref.map(cost).fillna(0) * sv.quantite)
+freed_value = float(held[held.ref.isin(remove_all.index)].v.sum())  # used less than once a month in the whole company
+ret_hours_each = float((ret_p.trajet_min.fillna(0) + ret_p.duree_sur_site_min.fillna(0)).mean() / 60) if len(ret_p) else 1.5
+losses["van_kit"] = {
+    "kit_refs": len(kit), "techs": int(techs_n), "since": "2019", "months_of_data": round(months, 1),
+    "return_visits_total": int(uk[uk.kind == "return"].intervention_id.nunique()),
+    "add": [{"ref": r, "label": x.label, "family": x.family, "returns_caused": int(x.returns), "per_month": round(x.returns / months, 1),
+             "unit_cost": round(float(x.unit_cost or 0), 2)} for r, x in add.iterrows()],
+    "remove": [{"ref": r, "label": dict(zip(cat.ref, cat.libelle)).get(r, r), "uses": int(n)} for r, n in remove.items()],
+    "returns_avoidable": int(add.returns.sum()),
+    "hours_per_return": round(ret_hours_each, 2),
+    "stock_cost_all_vans": round(float((add.unit_cost.fillna(0)).sum() * techs_n), 2),
+    "remove_count": int(len(remove_all)),
+    "freed_stock_value": round(freed_value, 2),
+    "safeguard_limit": 10000,
+    "method": "Une pièce posée lors d'une revisite manquait dans la camionnette à la première visite. On ajoute les 15 références qui ont causé le plus de revisites et qui ne sont pas dans le kit de 2019 ; on rend au magasin celles qui servent moins d'une fois par mois dans toute l'entreprise.",
+}
+
 # =============================================================== RISK SCORE BACKTEST
 # Score each Paris machine with ONLY what was known on the cutoff date, then count real breakdowns after it.
 cut = pd.Timestamp("2026-06-01")

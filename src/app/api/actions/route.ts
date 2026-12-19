@@ -1,16 +1,17 @@
 import { actions } from "@/lib/data";
 import { checkDecision, type DecisionInput } from "@/lib/decide";
 import { MODEL } from "@/lib/agents/llm";
-import { journal, listDecisions, listJobs, readJournal, saveDecision } from "@/lib/store";
+import { journal, listDecisions, listDrafts, listJobs, readJournal, saveDecision } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 /** The administration action queue: live voice jobs waiting for a signature + the back-office backlog. */
 export async function GET() {
-  const [decisions, jobs, log] = await Promise.all([listDecisions(), listJobs(40), readJournal(60)]);
+  const [decisions, jobs, log, drafts] = await Promise.all([listDecisions(), listJobs(40), readJournal(60), listDrafts()]);
   const byId = Object.fromEntries(decisions.map((d) => [d.id, d]));
+  const draftOf = Object.fromEntries(drafts.map((d) => [`${d.tab}:${d.id}`, d]));
   const tabs = Object.fromEntries(
-    Object.entries(actions()).map(([k, t]) => [k, { ...t, items: t.items.map((i) => ({ ...i, decision: byId[String(i.id)] ?? null })) }]),
+    Object.entries(actions()).map(([k, t]) => [k, { ...t, items: t.items.map((i) => ({ ...i, decision: byId[String(i.id)] ?? null, draft: draftOf[`${k}:${i.id}`] ?? null })) }]),
   );
   const live = jobs
     .filter((j) => j.kind === "tech_report" && ["awaiting_approval", "approved", "rejected"].includes(j.status))
@@ -36,6 +37,8 @@ export async function POST(req: Request) {
   const by = body.by || "Administration";
   await saveDecision({ id: body.id, tab: body.tab, decision: body.decision, amount, grid_amount: grid, reason: body.reason, at, by,
     label: tab.label, branch: item.branch as string | undefined, client: (item.client ?? item.machine) as string | undefined });
+  const sent = body.decision !== "refuse" && ["reminders", "contracts", "invoices"].includes(body.tab) && (await listDrafts()).some((d) => d.id === body.id && d.tab === body.tab);
+  if (sent) await journal({ at, actor: by, action: "send", object: "ClientMessage", id: body.id, detail: "message approved for sending (demo: synthetic data, not delivered)" });
   await journal({ at, actor: by, action: body.decision, object: tab.label, id: body.id, detail: `${amount} €${body.reason ? ` · ${body.reason}` : ""}`, model: `rules engine (code) · drafts by ${MODEL}` });
   return Response.json({ ok: true });
 }

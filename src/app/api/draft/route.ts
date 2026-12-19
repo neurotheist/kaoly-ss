@@ -1,0 +1,60 @@
+import { actions } from "@/lib/data";
+import { relanceAgent } from "@/lib/agents";
+import { MODEL } from "@/lib/agents/llm";
+import { assertAllowed } from "@/lib/gatekeeper";
+import { journal, saveDraft } from "@/lib/store";
+
+export const maxDuration = 60;
+
+const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+const d = (s?: unknown) => (typeof s === "string" && s ? new Date(s).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "");
+
+/** Builds the situation (no numbers) for the agent, and the placeholder values that CODE will insert. */
+function brief(tab: string, i: Record<string, unknown>): { kind: string; situation: string; ph: Record<string, string> } {
+  const client = String(i.client_name ?? "votre établissement");
+  if (tab === "reminders") {
+    const n = Number(i.reminders ?? 0);
+    return {
+      kind: n === 0 ? "first friendly payment reminder" : "follow-up payment reminder",
+      situation: `An invoice is unpaid and past its due date. ${n === 0 ? "The client has never been reminded: assume a simple oversight." : "Previous reminders were sent."} Offer to resend the invoice and give the client service contact. Use {CLIENT}, {FACTURE}, {MONTANT}, {ECHEANCE}, {JOURS_RETARD}.`,
+      ph: { "{CLIENT}": client, "{FACTURE}": String(i.id), "{MONTANT}": `${eur(Number(i.amount))} TTC`, "{ECHEANCE}": d(i.due), "{JOURS_RETARD}": `${i.days_late} jours` },
+    };
+  }
+  if (tab === "contracts") {
+    const lapsed = String(i.action ?? "").startsWith("Reconq");
+    return {
+      kind: lapsed ? "contract win-back proposal" : "contract renewal proposal",
+      situation: lapsed
+        ? "The client's maintenance contract ended and was not renewed (since 2023 renewal must be signed explicitly, so it lapsed by oversight). Propose to reactivate it at the same formula, mention priority response time and included travel. Use {CLIENT}, {FORMULE}, {PRIX_ANNUEL}, {DATE_FIN}."
+        : "The client's maintenance contract reaches its end date soon and needs an explicit signature to continue. Propose the renewal. Use {CLIENT}, {FORMULE}, {PRIX_ANNUEL}, {DATE_FIN}.",
+      ph: { "{CLIENT}": client, "{FORMULE}": String(i.tier), "{PRIX_ANNUEL}": `${eur(Number(i.amount))} HT par an`, "{DATE_FIN}": d(i.end) },
+    };
+  }
+  return {
+    kind: "invoice notice for a completed visit",
+    situation: "A technician visit was completed and its invoice is now issued. Thank the client, summarise that the invoice is attached, and give payment terms of 45 days. Use {CLIENT}, {BON}, {DATE_VISITE}, {MONTANT}.",
+    ph: { "{CLIENT}": client, "{BON}": String(i.id), "{DATE_VISITE}": d(i.date), "{MONTANT}": `${eur(Number(i.amount))} HT` },
+  };
+}
+
+export async function POST(req: Request) {
+  const { tab, id } = (await req.json()) as { tab: string; id: string };
+  const item = actions()[tab]?.items.find((x) => String(x.id) === id);
+  if (!item || !["reminders", "contracts", "invoices"].includes(tab)) return Response.json({ error: "unknown item" }, { status: 404 });
+  assertAllowed("Relance agent (AI)", "ClientMessage");
+  const b = brief(tab, item);
+  const keys = Object.keys(b.ph);
+  let msg = null;
+  for (let attempt = 0; attempt < 2 && !msg; attempt++) {
+    const m = await relanceAgent(b.kind, b.situation, keys);
+    const strip = (t: string) => keys.reduce((s, k) => s.split(k).join(""), t);
+    // zero invented numbers: the agent's text may contain no digit outside placeholders
+    if (!/\d/.test(strip(m.subject) + strip(m.message_fr))) msg = m;
+  }
+  if (!msg) return Response.json({ error: "Draft refused: the agent wrote a number itself. A person must write this one." }, { status: 422 });
+  const fill = (t: string) => keys.reduce((s, k) => s.split(k).join(b.ph[k]), t);
+  const draft = { id, tab, channel: msg.channel, subject: fill(msg.subject), message: fill(msg.message_fr), at: new Date().toISOString(), model: MODEL, placeholders: b.ph };
+  await saveDraft(draft);
+  await journal({ at: draft.at, actor: "Relance agent (AI)", action: "draft", object: "ClientMessage", id, detail: `${msg.channel} · amounts filled by code`, model: MODEL });
+  return Response.json(draft);
+}

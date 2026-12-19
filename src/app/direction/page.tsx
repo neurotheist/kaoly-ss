@@ -13,6 +13,8 @@ type Dir = {
     as_of: string; total_eur: number; bars: Bar[]; cash_stuck: { label: string; eur: number };
     bottlenecks: { label: string; Paris: string; Lyon: string; source: string; promise?: string }[];
     time_bank: { lyon_slips: number; minutes_per_slip: number; return_visits_paris: number; return_hours_paris: number; return_visits_lyon: number; hour_value: number };
+    van_kit: { kit_refs: number; techs: number; months_of_data: number; return_visits_total: number; returns_avoidable: number; hours_per_return: number; stock_cost_all_vans: number; remove_count: number; freed_stock_value: number; safeguard_limit: number;
+      add: { ref: string; label: string; returns_caused: number; per_month: number; unit_cost: number }[]; method: string };
     risk_backtest: { cutoff: string; after_until: string; buckets: { bucket: string; machines: number; broke_after: number }[]; lift: number };
   };
   shadow: { invoices_replayed: number; agreement_rate: number; cases: { why: string; n: number; gap_eur: number; examples: Item[] }[] };
@@ -164,6 +166,23 @@ export default function Direction() {
               <thead className="text-left text-slate-400"><tr><th className="py-1">Machine</th><th>Client</th><th>Âge</th><th>Fluide</th><th className="text-right">Pannes</th><th className="text-right">Risque</th></tr></thead>
               <tbody>{d.forecast.hot.slice(0, 8).map((m) => (
                 <tr key={m.id} className="border-t border-white/5"><td className="py-1">{m.type} · {m.brand}</td><td className="text-slate-400">{m.client} ({m.branch})</td><td>{Math.round(m.age)} ans</td><td>{m.refrigerant}</td><td className="text-right">{m.breakdowns}</td><td className="text-right font-semibold text-white">{Math.round(m.risk * 100)}</td></tr>))}</tbody>
+            </table>
+          </section>
+
+          {/* Van kit */}
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 xl:col-span-12 xl:order-last">
+            <h2 className="text-sm font-semibold text-white">Kit camionnette : révision du kit de 2019</h2>
+            <p className="mt-1 text-xs text-slate-400">{L.van_kit.method}</p>
+            <div className="mt-3 grid gap-3 md:grid-cols-4">
+              <Kpi label="Revisites évitables (24 mois)" value={L.van_kit.returns_avoidable.toLocaleString("fr-FR")} hint={`≈ ${Math.round(L.van_kit.returns_avoidable * L.van_kit.hours_per_return).toLocaleString("fr-FR")} h de technicien`} />
+              <Kpi label="Stock à ajouter (62 camionnettes)" value={eur(L.van_kit.stock_cost_all_vans)} hint="au prix d'achat" />
+              <Kpi label="Stock rendu au magasin" value={eur(L.van_kit.freed_stock_value)} hint={`${L.van_kit.remove_count} références du kit 2019 peu utilisées`} />
+              <Kpi label="Coût net de l'échange" value={eur(L.van_kit.stock_cost_all_vans - L.van_kit.freed_stock_value)} hint={L.van_kit.stock_cost_all_vans - L.van_kit.freed_stock_value < L.van_kit.safeguard_limit ? "sous le seuil de 10 000 € de la sauvegarde" : "au-dessus du seuil : accord de l'administratrice"} tone="text-emerald-400" />
+            </div>
+            <table className="mt-3 w-full text-xs">
+              <thead className="text-left text-slate-400"><tr><th className="py-1">À ajouter au kit</th><th>Réf.</th><th className="text-right">Revisites causées</th><th className="text-right">Par mois</th><th className="text-right">Coût unitaire</th></tr></thead>
+              <tbody>{L.van_kit.add.slice(0, 10).map((a) => (
+                <tr key={a.ref} className="border-t border-white/5"><td className="py-1">{a.label}</td><td className="font-mono text-slate-400">{a.ref}</td><td className="text-right">{a.returns_caused}</td><td className="text-right">{a.per_month.toLocaleString("fr-FR")}</td><td className="text-right">{eur(a.unit_cost)}</td></tr>))}</tbody>
             </table>
           </section>
 

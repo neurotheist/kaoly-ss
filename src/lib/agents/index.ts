@@ -79,3 +79,18 @@ export async function forecastAgent(machine: Machine, signals: { risk: number; d
   });
   return { risk_score: signals.risk, drivers: signals.drivers, ...out };
 }
+
+// ---------------- Relance agent: writes client messages ONLY. It never sees or writes a number:
+// amounts, dates and references are placeholders filled in afterwards by code.
+const MessageSchema = z.object({
+  channel: z.enum(["email", "sms"]),
+  subject: z.string().describe("email subject in French, with placeholders, no digits"),
+  message_fr: z.string().describe("the message in French, polite and short (max 90 words), using ONLY the placeholders given for any amount, date or reference; no digits at all"),
+});
+export type DraftMessage = z.infer<typeof MessageSchema>;
+export const relanceAgent = (kind: string, situation: string, placeholders: string[]) =>
+  runAgent({
+    system: `${CONTEXT}\nYou are the Relance agent. Your ONLY job: write ONE short, courteous message from Brévane to a business client (restaurant, hotel, shop). You never decide amounts, never threaten, never invent facts. Any amount, date, invoice number or contract reference MUST be written as one of these placeholders, exactly: ${placeholders.join(", ")}. Write no digits. Sign "Le service client Brévane".`,
+    input: `Message type: ${kind}\nSituation: ${situation}`,
+    schema: MessageSchema,
+  }) as Promise<DraftMessage>;

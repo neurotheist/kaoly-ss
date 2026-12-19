@@ -11,6 +11,7 @@ export type Actor =
   | "Matcher agent (AI)"
   | "Billing engine (code)"
   | "Stock (code)"
+  | "Relance agent (AI)"
   | "Forecast agent (AI)"
   | "Client"
   | "Dispatcher (human)"
@@ -23,6 +24,7 @@ export const PERMISSIONS: Record<Actor, { creates: ObjectType[]; reads: string; 
   "Matcher agent (AI)": { creates: ["Match"], reads: "candidate clients & machines (no personal data)", ai: true },
   "Billing engine (code)": { creates: ["InvoiceDraft"], reads: "visit report + contract + price list", ai: false },
   "Stock (code)": { creates: ["VanPick"], reads: "visit report + parts catalogue + machine brand", ai: false },
+  "Relance agent (AI)": { creates: ["ClientMessage"], reads: "situation + placeholders only (no amounts, no contact names)", ai: true },
   "Forecast agent (AI)": { creates: ["Offer"], reads: "machine history + weather forecast", ai: true },
   Client: { creates: ["Confirmation"], reads: "their own request", ai: false },
   "Dispatcher (human)": { creates: ["Approval"], reads: "all jobs", ai: false },
@@ -37,4 +39,9 @@ export function commit(job: Job, actor: Actor, type: ObjectType, data: unknown, 
   job.audit.push({ at: new Date().toISOString(), actor, action: allowed ? "create" : "REFUSED create", object: type, allowed, detail });
   if (!allowed) throw new GateError(`${actor} is not allowed to create ${type}`);
   job.objects[type] = data;
+}
+
+/** Permission check for writes that are not attached to a voice job (back-office queue). */
+export function assertAllowed(actor: Actor, type: ObjectType) {
+  if (!PERMISSIONS[actor]?.creates.includes(type)) throw new GateError(`${actor} is not allowed to create ${type}`);
 }
