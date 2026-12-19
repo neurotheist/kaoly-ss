@@ -4,10 +4,10 @@ import { useState } from "react";
 import { CloudSun, Loader2, Mail, ThermometerSun } from "lucide-react";
 import { post, usePoll } from "@/lib/useApi";
 
-type Live = { forecast: { date: string; tmax: number }[] | null; bands: { band: string; days: number; per_day: number }[] | null; factor_hot: number | null; hot_days_ahead: number; extra_breakdowns: number | null; error?: string };
+type Live = { replay?: { from: string; to: string; actual_requests: number; normal_requests: number } | null; forecast: { date: string; tmax: number }[] | null; bands: { band: string; days: number; per_day: number }[] | null; factor_hot: number | null; hot_days_ahead: number; extra_breakdowns: number | null; error?: string };
 type Target = { client_id: string; client: string; branch: string; tier: string | null; hot_machines: number; machines: number; r404a: number; max_risk: number; worst: string; offer: string; value: number };
 type Heat = {
-  threshold: number; live: Record<"Paris" | "Lyon", Live>;
+  threshold: number; simulated?: boolean; live: Record<"Paris" | "Lyon", Live>;
   evidence: { breakdowns_uplift: number; calls_uplift: number; missed_summer: number; missed_rest: number; delay_summer: number; delay_rest: number; basis: string };
   campaign: { targets: Target[]; total_targets: number; free_slots_week: Record<string, number>; hot_cold_machines: number; by_branch: Record<string, { clients: number; machines: number; value: number }>; status: "active" | "ready" };
   source: string;
@@ -18,7 +18,13 @@ const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", curren
 const num = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
 export function HeatSection() {
-  const h = usePoll<Heat>("/api/heat", 600000);
+  const [sim, setSim] = useState(false);
+  const h = usePoll<Heat>(sim ? "/api/heat?replay=1" : "/api/heat", 600000);
+  async function toggleSim() {
+    const on = !sim;
+    setSim(on);
+    await post("/api/heat", { on });
+  }
   const [branch, setBranch] = useState<"Paris" | "Lyon">("Paris");
   const [busy, setBusy] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft | { error: string }>>({});
@@ -43,9 +49,12 @@ export function HeatSection() {
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ThermometerSun size={15} /> Avant la canicule · météo réelle + historique Brévane</h2>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${C.status === "active" ? "bg-red-500/20 text-red-300" : "bg-emerald-500/15 text-emerald-300"}`}>
-          {C.status === "active" ? "Chaleur prévue : campagne à lancer" : `Aucun jour ≥ ${h.threshold} °C sur 16 jours : campagne prête`}
+          {C.status === "active" ? (h.simulated ? "SIMULATION · canicule réelle rejouée : campagne déclenchée" : "Chaleur prévue : campagne à lancer") : `Aucun jour ≥ ${h.threshold} °C sur 16 jours : campagne prête`}
         </span>
-        <div className="ml-auto flex rounded-lg border border-white/10 p-0.5 text-xs">
+        <button onClick={toggleSim} className={`ml-auto rounded-lg px-3 py-1.5 text-xs font-medium ${sim ? "bg-red-500 text-white" : "border border-red-400/40 text-red-300 hover:bg-red-500/10"}`}>
+          {sim ? "Arrêter la simulation" : "Simuler une canicule"}
+        </button>
+        <div className="flex rounded-lg border border-white/10 p-0.5 text-xs">
           {(["Paris", "Lyon"] as const).map((b) => <button key={b} onClick={() => setBranch(b)} className={`rounded-md px-3 py-1 ${branch === b ? "bg-white/10 text-white" : "text-slate-400"}`}>{b}</button>)}
         </div>
       </div>
@@ -79,7 +88,7 @@ export function HeatSection() {
 
         {/* the live forecast */}
         <div className="lg:col-span-4">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300"><CloudSun size={13} /> Prévision {branch}, 16 jours (Open-Meteo, en direct)</div>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300"><CloudSun size={13} /> {h.simulated && L.replay ? <span className="text-red-300">SIMULATION : vraies températures du {L.replay.from} au {L.replay.to} à {branch} (archives Open-Meteo), rejouées comme prévision</span> : <>Prévision {branch}, 16 jours (Open-Meteo, en direct)</>}</div>
           {L.forecast ? (
             <div className="relative mt-3 h-40">
               <div className="absolute inset-x-0 border-t border-dashed border-red-400/60" style={{ bottom: `${(h.threshold / maxT) * 100}%` }}>
@@ -98,7 +107,8 @@ export function HeatSection() {
           ) : <p className="mt-3 text-xs text-amber-300">{L.error}</p>}
           <p className="mt-6 text-[11px] text-slate-400">
             {L.hot_days_ahead > 0
-              ? <>{L.hot_days_ahead} jour(s) ≥ {h.threshold} °C prévus : environ <b className="text-white">{L.extra_breakdowns} pannes en plus</b> attendues d&apos;après l&apos;historique. Lancer la campagne maintenant.</>
+              ? <>{L.hot_days_ahead} jour(s) ≥ {h.threshold} °C prévus : environ <b className="text-white">{L.extra_breakdowns} pannes en plus</b> attendues d&apos;après l&apos;historique. Lancer la campagne maintenant.
+                  {L.replay && <> Ce qui s&apos;est vraiment passé ces jours-là : <b className="text-white">{L.replay.actual_requests} demandes de dépannage</b> en jours ouvrés, contre environ {L.replay.normal_requests} par temps frais.</>}</>
               : <>Max prévu : {L.forecast ? Math.round(Math.max(...L.forecast.map((d) => d.tmax))) : "?"} °C. Rien à craindre à 16 jours : c&apos;est le bon moment pour faire les visites préventives, au calme.</>}
           </p>
         </div>

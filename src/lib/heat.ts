@@ -31,12 +31,14 @@ export type BranchHeat = {
   bands: { band: string; days: number; per_day: number }[] | null;
   factor_hot: number | null; // breakdowns per day at >= 30 °C vs below 25 °C, measured
   hot_days_ahead: number; extra_breakdowns: number | null; error?: string;
+  replay?: { from: string; to: string; actual_requests: number; normal_requests: number } | null;
 };
 
-export async function branchHeat(branch: "Paris" | "Lyon"): Promise<BranchHeat> {
+export async function branchHeat(branch: "Paris" | "Lyon", replay = false): Promise<BranchHeat> {
   const [lat, lon] = COORDS[branch];
   const daily = heatFile().daily[branch];
   const days = Object.keys(daily).sort();
+  let replayInfo: BranchHeat["replay"] = null;
   let forecast: BranchHeat["forecast"] = null, bands: BranchHeat["bands"] = null, factor: number | null = null, error: string | undefined;
   try {
     const f = await cached(`f:${branch}`, 3 * 3600e3, () => getJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max&forecast_days=16&timezone=Europe%2FParis`));
@@ -45,6 +47,19 @@ export async function branchHeat(branch: "Paris" | "Lyon"): Promise<BranchHeat> 
   try {
     const a = await cached(`a:${branch}`, 24 * 3600e3, () => getJson(`https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${days[0]}&end_date=${days[days.length - 1]}&daily=temperature_2m_max&timezone=Europe%2FParis`));
     const temp = new Map<string, number>(a.daily.time.map((d: string, i: number) => [d, a.daily.temperature_2m_max[i]]));
+    if (replay) {
+      // demo: replay the hottest real 16 days of the last two summers in place of the live forecast (labelled as such)
+      const all: string[] = a.daily.time;
+      let best = 0, bestSum = -1e9;
+      for (let i = 0; i + 16 <= all.length; i++) {
+        const sum = all.slice(i, i + 16).reduce((s2, d) => s2 + (temp.get(d) ?? 0), 0);
+        if (sum > bestSum) { bestSum = sum; best = i; }
+      }
+      const win = all.slice(best, best + 16);
+      forecast = win.map((d) => ({ date: d, tmax: temp.get(d)! }));
+      const wk = win.filter((d) => { const w = new Date(d + "T12:00:00").getDay(); return w > 0 && w < 6; });
+      replayInfo = { from: win[0], to: win[15], actual_requests: wk.reduce((s2, d) => s2 + (daily[d] ?? 0), 0), normal_requests: wk.length };
+    }
     // only weekdays: requests drop on weekends whatever the weather
     const rows = days.filter((d) => { const w = new Date(d + "T12:00:00").getDay(); return w > 0 && w < 6 && temp.get(d) != null; }).map((d) => ({ t: temp.get(d)!, n: daily[d] }));
     bands = BANDS.map(([lo, hi, label]) => { const r = rows.filter((x) => x.t >= lo && x.t < hi); return { band: label, days: r.length, per_day: r.length ? +(r.reduce((s, x) => s + x.n, 0) / r.length).toFixed(1) : 0 }; });
@@ -54,5 +69,7 @@ export async function branchHeat(branch: "Paris" | "Lyon"): Promise<BranchHeat> 
   const hotAhead = forecast?.filter((d) => d.tmax >= HOT).length ?? 0;
   const base = bands ? (bands[0].per_day + bands[1].per_day) / 2 : null;
   const extra = bands && base != null ? Math.round(hotAhead * (bands[3].per_day - base)) : null;
-  return { forecast, bands, factor_hot: factor, hot_days_ahead: hotAhead, extra_breakdowns: extra, error };
+  // normal = the same weekdays at the average of cool days (< 25 °C)
+  if (replayInfo && base != null) replayInfo.normal_requests = Math.round(base * replayInfo.normal_requests);
+  return { forecast, bands, factor_hot: factor, hot_days_ahead: hotAhead, extra_breakdowns: extra, error, replay: replayInfo };
 }
