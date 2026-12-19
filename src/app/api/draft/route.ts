@@ -52,7 +52,8 @@ export async function POST(req: Request) {
     if (!/\d/.test(strip(m.subject) + strip(m.message_fr))) msg = m;
   }
   if (!msg) return Response.json({ error: "Draft refused: the agent wrote a number itself. A person must write this one." }, { status: 422 });
-  const fill = (t: string) => keys.reduce((s, k) => s.split(k).join(b.ph[k]), t);
+  // fill placeholders, then drop words the agent repeated after a value ("702 jours jours", "par an par an")
+  const fill = (t: string) => keys.reduce((s, k) => s.split(k).join(b.ph[k]), t).replace(/\b(\p{L}+(?: \p{L}+)?)( \1\b)+/gu, "$1");
   const draft = { id, tab, channel: msg.channel, subject: fill(msg.subject), message: fill(msg.message_fr), at: new Date().toISOString(), model: MODEL, placeholders: b.ph };
   await saveDraft(draft);
   await journal({ at: draft.at, actor: "Relance agent (AI)", action: "draft", object: "ClientMessage", id, detail: `${msg.channel} · amounts filled by code`, model: MODEL });

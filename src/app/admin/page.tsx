@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
-import { Download, FileCheck2, Loader2, Mail, ScrollText, ShieldCheck, Zap } from "lucide-react";
+import { Download, FileCheck2, FileText, Loader2, Mail, ScrollText, ShieldCheck, Zap } from "lucide-react";
 import { usePoll } from "@/lib/useApi";
 import { Decide, sendDecision, type DecisionView } from "@/components/Decide";
 import type { InvoiceDraft, VisitReport } from "@/lib/ontology";
@@ -82,7 +82,8 @@ export default function Admin() {
                   <div className="flex flex-wrap items-baseline gap-2">
                     <span className="font-semibold text-white">{l.client}</span>
                     <span className="text-xs text-slate-400">{l.branch} · {l.invoice?.tier} · {new Date(l.createdAt).toLocaleTimeString("fr-FR")}</span>
-                    <span className="ml-auto text-lg font-semibold tabular-nums text-white">{eur2(l.invoice?.total_ht ?? 0)} HT</span>
+                    <a href={`/api/invoice/${l.id}`} target="_blank" rel="noreferrer" className="ml-auto flex items-center gap-1 rounded-lg border border-white/15 px-2 py-1 text-xs"><FileText size={13} /> Facture PDF</a>
+                    <span className="text-lg font-semibold tabular-nums text-white">{eur2(l.invoice?.total_ht ?? 0)} HT</span>
                   </div>
                   {l.report && <p className="mt-1 text-sm text-slate-300">{l.report.report_fr}</p>}
                   <table className="mt-2 w-full text-xs">
@@ -141,7 +142,10 @@ export default function Admin() {
                         <Fragment key={i.id}>
                           <tr className="border-t border-white/5 align-top">
                             {COLS[tab]?.map(([h, f]) => <td key={h} className="px-2 py-2">{f(i)}</td>)}
-                            <td className="px-2 py-2 text-right tabular-nums text-white">{i.amount ? eur2(Number(i.amount)) : "—"}</td>
+                            <td className="px-2 py-2 text-right tabular-nums text-white">
+                              {i.amount ? eur2(Number(i.amount)) : "—"}
+                              {tab === "invoices" && <a href={`/api/invoice/${i.id}`} target="_blank" rel="noreferrer" className="ml-1.5 inline-flex align-middle text-sky-400" title="Facture PDF"><FileText size={13} /></a>}
+                            </td>
                             <td className="px-2 py-2">
                               {MSG_TABS.includes(tab) && !i.draft && !i.decision ? (
                                 <button disabled={drafting === i.id} onClick={() => draft(i.id)} className="flex items-center gap-1 rounded-lg bg-sky-500/90 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-60">
