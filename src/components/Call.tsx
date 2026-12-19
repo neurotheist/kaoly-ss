@@ -120,10 +120,10 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
 
   const label = { speaking: "Assistant speaking…", listening: "Listening…", thinking: "…", idle: "Tap the mic to answer" }[phase];
   return (
-    <div className="flex min-h-[calc(100dvh-64px)] flex-col bg-gradient-to-b from-[#0b3d36] to-[#06231f] text-white">
-      <div className="flex flex-col items-center pt-8 pb-4">
-        <div className={`grid h-20 w-20 place-items-center rounded-full bg-white/10 ${phase === "speaking" ? "ring-4 ring-emerald-300/60 animate-pulse" : ""}`}><Bot size={36} /></div>
-        <div className="mt-3 text-lg font-semibold">Brévane assistance</div>
+    <div className="flex min-h-[calc(100dvh-64px)] flex-col bg-gradient-to-br from-[#0c1a33] via-[#1c2a6b] to-[#4a3ecb] text-white">
+      <div className="flex flex-col items-center pt-10 pb-4">
+        <div className={`relative grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-[#45a6f2] to-[#8f5cf0] shadow-[0_0_60px_rgba(126,200,255,.45)] transition-transform duration-500 ${phase === "speaking" ? "scale-110" : ""}`}><Bot size={40} />{(phase === "speaking" || phase === "listening") && <><span className="absolute inset-0 animate-ping rounded-full bg-sky-300/30" /><span className="absolute -inset-3 animate-pulse rounded-full border border-white/20" /></>}</div>
+        <div className="mt-4 text-2xl font-medium tracking-tight">Brévane assistance</div>
         <div className="text-xs text-white/60">{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")} · {label}</div>
         {voices.length > 1 && (
           <label className="mt-2 flex items-center gap-1.5 text-[11px] text-white/60">Voice
@@ -133,23 +133,23 @@ export function Call({ onDone, onHangUp }: { onDone: (jobId: string) => void; on
           </label>
         )}
       </div>
-      <div className="flex-1 space-y-2 overflow-y-auto px-4">
+      <div className="mx-auto w-full max-w-2xl flex-1 space-y-3 overflow-y-auto px-4">
         {turns.map((t, i) => (
-          <div key={i} className={`flex ${t.who === "client" ? "justify-end" : ""}`}>
-            <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${t.who === "client" ? "bg-emerald-400 text-emerald-950" : "bg-white/10"}`}>{t.text}</div>
+          <div key={i} className={`type-in flex ${t.who === "client" ? "justify-end" : ""}`}>
+            <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-base ${t.who === "client" ? "bg-white text-[#1c1b4b]" : "bg-white/12 backdrop-blur"}`}>{t.text}</div>
           </div>
         ))}
-        {heard && <div className="flex justify-end"><div className="max-w-[85%] rounded-2xl bg-emerald-400/40 px-3 py-2 text-sm italic">{heard}</div></div>}
+        {heard && <div className="flex justify-end"><div className="max-w-[85%] rounded-2xl bg-white/40 px-4 py-2.5 text-base italic">{heard}</div></div>}
       </div>
       {err && <p className="px-4 pt-2 text-center text-xs text-amber-200">{err}</p>}
-      <div className="space-y-3 px-4 pt-3 pb-6">
+      <div className="mx-auto w-full max-w-2xl space-y-3 px-4 pt-3 pb-8">
         <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) send(typed.trim()); }} className="flex gap-2">
           <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="or type your answer…" className="min-w-0 flex-1 rounded-full bg-white/10 px-4 py-2.5 text-sm placeholder:text-white/40 focus:outline-none" />
           <button type="submit" className="grid h-10 w-10 place-items-center rounded-full bg-white/15" aria-label="Send"><Send size={16} /></button>
         </form>
         <div className="flex items-center justify-center gap-8">
           <button type="button" onClick={() => (phase === "listening" ? rec.current?.stop() : listen())} disabled={phase === "thinking" || phase === "speaking"}
-            className={`grid h-16 w-16 place-items-center rounded-full disabled:opacity-40 ${phase === "listening" ? "bg-emerald-400 text-emerald-950" : "bg-white/15"}`} aria-label="Micro"><Mic size={26} /></button>
+            className={`grid h-16 w-16 place-items-center rounded-full transition active:scale-95 disabled:opacity-40 ${phase === "listening" ? "bg-white text-[#4a3ecb] shadow-[0_0_40px_rgba(255,255,255,.5)]" : "bg-white/15"}`} aria-label="Micro"><Mic size={26} /></button>
           <button type="button" onClick={hangUp} className="grid h-16 w-16 place-items-center rounded-full bg-red-500" aria-label="Hang up"><PhoneOff size={26} /></button>
         </div>
       </div>

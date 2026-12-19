@@ -15,7 +15,7 @@ type Data = {
 };
 
 const eur = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-const GRADE_CLS: Record<string, string> = { A: "bg-emerald-100 text-emerald-800", B: "bg-lime-100 text-lime-800", C: "bg-amber-100 text-amber-900", D: "bg-rose-100 text-rose-800", "?": "bg-slate-100 text-slate-600" };
+const GRADE_CLS: Record<string, string> = { A: "bg-sky-100 text-sky-800", B: "bg-blue-100 text-blue-800", C: "bg-violet-100 text-violet-800", D: "bg-[#3c33a3] text-white", "?": "bg-slate-100 text-slate-600" };
 const KIND: Record<string, { label: string; icon: typeof Mail }> = {
   reminder: { label: "Reminder", icon: Mail }, firm: { label: "Firm reminder", icon: Mail }, call: { label: "Phone call", icon: Phone }, notice: { label: "Formal notice", icon: FileWarning },
 };
@@ -56,7 +56,7 @@ export default function CollectPage() {
             <div className="mt-4 space-y-4">
               {(["A", "C", "D"] as const).map((g) => <PolicyLine key={g} g={g} p={d.policy[g]} n={d.byGrade[g]} extra={g === "A" ? d.byGrade.B : undefined} />)}
             </div>
-            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-900">
+            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-violet-50 px-4 py-3 text-sm text-violet-950">
               <ShieldCheck size={16} className="mt-0.5 shrink-0" /> <span><b>Next visit for grade D clients:</b> urgent breakdowns are still served (food safety). Non-urgent visits and quotes need payment or a deposit first. The technician&apos;s schedule and the client file show a &quot;Payment first&quot; flag.</span>
             </p>
           </section>
@@ -101,7 +101,7 @@ export default function CollectPage() {
                       <span className="block text-sm text-slate-500">{r.branch} · {r.n_invoices} invoice{r.n_invoices > 1 ? "s" : ""} · oldest {r.oldest} days late · {r.reminded + r.done.length ? `${r.reminded + r.done.length} reminder(s) so far` : "never reminded"}</span>
                     </button>
                     <span className={`rounded-full px-3 py-1 text-sm font-semibold ${GRADE_CLS[r.grade]}`}>{r.grade}</span>
-                    {r.paymentFirst && <span className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 ring-1 ring-rose-200">Payment first</span>}
+                    {r.paymentFirst && <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700 ring-1 ring-violet-200">Payment first</span>}
                     <span className="flex items-center gap-1.5 text-sm text-slate-700"><K.icon size={15} /> {s.label}</span>
                     <span className="w-24 text-right font-semibold tabular-nums text-slate-900">{eur(r.eur)}</span>
                     <button onClick={() => setOpen(r.client_id)} className="rounded-full bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-800 hover:bg-sky-100">Open</button>
@@ -128,15 +128,15 @@ function PolicyLine({ g, p, n, extra }: { g: string; p: { title: string; who: st
         <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${GRADE_CLS[g]}`}>{g === "A" ? "A and B" : g}</span> <b className="text-slate-900">{g === "A" ? "Pay on time or nearly" : p.title}</b>
         <div className="text-xs text-slate-500">{(n.clients + (extra?.clients ?? 0)).toLocaleString("en-GB")} clients with overdue invoices · {eur(n.eur + (extra?.eur ?? 0))}</div>
       </div>
-      <div className="relative h-16">
-        <div className="absolute left-0 right-0 top-5 h-1 rounded-full bg-slate-100" />
-        <div className="absolute top-2 h-7 w-px bg-slate-400" style={{ left: `${x(0)}%` }} />
-        <span className="absolute -top-1 -translate-x-1/2 text-[10px] font-semibold uppercase text-slate-400" style={{ left: `${x(0)}%` }}>due</span>
+      <div className="relative h-[5.25rem]">
+        <div className="grad-bar absolute left-0 right-0 top-[1.85rem] h-1 rounded-full opacity-40" />
+        <div className="absolute top-4 h-8 w-px bg-slate-400" style={{ left: `${x(0)}%` }} />
+        <span className="absolute top-0 -translate-x-1/2 text-[10px] font-semibold uppercase tracking-wider text-slate-500" style={{ left: `${x(0)}%` }}>due</span>
         {p.steps.map((s) => {
           const K = KIND[s.kind];
           return (
-            <div key={s.day} className="absolute top-2 flex -translate-x-1/2 flex-col items-center" style={{ left: `${x(s.day)}%` }}>
-              <span className={`grid h-7 w-7 place-items-center rounded-full text-white ring-4 ring-white ${s.kind === "notice" ? "bg-rose-600" : s.kind === "call" ? "bg-amber-500" : s.tone === "firm" ? "bg-sky-700" : "bg-sky-500"}`}><K.icon size={14} /></span>
+            <div key={s.day} className="dk-in absolute top-4 flex -translate-x-1/2 flex-col items-center" style={{ left: `${x(s.day)}%`, animationDelay: `${Math.max(0, s.day + 8) * 18}ms` }}>
+              <span className={`grid h-7 w-7 place-items-center rounded-full text-white ring-4 ring-white ${s.kind === "notice" ? "bg-[#3c33a3]" : s.kind === "call" ? "bg-[#8f5cf0]" : s.tone === "firm" ? "bg-[#4a3ecb]" : "bg-[#45a6f2]"}`}><K.icon size={14} /></span>
               <span className="mt-1 whitespace-nowrap text-[11px] text-slate-600">{s.day > 0 ? `day ${s.day}` : s.day < 0 ? `${-s.day} days before` : "due date"}{s.instalments ? " · instalments" : ""}</span>
             </div>
           );
@@ -148,7 +148,7 @@ function PolicyLine({ g, p, n, extra }: { g: string; p: { title: string; who: st
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-3xl bg-white px-4 py-3 ring-1 ring-slate-200">
+    <div className="card-x px-4 py-3">
       <div className="text-2xl font-semibold text-slate-900">{value}</div>
       <div className="text-sm text-slate-500">{label}</div>
       {sub && <div className="mt-0.5 text-xs text-slate-400">{sub}</div>}
@@ -196,7 +196,7 @@ function Account({ id, onClose, onDone }: { id: string; onClose: () => void; onD
               {(a.done as any[]).map((x, i) => <li key={i} className="flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-800"><CheckCircle2 size={13} /> {KIND[x.kind].label} · {x.by} · {x.at.slice(0, 10)}</li>)}
               {s ? <li className="rounded-full bg-sky-600 px-3 py-1 text-xs font-medium text-white">Now: {s.label}</li> : <li className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">{a.waitingFor ? `Next: ${a.waitingFor.label}` : "All steps done"}</li>}
             </ol>
-            {a.paymentFirst && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-900"><b>Payment first:</b> urgent breakdowns are still served; non-urgent visits and quotes need payment or a deposit.</p>}
+            {a.paymentFirst && <p className="rounded-2xl bg-violet-50 px-4 py-3 text-sm text-violet-950"><b>Payment first:</b> urgent breakdowns are still served; non-urgent visits and quotes need payment or a deposit.</p>}
             {s?.instalments && (
               <div className="flex items-center gap-2 text-sm"><span className="font-medium text-slate-700">Offer to pay in</span>
                 {[2, 3].map((n) => <button key={n} onClick={() => { setSplit(n as 2 | 3); setAi(null); }} className={`rounded-full px-3 py-1 ${split === n ? "bg-sky-600 text-white" : "bg-white ring-1 ring-slate-200"}`}>{n} instalments</button>)}

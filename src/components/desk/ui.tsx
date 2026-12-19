@@ -99,9 +99,9 @@ export function Section({ title, children, id }: { title: string; children: Reac
 
 export const DESK_CODE: Record<string, string> = { collections: "COL", billing: "BIL", quotes: "QUO", service: "SRV", warranties: "WAR" };
 export const LEVEL_STYLE: Record<number, { rule: string; bar: string; label: string }> = {
-  1: { rule: "shadow-[inset_3px_0_0_#D92D20]", bar: "bg-signal", label: "text-signal" },
-  2: { rule: "shadow-[inset_3px_0_0_#B54708]", bar: "bg-warn", label: "text-warn" },
-  3: { rule: "shadow-[inset_3px_0_0_#9AA1AC]", bar: "bg-mute", label: "text-mute" },
+  1: { rule: "shadow-[inset_3px_0_0_#5a4ee6]", bar: "bg-gradient-to-r from-[#7065f1] to-[#b06cf5]", label: "text-[#5a4ee6]" },
+  2: { rule: "shadow-[inset_3px_0_0_#45a6f2]", bar: "bg-gradient-to-r from-[#45a6f2] to-[#7ec8ff]", label: "text-sky-700" },
+  3: { rule: "shadow-[inset_3px_0_0_#9AA1AC]", bar: "bg-slate-300", label: "text-mute" },
 };
 /** Minutes of work shown as hours once it is more than an hour. */
 export const fmtDur = (lang: Lang, min: number) => (min < 90 ? `${fmtN(lang, Math.round(min))} min` : `${(min / 60).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { maximumFractionDigits: 1 })} h`);

@@ -12,6 +12,7 @@ import { en } from "@/lib/en";
 import { DEFS } from "@/lib/cockpit/defs";
 import { Verdict, CascadeChart, type Result } from "@/components/direction/Cascade";
 import { BeforeAfter, type BA } from "@/components/direction/BeforeAfter";
+import { PlanHero } from "@/components/direction/PlanHero";
 import { ProofPanel } from "@/components/direction/ProofPanel";
 import { AssumptionsPanel } from "@/components/direction/AssumptionsPanel";
 import { ReceivablesView, type Rec } from "@/components/direction/Receivables";
@@ -87,11 +88,11 @@ export default function Cockpit() {
   const title = view === "trust" ? "Trust" : VIEWS.find((v) => v.key === view)!.label;
 
   return (
-    <div className="flex min-h-dvh bg-slate-50 text-slate-800">
+    <div className="flex min-h-dvh bg-white text-slate-800">
       {/* ---------- left navigation */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5 backdrop-blur md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-hair bg-gradient-to-b from-white to-sky-50/50 px-3 py-5 backdrop-blur md:flex">
         <Link href="/" className="mb-6 px-3">
-          <div className="text-[15px] font-semibold tracking-tight">Brévane</div>
+          <div className="text-[17px] font-semibold tracking-tight text-[#1c1b4b]">Brévane</div>
           <div className="text-sm text-slate-500">Management cockpit</div>
         </Link>
         <nav className="space-y-0.5">
@@ -115,7 +116,7 @@ export default function Cockpit() {
             {VIEWS.map((v) => <option key={v.key} value={v.key}>{v.label}</option>)}
             <option value="trust">Trust</option>
           </select>
-          <h1 className="hidden text-xl font-semibold tracking-tight md:block">{title}</h1>
+          <h1 className="hidden text-2xl font-medium tracking-[-0.025em] text-[#1c1b4b] md:block">{title}</h1>
           <div className="ml-auto flex gap-2">
             <TopBtn active={panel?.kind === "journal"} onClick={() => setPanel(panel?.kind === "journal" ? null : { kind: "journal" })} icon={ScrollText} label="Journal" />
             <TopBtn active={panel?.kind === "map"} onClick={() => setPanel(panel?.kind === "map" ? null : { kind: "map" })} icon={Network} label="Company map" />
@@ -191,6 +192,7 @@ function PlanView({ d, why, go, openLever, openAssumptions }: { d: Cockpit; why:
         <span>· {num(d.days_left)} days before 30 June 2027, the plan deadline</span>
         <button onClick={() => why("result_effect")} className="inline-flex items-center gap-1 font-medium text-sky-700">Why profit and not revenue? <CircleHelp size={14} /></button>
       </div>
+      <PlanHero r={d.result} days={d.days_left} />
       <BeforeAfter d={d.before_after} />
       <Verdict r={d.result} onAssumptions={openAssumptions} />
       <CascadeChart r={d.result} onLever={openLever} />
@@ -724,7 +726,7 @@ function LinesPanel({ items }: { items: Item[] }) {
 // ================= small parts
 
 function Card({ children, pad = true }: { children: React.ReactNode; pad?: boolean }) {
-  return <section className={`rounded-2xl bg-white border border-slate-100 ${pad ? "p-6" : "pb-1"}`}>{children}</section>;
+  return <section className={`card-hatch card-x !rounded-2xl !transform-none ${pad ? "p-6" : "pb-1"}`}>{children}</section>;
 }
 function Big({ label, value, sub, tone, onWhy, onClick }: { label: string; value: string; sub?: string; tone?: string; onWhy?: () => void; onClick?: () => void }) {
   return (
@@ -746,15 +748,15 @@ function Why({ onClick }: { onClick: () => void }) {
 }
 function NavItem({ active, onClick, icon: Icon, label, badge }: { active: boolean; onClick: () => void; icon: React.ComponentType<{ size?: number }>; label: string; badge?: number }) {
   return (
-    <button onClick={onClick} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[15px] ${active ? "bg-sky-600 font-medium text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+    <button onClick={onClick} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[15px] ${active ? "bg-gradient-to-r from-[#2b86d4] to-[#5a4ee6] font-medium text-white shadow-md shadow-sky-600/25" : "text-slate-600 hover:bg-sky-50 hover:text-sky-800"} transition-all`}>
       <Icon size={18} /><span className="flex-1">{label}</span>
-      {badge ? <span className={`rounded-full px-2 text-sm font-semibold ${active ? "bg-slate-900 text-white" : "bg-red-500 text-white"}`}>{badge}</span> : null}
+      {badge ? <span className={`rounded-full px-2 text-sm font-semibold ${active ? "bg-white/25 text-white" : "bg-[#5a4ee6] text-white"}`}>{badge}</span> : null}
     </button>
   );
 }
 function TopBtn({ active, onClick, icon: Icon, label }: { active: boolean; onClick: () => void; icon: React.ComponentType<{ size?: number }>; label: string }) {
   return (
-    <button onClick={onClick} className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[15px] ${active ? "border-sky-500 bg-sky-600 text-white" : "border-slate-200 bg-white"}`}>
+    <button onClick={onClick} className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[15px] ${active ? "border-sky-500 bg-sky-600 text-white" : "border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50"} transition`}>
       <Icon size={16} /><span className="hidden sm:inline">{label}</span>
     </button>
   );

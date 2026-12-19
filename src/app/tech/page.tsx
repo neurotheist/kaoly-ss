@@ -21,8 +21,8 @@ type Meta = { techs: { id: string; name: string; branch: string; jobs: number }[
 
 const TYPE_FR: Record<string, string> = { breakdown: "Breakdown", return: "Return visit", preventive: "Preventive", leak_check: "Leak check" };
 const EXAMPLES = [
-  "Bon alors chambre froide positive en cuisine, le ventilateur de l'évaporateur était HS, je l'ai remplacé, j'ai fait le contrôle des pressions, ça refroidit bien, 1h20 sur place.",
-  "Vitrine réfrigérée au comptoir, j'ai changé le condensateur de démarrage, il faut commander un thermostat pour finir, j'ai passé 45 minutes.",
+  { text: "So, positive cold room in the kitchen: the evaporator fan was dead, I replaced it, I checked the pressures, it cools fine again, 1h20 on site.", send: "Bon alors chambre froide positive en cuisine, le ventilateur de l'évaporateur était HS, je l'ai remplacé, j'ai fait le contrôle des pressions, ça refroidit bien, 1h20 sur place." },
+  { text: "Refrigerated display case at the counter: I changed the start capacitor, a thermostat must be ordered to finish, I spent 45 minutes.", send: "Vitrine réfrigérée au comptoir, j'ai changé le condensateur de démarrage, il faut commander un thermostat pour finir, j'ai passé 45 minutes." },
 ];
 
 export default function TechPage() {
@@ -209,13 +209,15 @@ export default function TechPage() {
       const pl = list.map((j) => { const [a, b] = j.slot.split("-"); return { j, a: toH(a), b: toH(b) }; });
       return pl.map((x, i) => ({ ...x, col: pl.slice(0, i).filter((y) => y.a < x.b && x.a < y.b).length, w: pl.filter((y) => y.a < x.b && x.a < y.b).length }));
     };
+    const dayLayouts = days.map((d) => layout(jobs.filter((j) => j.date === d)));
+    const cols = `56px ${dayLayouts.map((l) => `minmax(0, ${Math.max(1, Math.max(0, ...l.map((x) => x.w)) * 0.9)}fr)`).join(" ")}`;
     return (
-      <div className="min-h-dvh bg-slate-50">
+      <div className="min-h-dvh bg-white">
         <NeedRole role="technician" does="dictate reports and update job status" />
-        <div className="mx-auto flex max-w-[1500px] gap-5 px-6 py-5">
+        <div className="mx-auto flex max-w-[1760px] gap-5 px-6 py-5">
           <main className="min-w-0 flex-1">
             <div className="mb-4 flex items-center gap-4">
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-sm font-semibold text-white">{tech?.name.split(" ").map((w) => w[0]).join("")}</span>
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#45a6f2] to-[#5a4ee6] text-sm font-semibold text-white shadow-lg shadow-sky-600/25">{tech?.name.split(" ").map((w) => w[0]).join("")}</span>
               <div>
                 <div className="text-xs text-slate-500">Technician schedule</div>
                 <select value={tech?.id} onChange={(e) => { setTechId(e.target.value); localStorage.setItem("tech", e.target.value); setJobId(null); }} className="-ml-1 bg-transparent text-xl font-semibold outline-none">
@@ -225,8 +227,8 @@ export default function TechPage() {
               <span className="ml-4 text-sm text-slate-500">Week of {new Date(days[0] + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" })} · {jobs.length} jobs</span>
               <button onClick={() => { setVan(true); setJobId(null); setSent(null); }} className="ml-auto flex items-center gap-1.5 rounded-full bg-sky-600 px-4 py-2 text-sm font-medium text-white"><Package size={15} /> My van</button>
             </div>
-            <div className="rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
-              <div className="grid grid-cols-[56px_repeat(5,1fr)] border-b border-slate-200">
+            <div className="card-x !rounded-2xl overflow-hidden">
+              <div className="grid border-b border-slate-200" style={{ gridTemplateColumns: cols }}>
                 <div />
                 {days.map((d) => {
                   const dt = new Date(d + "T12:00:00");
@@ -238,21 +240,21 @@ export default function TechPage() {
                   );
                 })}
               </div>
-              <div className="relative grid grid-cols-[56px_repeat(5,1fr)]" style={{ height: (H1 - H0) * PX + 16 }}>
+              <div className="relative grid" style={{ height: (H1 - H0) * PX + 16, gridTemplateColumns: cols }}>
                 <div className="relative">
                   {Array.from({ length: H1 - H0 + 1 }, (_, i) => <span key={i} className="absolute right-2 -mt-2 text-[11px] text-slate-400" style={{ top: 8 + i * PX }}>{String(H0 + i).padStart(2, "0")}:00</span>)}
                 </div>
-                {days.map((d) => (
+                {days.map((d, di) => (
                   <div key={d} className="relative border-l border-slate-100">
                     {Array.from({ length: H1 - H0 + 1 }, (_, i) => <span key={i} className="absolute left-0 right-0 border-t border-slate-100" style={{ top: 8 + i * PX }} />)}
-                    {layout(jobs.filter((j) => j.date === d)).map(({ j, a, b, col, w }) => {
+                    {dayLayouts[di].map(({ j, a, b, col, w }) => {
                       const st = TASK[j.type] ?? TASK.breakdown;
                       const finished = doneIds.includes(j.id);
                       return (
                         <button key={j.id} onClick={() => { setJobId(j.id); setVan(false); setSent(null); }}
-                          className={`absolute overflow-hidden rounded-lg border-l-4 p-1.5 text-left shadow-sm transition hover:shadow-md ${finished ? "border-emerald-500 bg-emerald-50 opacity-70" : st.cls} ${jobId === j.id ? "ring-2 ring-sky-500" : ""}`}
+                          className={`dk-in absolute overflow-hidden rounded-lg border-l-4 p-1.5 text-left shadow-sm transition hover:z-10 hover:-translate-y-0.5 hover:shadow-lg ${finished ? "border-slate-300 bg-slate-50 opacity-60" : st.cls} ${jobId === j.id ? "ring-2 ring-sky-500" : ""}`}
                           style={{ top: 8 + (a - H0) * PX + 2, height: (b - a) * PX - 4, left: `calc(${(col / w) * 100}% + 3px)`, width: `calc(${100 / w}% - 6px)` }}>
-                          <div className="flex items-center gap-1 text-[10px] font-medium opacity-80">{j.slot.replace("-", "–")}{j.live && <span className="rounded bg-sky-600 px-1 text-[9px] font-bold text-white">NEW</span>}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[9px] font-bold text-white">URGENT</span>}{finished && <Check size={11} className="text-emerald-600" />}</div>
+                          <div className="flex items-center gap-1 text-[10px] font-medium opacity-80">{j.slot.replace("-", "–")}{j.live && <span className="rounded bg-sky-600 px-1 text-[9px] font-bold text-white">NEW</span>}{j.priority === "P1" && <span className="rounded bg-[#5a4ee6] px-1 text-[9px] font-bold text-white">URGENT</span>}{finished && <Check size={11} className="text-sky-600" />}</div>
                           <div className="flex items-start gap-1 text-[12px] font-semibold leading-tight"><MachineIcon type={j.machine?.type} size={13} className="mt-px shrink-0" />{st.verb(j)}</div>
                           <div className="truncate text-[11px] opacity-80">{j.client_name}</div>
                           {j.awaiting_part && <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-medium"><Package size={10} className="shrink-0" /> {j.awaiting_part}</div>}
@@ -267,9 +269,9 @@ export default function TechPage() {
               {Object.entries(TASK).map(([k, v]) => <span key={k} className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-sm ${v.dot}`} />{v.label}</span>)}
             </div>
           </main>
-          <aside className="sticky top-5 h-fit max-h-[calc(100dvh-40px)] w-[420px] shrink-0 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <aside className={`sticky top-5 h-fit max-h-[calc(100dvh-40px)] shrink-0 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-4 ${panel ? "dk-slide w-[400px]" : "w-[250px]"}`}>
             {panel ?? (
-              <div className="py-16 text-center text-sm text-slate-500">
+              <div className="py-10 text-center text-sm text-slate-500">
                 <Snowflake className="mx-auto mb-3 text-sky-500" />
                 Click a job to see the machine record and dictate your report.
               </div>
@@ -321,12 +323,12 @@ export default function TechPage() {
           const finished = doneIds.includes(j.id);
           return (
             <button key={j.id} onClick={() => setJobId(j.id)}
-              className={`absolute overflow-hidden rounded-xl border-l-4 p-2 text-left shadow-sm transition active:scale-[0.98] ${finished ? "border-emerald-500 bg-emerald-50 opacity-70" : st.cls}`}
+              className={`absolute overflow-hidden rounded-xl border-l-4 p-2 text-left shadow-sm transition active:scale-[0.98] ${finished ? "border-slate-300 bg-slate-50 opacity-60" : st.cls}`}
               style={{ top: 8 + (a - H0) * PX + 2, height: (b - a) * PX - 4, left: `calc(3.25rem + (100% - 3.75rem) * ${cols[i] / widths[i]})`, width: `calc((100% - 3.75rem) / ${widths[i]} - 4px)` }}>
               <div className="flex items-center gap-1 text-[11px] font-medium opacity-80">
                 {j.slot.replace("-", " – ")}
-                {j.live && <span className="rounded bg-sky-600 px-1 text-[10px] font-bold text-white">NEW</span>}{j.priority === "P1" && <span className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">URGENT</span>}
-                {finished && <Check size={12} className="text-emerald-600" />}
+                {j.live && <span className="rounded bg-sky-600 px-1 text-[10px] font-bold text-white">NEW</span>}{j.priority === "P1" && <span className="rounded bg-[#5a4ee6] px-1 text-[10px] font-bold text-white">URGENT</span>}
+                {finished && <Check size={12} className="text-sky-600" />}
               </div>
               <div className="mt-0.5 flex items-start gap-1 text-[13px] font-semibold leading-tight"><MachineIcon type={j.machine?.type} size={14} className="mt-px shrink-0" />{st.verb(j)}</div>
               <div className="mt-0.5 truncate text-[11px] opacity-80">{j.client_name}</div>
@@ -344,15 +346,15 @@ export default function TechPage() {
 }
 
 const TASK: Record<string, { label: string; cls: string; dot: string; verb: (j: Sched) => string }> = {
-  breakdown: { label: "Breakdown", cls: "border-red-500 bg-red-50 text-red-900", dot: "bg-red-500", verb: (j) => `Repair: ${en(j.machine?.type).toLowerCase() || (j.live && j.note ? j.note.toLowerCase() : "equipment")}` },
-  return: { label: "Return with part", cls: "border-amber-500 bg-amber-50 text-amber-900", dot: "bg-amber-500", verb: (j) => `Come back to finish: ${en(j.machine?.type).toLowerCase() || "equipment"}` },
-  preventive: { label: "Preventive maintenance", cls: "border-emerald-600 bg-emerald-50 text-emerald-900", dot: "bg-emerald-600", verb: (j) => `Maintenance: ${en(j.machine?.type).toLowerCase() || "equipment"}` },
-  leak_check: { label: "Leak check", cls: "border-violet-500 bg-violet-50 text-violet-900", dot: "bg-violet-500", verb: () => "Leak check" },
+  breakdown: { label: "Breakdown", cls: "border-blue-600 bg-blue-50 text-blue-950", dot: "bg-blue-600", verb: (j) => `Repair: ${en(j.machine?.type).toLowerCase() || (j.live && j.note ? j.note.toLowerCase() : "equipment")}` },
+  return: { label: "Return with part", cls: "border-violet-500 bg-violet-50 text-violet-950", dot: "bg-violet-500", verb: (j) => `Come back to finish: ${en(j.machine?.type).toLowerCase() || "equipment"}` },
+  preventive: { label: "Preventive maintenance", cls: "border-sky-400 bg-sky-50 text-sky-900", dot: "bg-sky-400", verb: (j) => `Maintenance: ${en(j.machine?.type).toLowerCase() || "equipment"}` },
+  leak_check: { label: "Leak check", cls: "border-indigo-500 bg-indigo-50 text-indigo-900", dot: "bg-indigo-500", verb: () => "Leak check" },
 };
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-slate-50">
+    <div className="min-h-dvh bg-white">
       <NeedRole role="technician" does="dictate reports and update job status" />
       <div className="mx-auto max-w-md px-4 pt-4 pb-10">
         {children}

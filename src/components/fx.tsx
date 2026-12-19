@@ -168,7 +168,7 @@ export function ReplayBars({ values, labels, highlight, loop = 9000, height = 18
         <span>{caption}{hover !== null && labels ? <> · <b className="text-slate-900">{labels[hover]}: {values[hover].toLocaleString("en-GB")}</b></> : null}</span>
         <button onClick={() => setRun((r) => r + 1)} className="flex items-center gap-1 rounded-full px-2 py-1 font-medium text-sky-700 transition hover:bg-sky-50"><RotateCcw size={12} /> Replay</button>
       </div>
-      <div key={run} className="mt-3 flex items-end gap-[3px]" style={{ height }} onMouseLeave={() => setHover(null)}>
+      <div key={run} className={`mt-3 flex items-end ${values.length < 14 ? "mx-auto max-w-3xl gap-5" : "gap-[3px]"}`} style={{ height }} onMouseLeave={() => setHover(null)}>
         {seen && values.map((v, i) => (
           <div key={i} onMouseEnter={() => setHover(i)} className="relative flex-1 cursor-default" style={{ height: "100%" }}>
             <div className={`bar-up absolute inset-x-0 bottom-0 rounded-t-[3px] ${highlight?.[i] ? "bg-gradient-to-t from-sky-600 to-[#c37cf5]" : "bg-gradient-to-t from-indigo-500/70 to-sky-400/80"} ${hover === i ? "opacity-100" : hover !== null ? "opacity-50" : ""}`}
@@ -234,6 +234,29 @@ export function Wave({ bars = 28, className = "" }: { bars?: number; className?:
       {Array.from({ length: bars }, (_, i) => (
         <span key={i} className="wave w-[3px] rounded-full bg-gradient-to-b from-indigo-400 to-sky-600" style={{ height: `${30 + ((i * 37) % 70)}%`, animationDelay: `${(i * 73) % 900}ms` }} />
       ))}
+    </div>
+  );
+}
+
+/** Donut that draws itself when seen. */
+export function Donut({ parts, size = 190, thickness = 22, center, sub }: { parts: { v: number; color: string; label: string }[]; size?: number; thickness?: number; center: ReactNode; sub?: string }) {
+  const [ref, seen] = useInView<HTMLDivElement>(true);
+  const [hover, setHover] = useState<number | null>(null);
+  const total = parts.reduce((a, p) => a + p.v, 0) || 1;
+  const r = (size - thickness) / 2, C = 2 * Math.PI * r;
+  let acc = 0;
+  return (
+    <div ref={ref} className="relative inline-block" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eef2f8" strokeWidth={thickness} />
+        {parts.map((p, i) => {
+          const len = (p.v / total) * C; const off = acc; acc += len;
+          return <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={p.color} strokeWidth={hover === i ? thickness + 4 : thickness} strokeLinecap="butt"
+            strokeDasharray={`${seen ? Math.max(0, len - 2) : 0} ${C}`} strokeDashoffset={-off} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}
+            style={{ transition: `stroke-dasharray 1.2s cubic-bezier(.2,.7,.2,1) ${i * 180}ms, stroke-width .2s` }}><title>{p.label}</title></circle>;
+        })}
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center"><div><div className="text-2xl font-medium tracking-tight text-slate-900">{hover !== null ? `${Math.round((parts[hover].v / total) * 100)} %` : center}</div><div className="max-w-[110px] text-[11px] leading-tight text-slate-500">{hover !== null ? parts[hover].label : sub}</div></div></div>
     </div>
   );
 }

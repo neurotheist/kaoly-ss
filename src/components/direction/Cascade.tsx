@@ -30,13 +30,13 @@ export function Verdict({ r, onAssumptions }: { r: Result; onAssumptions: () => 
       <Kicker>1 · Where we stand against the court target</Kicker>
       <div className="mt-2 text-xl leading-snug md:text-2xl">{sentence}</div>
       <div className="mt-5 flex h-4 overflow-hidden rounded-full bg-slate-100" role="img" aria-label="Share of the target secured, planned and still to find">
-        <div className="dk-bar bg-emerald-400" style={{ width: w(acq), minWidth: acq > 0 ? 3 : 0 }} />
-        <div className="dk-bar bg-sky-400/60" style={{ width: w(planned), animationDelay: ".15s" }} />
-        <div style={{ width: w(missing), backgroundImage: "repeating-linear-gradient(45deg,#475569 0 4px,transparent 4px 8px)" }} />
+        <div className="dk-bar bg-gradient-to-r from-[#45a6f2] to-[#7ec8ff]" style={{ width: w(acq), minWidth: acq > 0 ? 3 : 0 }} />
+        <div className="dk-bar bg-gradient-to-r from-[#7065f1] to-[#b06cf5]" style={{ width: w(planned), animationDelay: ".15s" }} />
+        <div style={{ width: w(missing), backgroundImage: "repeating-linear-gradient(45deg,#8f86fb 0 2px,transparent 2px 7px)" }} />
       </div>
       <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
-        <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-emerald-400" />Already secured (signed): <b>{keur(r.acquired)}</b></span>
-        <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-sky-400/60" />Planned, not started yet: <b>{keur(Math.max(0, r.retained - r.acquired))}</b></span>
+        <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-[#45a6f2]" />Already secured (signed): <b>{keur(r.acquired)}</b></span>
+        <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-[#7065f1]" />Planned, not started yet: <b>{keur(Math.max(0, r.retained - r.acquired))}</b></span>
         <span><i className="mr-1.5 inline-block size-2.5 rounded-sm" style={{ backgroundImage: "repeating-linear-gradient(45deg,#64748b 0 3px,transparent 3px 6px)" }} />Still to find: <b>{keur(r.to_target)}</b></span>
       </div>
       <div className="mt-3 text-sm text-slate-500">

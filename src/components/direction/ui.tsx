@@ -9,7 +9,7 @@ export const pct0 = (n: number) => `${Math.round(n * 100)} %`;
 export const dateFr = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-slate-100 bg-white p-5 md:p-6 ${className}`}>{children}</section>;
+  return <section className={`card-hatch card-x !rounded-2xl !transform-none p-5 md:p-6 ${className}`}>{children}</section>;
 }
 export const Kicker = ({ children }: { children: React.ReactNode }) => (
   <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">{children}</div>

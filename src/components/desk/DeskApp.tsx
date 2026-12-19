@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, Database, Inbox, Loader2, ScrollText, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Database, Inbox, Loader2, RotateCcw, ScrollText, ShieldCheck } from "lucide-react";
 import { useRole } from "@/components/Role";
 import { DESKS, type Card, type DeskKey, type DeskSummary, type State } from "@/lib/desk/types";
 import { Detail, type Act } from "./Detail";
@@ -166,23 +166,23 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
   const vIdx = VIEWS.indexOf(desk);
 
   return (
-    <div className="min-h-dvh bg-canvas text-ink">
+    <div className="min-h-dvh bg-white text-ink">
       <a href="#queue" className="sr-only z-50 bg-white px-4 py-3 text-sm font-semibold text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">{t("skip")}</a>
 
-      <header className="border-b border-hair bg-white">
+      <header className="page-hero relative border-b border-hair bg-white">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-end justify-between gap-x-10 gap-y-4 px-4 pb-4 pt-6 sm:px-8">
           <div>
             <p className={lab}>Brévane · {t("title")}</p>
-            <h1 className="mt-1 font-serif text-[30px] font-normal leading-tight tracking-tight">{t(`q.${desk}`)}</h1>
+            <h1 className="mt-1 text-[2.1rem] font-medium leading-tight tracking-[-0.03em] text-[#1c1b4b]">{t(`q.${desk}`)}</h1>
             <p className="mt-1 max-w-2xl text-[13px] text-mute" aria-live="polite">
               {isPrio ? t("prio_note") : summary ? (summary.counts.ready + summary.counts.todo + summary.counts.blocked === 0 ? t("day_empty") : t("day_line_h", { ready: fmtN(lang, summary.counts.ready), rh: fmtDur(lang, summary.minutes.ready), todo: fmtN(lang, summary.counts.todo), th: fmtDur(lang, summary.minutes.todo), blocked: fmtN(lang, summary.counts.blocked) })) : t("loading")}
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
             <dl className="flex gap-8" aria-label={t("signed")}>
-              <div><dt className={lab}>{t("signed")}</dt><dd className="font-serif text-[26px] leading-none tabular-nums text-ok"><Num v={data?.signed_eur ?? 0} fmt={fE2} /></dd></div>
-              <div><dt className={lab}>{t("saved_of")}</dt><dd className="font-serif text-[26px] leading-none tabular-nums"><Num v={data?.saved_eur ?? 0} fmt={fE2} /></dd></div>
-              <div><dt className={lab}>{t("hours_returned")}</dt><dd className="font-serif text-[26px] leading-none tabular-nums"><Num v={data?.hours.hours ?? 0} fmt={fH} /></dd></div>
+              <div><dt className={lab}>{t("signed")}</dt><dd className="text-[26px] font-medium tracking-tight leading-none tabular-nums text-sky-700"><Num v={data?.signed_eur ?? 0} fmt={fE2} /></dd></div>
+              <div><dt className={lab}>{t("saved_of")}</dt><dd className="text-[26px] font-medium tracking-tight leading-none tabular-nums"><Num v={data?.saved_eur ?? 0} fmt={fE2} /></dd></div>
+              <div><dt className={lab}>{t("hours_returned")}</dt><dd className="text-[26px] font-medium tracking-tight leading-none tabular-nums"><Num v={data?.hours.hours ?? 0} fmt={fH} /></dd></div>
             </dl>
             <div className="flex items-center gap-1" role="group" aria-label={t("size")}>
               {(["100", "115", "130"] as const).map((s, i) => <button key={s} type="button" aria-pressed={scale === s} aria-label={`${t("size")} ${s}%`} onClick={() => setScale(s)} className={ctl(scale === s)}><span style={{ fontSize: 10 + i * 2 }} aria-hidden>A</span></button>)}
@@ -203,9 +203,9 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
               const eur = s ? s.eur.ready + s.eur.todo + s.eur.blocked : 0;
               return (
                 <button key={d} id={`tab-${d}`} role="tab" aria-selected={on} aria-controls="queue-panel" tabIndex={on ? 0 : -1} onKeyDown={(e) => tabKey(e, i)} onClick={() => switchDesk(d)}
-                  className={`group flex min-h-[92px] flex-col justify-between border-r border-t border-hair px-4 py-3 text-left transition-colors duration-200 md:border-t-0 ${on ? "bg-white" : "bg-canvas hover:bg-white"}`}>
+                  className={`group flex min-h-[96px] flex-col justify-between border-r border-t border-hair px-4 py-3 text-left transition-all duration-200 md:border-t-0 ${on ? "bg-gradient-to-b from-sky-50/70 to-white" : "bg-white hover:bg-sky-50/40"}`}>
                   <span className={`${lab} ${on ? "text-ink" : ""}`}>{d === "priority" ? t("tab_priority") : t(`desk.${d}`)}</span>
-                  <span className={`font-serif text-[26px] leading-none tabular-nums ${d === "priority" ? "text-signal" : ""}`}>
+                  <span className={`text-[26px] font-medium tracking-tight leading-none tabular-nums ${d === "priority" ? "text-[#5a4ee6]" : ""}`}>
                     {d === "priority" ? (lv ? <Num v={lv[1]} fmt={fN} /> : "–") : eur > 0 ? <Num v={eur} fmt={fE} /> : <Num v={n + bl} fmt={fN} />}
                   </span>
                   <span className="text-[11px] text-mute">{d === "priority" ? t("p1") : <>{t("tile_todo", { n: fmtN(lang, n) })}{bl > 0 ? ` · ${t("tile_blocked", { n: fmtN(lang, bl) })}` : ""}</>}</span>
@@ -213,11 +213,12 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
               );
             })}
           </div>
-          <span aria-hidden className="pointer-events-none absolute bottom-0 left-4 hidden h-[3px] bg-ink transition-transform duration-300 ease-out sm:left-8 md:block" style={{ width: "calc((100% - 4rem) / 6)", transform: `translateX(${vIdx * 100}%)` }} />
+          <span aria-hidden className="grad-bar pointer-events-none absolute bottom-0 left-4 hidden h-[3px] transition-transform duration-300 ease-out sm:left-8 md:block" style={{ width: "calc((100% - 4rem) / 6)", transform: `translateX(${vIdx * 100}%)` }} />
         </nav>
       </header>
 
       <main id="queue-panel" role="tabpanel" aria-labelledby={`tab-${desk}`} className="mx-auto max-w-[1500px] space-y-4 px-4 py-5 sm:px-8">
+        {isPrio && <DeskChart rows={VIEWS.filter((v) => v !== "priority").map((d) => { const x = sum(d); return { d, label: t(`desk.${d}`), eur: x ? x.eur.ready + x.eur.todo + x.eur.blocked : 0, n: x ? x.counts.ready + x.counts.todo + x.counts.blocked : 0 }; })} fE={fE} fN={fN} onPick={(d) => switchDesk(d as DeskKey)} />}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {isPrio ? (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[12px]">
@@ -242,9 +243,9 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(400px,0.9fr)]">
           <section id="queue" aria-label={isPrio ? t("tab_priority") : t(`state.${state}`)} tabIndex={-1} className={`min-w-0 ${mobileDetail && current ? "hidden lg:block" : ""}`}>
             {BATCH_ELIGIBLE.length > 0 && (
-              <div className="mb-3 flex flex-wrap items-center gap-3 border border-hair bg-white px-3 py-2">
-                <button type="button" onClick={() => setPicked(BATCH_ELIGIBLE.slice(0, BATCH_MAX).map((c) => c.id))} className="border border-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider hover:bg-ink hover:text-white">{t("select_batch")} · {Math.min(BATCH_MAX, BATCH_ELIGIBLE.length)}</button>
-                <button type="button" disabled={!picked.length} onClick={batch} className="bg-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-accent disabled:opacity-30">{t("batch_sign", { n: picked.length })}</button>
+              <div className="card-x mb-3 flex flex-wrap items-center gap-3 !rounded-xl px-3 py-2 !transform-none">
+                <button type="button" onClick={() => setPicked(BATCH_ELIGIBLE.slice(0, BATCH_MAX).map((c) => c.id))} className="rounded-lg border border-sky-300 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-700 transition hover:bg-sky-600 hover:text-white">{t("select_batch")} · {Math.min(BATCH_MAX, BATCH_ELIGIBLE.length)}</button>
+                <button type="button" disabled={!picked.length} onClick={batch} className="rounded-lg bg-gradient-to-r from-[#2b86d4] to-[#5a4ee6] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-white shadow-md shadow-sky-600/25 transition hover:brightness-110 disabled:opacity-30">{t("batch_sign", { n: picked.length })}</button>
                 <span className="text-[11px] text-mute">{t("batch_hint", { max: BATCH_MAX })}</span>
                 <div role="alert" className={batchErr ? "w-full text-xs text-signal" : "sr-only"}>{batchErr}</div>
               </div>
@@ -252,7 +253,7 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
             {!data && <p className="flex items-center gap-2 text-sm text-mute"><Loader2 className="animate-spin" size={14} aria-hidden /> {t("loading")}</p>}
             {data && cards.length === 0 && <p className="border border-hair bg-white p-4 text-sm text-mute">{t("empty")}</p>}
             <div className="mb-1 hidden grid-cols-[36px_1fr_132px] gap-3 px-3 sm:grid"><span className={lab}>#</span><span className={lab}>{t("col_client")} · {t("col_why")}</span><span className={`${lab} text-right`}>{t("col_at_stake")}</span></div>
-            <ol ref={listRef} className="border-y border-hair bg-white">
+            <ol ref={listRef} className="card-x !rounded-2xl overflow-hidden !transform-none">
               {cards.map((c, idx) => {
                 const on = c.id === selId;
                 const lvl = c.priority?.level;
@@ -264,14 +265,14 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
                         <input type="checkbox" checked={picked.includes(c.id)} onChange={() => toggle(c.id)} className="h-3.5 w-3.5 accent-ink" /></label>
                     )}
                     <button type="button" aria-current={on ? "true" : undefined} onClick={() => { setSel(c.id); setMobileDetail(true); setTimeout(() => detailHead.current?.focus(), 50); }}
-                      className={`grid min-h-[62px] w-full min-w-0 grid-cols-[36px_1fr_132px] items-center gap-3 px-3 py-2 text-left transition-[background,box-shadow] duration-150 ${lvl ? LEVEL_STYLE[lvl].rule : ""} ${on ? "bg-canvas" : "hover:bg-canvas"}`}>
+                      className={`grid min-h-[62px] w-full min-w-0 grid-cols-[36px_1fr_132px] items-center gap-3 px-3 py-2 text-left transition-[background,box-shadow] duration-150 ${lvl ? LEVEL_STYLE[lvl].rule : ""} ${on ? "bg-sky-50/70" : "hover:bg-slate-50"}`}>
                       <span className="font-mono text-[11px] tabular-nums text-mute" aria-label={lvl ? `${t(`p${lvl}`)} #${c.priority!.rank}` : `#${idx + 1}`}>{String(c.priority?.rank ?? idx + 1).padStart(2, "0")}</span>
                       <span className="min-w-0">
                         <span className="flex items-center gap-2"><span className="truncate text-[14px] font-semibold">{c.title}</span>{isPrio && <span className="shrink-0 border border-hair px-1 font-mono text-[9px] tracking-wider text-mute">{DESK_CODE[c.desk]}</span>}</span>
                         <span className="block truncate text-[12px] text-mute">{t(`why.${c.why.code}`, whyP(c.why.p as Record<string, string | number>))}</span>
                       </span>
                       <span className="text-right">
-                        <span className="block font-serif text-[17px] tabular-nums leading-tight">{c.eur > 0 ? fmtEur(lang, c.eur) : "–"}</span>
+                        <span className="block text-[17px] font-medium tabular-nums leading-tight">{c.eur > 0 ? fmtEur(lang, c.eur) : "–"}</span>
                         <span className="mt-1 block h-[3px] bg-canvas" aria-hidden><span className={`dk-bar block h-full ${lvl ? LEVEL_STYLE[lvl].bar : "bg-mute"}`} style={{ width: `${Math.max(4, Math.round((score / maxScore) * 100))}%`, animationDelay: `${Math.min(idx, 20) * 28 + 150}ms`, marginLeft: "auto" }} /></span>
                         <span className="mt-0.5 block text-[10px] uppercase tracking-wider"><span className={c.state === "ready" ? "font-semibold text-ok" : "font-semibold text-warn"}>{t(`state.${c.state}`)}</span> <span className="text-mute">· {c.minutes} {t("min")}</span></span>
                       </span>
@@ -282,14 +283,14 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
             </ol>
             {data && !isPrio && data.total > cards.length && (
               <div className="mt-3 flex flex-wrap items-center gap-3"><span className="text-[12px] text-mute">{t("showing", { a: 1, b: cards.length, n: fmtN(lang, data.total) })}</span>
-                <button type="button" onClick={() => setPages((p) => p + 1)} className="border border-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider hover:bg-ink hover:text-white">{t("more")}</button></div>
+                <button type="button" onClick={() => setPages((p) => p + 1)} className="rounded-lg border border-sky-300 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-700 transition hover:bg-sky-600 hover:text-white">{t("more")}</button></div>
             )}
             {data && isPrio && <p className="mt-2 text-[11px] text-mute">{t("ranked_of", { n: fmtN(lang, data.total), k: cards.length })} · {t("shortcuts")}</p>}
           </section>
 
           <section aria-label="Card" className={`min-w-0 lg:sticky lg:top-16 lg:self-start ${!mobileDetail && current ? "hidden lg:block" : ""}`}>
             {mobileDetail && <button type="button" onClick={() => setMobileDetail(false)} className="mb-2 inline-flex items-center gap-2 border border-hair bg-white px-3 py-2 text-[12px] font-semibold uppercase tracking-wider lg:hidden"><ArrowLeft size={14} aria-hidden /> {t("back")}</button>}
-            <div className="border border-hair border-t-2 border-t-ink bg-white p-5 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto">
+            <div className="card-x !rounded-2xl border-t-2 !border-t-[#7065f1] p-5 !transform-none lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto">
               {current ? <div key={current.id} className="dk-slide"><Detail key={`${current.id}|${current.message?.subject}|${current.message?.body}`} card={current} t={t} lang={lang} onAct={act} onRewrite={rewrite} signer={signer} secondSame={secondSame} lockedMsg={lockedMsg} headingRef={detailHead} /></div>
                 : <p className="text-sm text-mute">{t("select_none")}</p>}
             </div>
@@ -299,13 +300,13 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
         <ClientFinder t={t} lang={lang} />
 
         {mgmt && data && (
-          <section aria-label={t("mgmt_only")} className="border border-ink bg-white p-4">
+          <section aria-label={t("mgmt_only")} className="card-x !rounded-2xl !border-[#7065f1]/40 p-4 !transform-none">
             <h2 className={`${lab} mb-3 flex items-center gap-2 text-ink`}><ShieldCheck size={14} aria-hidden /> {t("mgmt_only")}</h2>
             <DirectionPanel key={data.standards_version} t={t} lang={lang} hours={data.hours} standards={data.standards} by={dir[0] ?? ""} isDirection directionNames={dir} onDone={refresh} />
           </section>
         )}
 
-        <details className="border border-hair bg-white p-3">
+        <details className="card-x !rounded-2xl p-4 !transform-none">
           <summary className={`${lab} flex cursor-pointer items-center gap-2 text-ink`}><ScrollText size={14} aria-hidden /> {t("journal")}</summary>
           {(data?.journal.length ?? 0) === 0 ? <p className="mt-2 text-sm text-mute">{t("journal_empty")}</p> : (
             <ol className="mt-2 divide-y divide-hair text-[13px]">{data!.journal.map((e, i) => <li key={i} className="py-1.5"><span className="font-mono text-[11px] text-mute">{new Date(e.at).toLocaleTimeString(lang === "fr" ? "fr-FR" : "en-GB")} · {e.object}</span><br /><span className="font-semibold">{e.actor}</span> {e.action} <span className="font-mono text-[11px]">{e.id}</span>{e.detail && <span className="block text-[12px] text-mute">{e.detail}</span>}</li>)}</ol>
@@ -315,5 +316,31 @@ export default function DeskApp({ initialDesk = "priority", initialState }: { in
       <div role="status" aria-live="polite" className="sr-only">{announce}</div>
       {announce && <div aria-hidden className="dk-in fixed bottom-4 left-1/2 z-40 -translate-x-1/2 bg-ink px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg">{announce}</div>}
     </div>
+  );
+}
+
+/** Where the money sits, desk by desk: bars grow in, hover to read, click to open the desk. */
+function DeskChart({ rows, fE, fN, onPick }: { rows: { d: string; label: string; eur: number; n: number }[]; fE: (n: number) => string; fN: (n: number) => string; onPick: (d: string) => void }) {
+  const [run, setRun] = useState(0);
+  const max = Math.max(1, ...rows.map((r) => r.eur));
+  const total = rows.reduce((a, r) => a + r.eur, 0);
+  const shades = ["from-[#45a6f2] to-[#7ec8ff]", "from-[#5a4ee6] to-[#8f86fb]", "from-[#2b86d4] to-[#45a6f2]", "from-[#8f5cf0] to-[#c37cf5]", "from-[#3c33a3] to-[#7065f1]"];
+  return (
+    <section aria-label="Money at stake by desk" className="card-x !rounded-2xl p-5 !transform-none">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div><h2 className="text-lg font-medium tracking-tight text-[#1c1b4b]">Money at stake by desk</h2><p className="text-[13px] text-mute">Click a bar to open the desk. Bar length is on a square-root scale so small desks stay visible.</p></div>
+        <div className="flex items-center gap-4"><span className="text-3xl font-medium tabular-nums tracking-tight text-slate-900">{fE(total)}</span>
+          <button type="button" onClick={() => setRun((r) => r + 1)} className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50"><RotateCcw size={12} /> Replay</button></div>
+      </div>
+      <div key={run} className="mt-4 space-y-2.5">
+        {rows.map((r, i) => (
+          <button key={r.d} type="button" onClick={() => onPick(r.d)} className="group grid w-full grid-cols-[120px_1fr_auto] items-center gap-3 text-left sm:grid-cols-[160px_1fr_150px]">
+            <span className="truncate text-[13px] font-medium text-slate-700 group-hover:text-sky-700">{r.label}</span>
+            <span className="h-3.5 overflow-hidden rounded-full bg-slate-100"><span className={`dk-bar block h-full rounded-full bg-gradient-to-r ${shades[i % shades.length]} transition-[filter] group-hover:brightness-110`} style={{ width: `${Math.max(2, Math.sqrt(r.eur / max) * 100)}%`, animationDelay: `${i * 90}ms` }} /></span>
+            <span className="text-right text-[13px] tabular-nums"><b className="font-semibold text-slate-900">{fE(r.eur)}</b> <span className="text-mute">· {fN(r.n)}</span></span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
