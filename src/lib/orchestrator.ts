@@ -1,0 +1,186 @@
+// The orchestrator is plain code: it decides the order of steps, never an AI.
+// Each step's output is committed through the gatekeeper and saved so the DG console updates live.
+import { commit } from "./gatekeeper";
+import { activeContract, clientById, history, machineById, machinesOf, schedule, searchClients } from "./data";
+import { fieldAgent, forecastAgent, intakeAgent, matcherAgent } from "./agents";
+import { bill, machineRisk, redact, weather } from "./rules";
+import { newId, saveJob, type Job, type Step } from "./store";
+import type { Match, Request, VisitReport } from "./ontology";
+
+const STEPS = {
+  client_request: [
+    ["capture", "Voice note captured", "Client phone"],
+    ["redact", "Personal data tokenised", "Redactor (code)"],
+    ["understand", "Request understood", "Intake agent (AI)"],
+    ["match", "Client & machine matched (Paris + Lyon)", "Matcher agent (AI)"],
+    ["contract", "Contract coverage checked", "Billing engine (code)"],
+    ["confirm", "Waiting for client confirmation", "Client"],
+  ],
+  tech_report: [
+    ["capture", "Voice note captured", "Technician phone"],
+    ["redact", "Personal data tokenised", "Redactor (code)"],
+    ["understand", "Visit report extracted", "Field agent (AI)"],
+    ["match", "Client & machine matched (Paris + Lyon)", "Matcher agent (AI)"],
+    ["bill", "Invoice drafted from contract rules", "Billing engine (code)"],
+    ["forecast", "Risk forecast & proactive offer", "Forecast agent (AI)"],
+    ["approve", "Waiting for human approval", "DG / Admin (human)"],
+  ],
+} as const;
+
+export function newJob(kind: Job["kind"], transcript: string, extra: Partial<Job> = {}): Job {
+  return {
+    id: newId(kind === "client_request" ? "REQ" : "RPT"),
+    kind, createdAt: new Date().toISOString(), status: "processing", transcript,
+    steps: STEPS[kind].map(([key, label, actor]) => ({ key, label, actor, status: "pending" as const })),
+    objects: {}, audit: [], ...extra,
+  };
+}
+
+async function step<T>(job: Job, key: string, fn: () => Promise<T> | T): Promise<T> {
+  const s = job.steps.find((x) => x.key === key) as Step;
+  s.status = "running";
+  s.at = new Date().toISOString();
+  await saveJob(job);
+  const t0 = Date.now();
+  try {
+    const out = await fn();
+    s.status = "done";
+    s.ms = Date.now() - t0;
+    s.output = out;
+    await saveJob(job);
+    return out;
+  } catch (e) {
+    s.status = "blocked";
+    s.output = { error: (e as Error).message };
+    job.status = "failed";
+    await saveJob(job);
+    throw e;
+  }
+}
+
+function candidatesFor(clientHint: string, machineHint: string, branch?: string, knownClientId?: string | null) {
+  const found = knownClientId ? [{ client: clientById(knownClientId)!, score: 99 }] : searchClients(`${clientHint}`, branch);
+  return found.filter((f) => f.client).slice(0, 5).map((f, i) => {
+    const key = String.fromCharCode(65 + i);
+    const ms = machinesOf(f.client.id);
+    return {
+      key, id: f.client.id,
+      label: `${f.client.name} — ${f.client.segment ?? ""}, ${f.client.address.split(",").pop()?.trim()} (${f.client.branches.join("+")}${f.client.source_ids.length > 1 ? `, merged from ${f.client.source_ids.length} records` : ""})`,
+      machines: ms.slice(0, 25).map((m, j) => ({ key: `${key}${j + 1}`, id: m.id, label: `${m.type}, ${m.location}, ${m.brand} ${m.model}` })),
+    };
+  });
+}
+
+async function doMatch(job: Job, hints: { client_hint: string; machine_hint: string }) {
+  return step(job, "match", async () => {
+    const cands = candidatesFor(hints.client_hint, hints.machine_hint, job.branch, job.clientId);
+    const m: Match = await matcherAgent(hints, cands);
+    commit(job, "Matcher agent (AI)", "Match", m, `${cands.length} candidates`);
+    job.clientId = m.client_id;
+    job.machineId = m.machine_id;
+    const c = m.client_id ? clientById(m.client_id) : null;
+    job.clientName = c?.name;
+    if (c && !job.branch) job.branch = c.branches[0];
+    const mach = m.machine_id ? machineById(m.machine_id) : null;
+    return {
+      ...m,
+      client: c ? { name: c.name, branches: c.branches, source_ids: c.source_ids, sources: c.sources } : null,
+      machine: mach ? { id: mach.id, type: mach.type, location: mach.location, brand: mach.brand, refrigerant: mach.refrigerant, installed: mach.installed } : null,
+      candidates: cands.map((x) => x.label),
+    };
+  });
+}
+
+// ------------------------------------------------------------ client request
+export async function runClientRequest(job: Job) {
+  await step(job, "capture", () => ({ chars: job.transcript.length }));
+  const red = await step(job, "redact", () => {
+    const r = redact(job.transcript);
+    job.redacted = r.redacted;
+    commit(job, "Redactor (code)", "Redaction", r.replaced);
+    return r;
+  });
+  const req = await step(job, "understand", async () => {
+    const r: Request = await intakeAgent(red.redacted, job.clientName);
+    commit(job, "Intake agent (AI)", "Request", r);
+    return r;
+  });
+  await doMatch(job, req);
+  await step(job, "contract", () => {
+    const mach = job.machineId ? machineById(job.machineId) : null;
+    const c = job.clientId ? activeContract(job.clientId, mach) : null;
+    const promise = c?.tier === "Premium" ? (req.priority === "P1" ? "4 h" : "24 h") : c?.tier === "Confort" ? "24 business hours" : c ? "48 business hours" : "best effort";
+    const covered = c?.tier === "Premium" ? "travel, labour and parts included" : c?.tier === "Confort" ? "travel and labour included, parts billed" : c ? "travel included, labour and parts billed" : "out of contract: €79 travel + €92/h + parts";
+    const slot = req.priority === "P1" ? "aujourd'hui 14h–16h" : req.priority === "P2" ? "demain 10h–12h" : "sous 3 jours ouvrés";
+    const out = { tier: c?.tier ?? null, contract_id: c?.id ?? null, response_promise: promise, coverage: covered, proposed_slot: slot };
+    job.objects["Coverage"] = out;
+    return out;
+  });
+  const s = job.steps.find((x) => x.key === "confirm")!;
+  s.status = "running";
+  job.status = "awaiting_client";
+  await saveJob(job);
+}
+
+export async function confirmClientRequest(job: Job, decision: "confirm" | "modify") {
+  commit(job, "Client", "Confirmation", { decision, at: new Date().toISOString() });
+  const s = job.steps.find((x) => x.key === "confirm")!;
+  s.status = decision === "confirm" ? "done" : "blocked";
+  s.output = { decision };
+  job.status = decision === "confirm" ? "dispatched" : "rejected";
+  await saveJob(job);
+}
+
+// ------------------------------------------------------------ technician report
+export async function runTechReport(job: Job) {
+  const sched = job.scheduledId ? schedule().find((x) => x.id === job.scheduledId) : undefined;
+  if (sched) {
+    job.clientId = sched.client_id;
+    job.machineId = sched.machine_id;
+    job.branch = sched.branch;
+    job.clientName = sched.client_name;
+  }
+  await step(job, "capture", () => ({ chars: job.transcript.length, scheduled_job: sched?.id ?? null }));
+  const red = await step(job, "redact", () => {
+    const r = redact(job.transcript);
+    job.redacted = r.redacted;
+    commit(job, "Redactor (code)", "Redaction", r.replaced);
+    return r;
+  });
+  const ctx = sched ? `Scheduled ${sched.type} at ${sched.client_name}, machine ${machineById(sched.machine_id)?.type ?? ""}, awaiting part ${sched.awaiting_part ?? "none"}` : "No scheduled job selected";
+  const rep = await step(job, "understand", async () => {
+    const r: VisitReport = await fieldAgent(red.redacted, ctx);
+    commit(job, "Field agent (AI)", "VisitReport", r);
+    return r;
+  });
+  await doMatch(job, rep);
+  const mach = job.machineId ? machineById(job.machineId) : null;
+  await step(job, "bill", () => {
+    const c = job.clientId ? activeContract(job.clientId, mach) : null;
+    const inv = bill(rep, (job.branch as "Paris" | "Lyon") || "Paris", c, sched?.type === "return");
+    commit(job, "Billing engine (code)", "InvoiceDraft", inv);
+    return inv;
+  });
+  await step(job, "forecast", async () => {
+    if (!mach) return { skipped: "no machine matched" };
+    const w = await weather(mach.branch);
+    const { risk, drivers } = machineRisk(mach, w.hotDays);
+    const c = activeContract(mach.client_id, mach);
+    const offer = await forecastAgent(mach, { risk, drivers, contractTier: c?.tier ?? null, heatwave: w.summary });
+    commit(job, "Forecast agent (AI)", "Offer", offer);
+    return { ...offer, weather: w.summary, history: (history()[mach.id] ?? []).map(([d, t, r]) => `${d} ${t}: ${r}`) };
+  });
+  const s = job.steps.find((x) => x.key === "approve")!;
+  s.status = "running";
+  job.status = "awaiting_approval";
+  await saveJob(job);
+}
+
+export async function approve(job: Job, decision: "approve" | "reject") {
+  commit(job, "DG / Admin (human)", "Approval", { decision, at: new Date().toISOString() });
+  const s = job.steps.find((x) => x.key === "approve")!;
+  s.status = decision === "approve" ? "done" : "blocked";
+  s.output = { decision };
+  job.status = decision === "approve" ? "approved" : "rejected";
+  await saveJob(job);
+}

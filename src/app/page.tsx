@@ -1,69 +1,36 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Monitor, Phone, Wrench, Zap } from "lucide-react";
+
+const CARDS = [
+  { href: "/console", icon: Monitor, title: "Control Center (DG)", text: "Live board of every request and job, each AI step traced, approvals, audit log, unified Paris + Lyon data.", cta: "Open on the big screen" },
+  { href: "/tech", icon: Wrench, title: "Technician app", text: "Today's jobs with a briefing per machine. Close a job by voice in French: report and invoice are drafted automatically.", cta: "Open on a phone" },
+  { href: "/client", icon: Phone, title: "Client voice line", text: "A restaurant describes its problem by voice note, checks the summary and coverage, and confirms before anyone is sent.", cta: "Open on a phone" },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-dvh bg-[#0b1020] text-slate-200">
+      <div className="mx-auto max-w-5xl px-6 py-16">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-500"><Zap className="text-white" size={20} /></span>
+          <span className="text-sm font-medium text-slate-400">Brévane Froid & Cuisine · Version 2</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-white sm:text-5xl">The van speaks, the company runs.</h1>
+        <p className="mt-4 max-w-2xl text-lg text-slate-400">
+          A voice-first operating system for a 150-person refrigeration company: technicians and clients talk, specialised AI agents with locked permissions do the paperwork, and the director sees everything, traced.
+        </p>
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {CARDS.map(({ href, icon: Icon, title, text, cta }) => (
+            <Link key={href} href={href} className="group rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-sky-500/50 hover:bg-white/[0.07]">
+              <Icon className="text-sky-400" size={22} />
+              <h2 className="mt-4 font-semibold text-white">{title}</h2>
+              <p className="mt-2 text-sm text-slate-400">{text}</p>
+              <span className="mt-4 inline-block text-sm text-sky-400 group-hover:underline">{cta} →</span>
+            </Link>
+          ))}
         </div>
-      </main>
+        <p className="mt-10 text-xs text-slate-500">Demo on the synthetic Brévane data room (Kaoly hackathon, 19 Dec 2026). No login needed.</p>
+      </div>
     </div>
   );
 }

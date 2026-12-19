@@ -1,0 +1,99 @@
+// Deterministic parts of the pipeline: redaction, billing rules, risk scoring, weather.
+// Money and personal data are never left to an LLM.
+import type { Contract, InvoiceDraft, InvoiceLine, Machine, VisitReport } from "./ontology";
+import { partByRef, searchParts } from "./data";
+
+// ---------------- Redactor
+export function redact(text: string): { redacted: string; replaced: { token: string; kind: string }[] } {
+  const replaced: { token: string; kind: string }[] = [];
+  let i = 0;
+  let out = text.replace(/(\+33\s?|0)[1-9]([\s.-]?\d{2}){4}/g, () => {
+    const t = `[TEL_${++i}]`;
+    replaced.push({ token: t, kind: "phone" });
+    return t;
+  });
+  out = out.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, () => {
+    const t = `[EMAIL_${++i}]`;
+    replaced.push({ token: t, kind: "email" });
+    return t;
+  });
+  // "je m'appelle X", "c'est X", "Monsieur/Madame X"
+  out = out.replace(/\b(je m'appelle|ici|c'est|monsieur|madame|mme|m\.)\s+([A-ZÉÈ][a-zéèêëàâîïôöûüç-]+(?:\s+[A-ZÉÈ][a-zéèêëàâîïôöûüç-]+)?)/gi, (_m, p1) => {
+    const t = `[PERSONNE_${++i}]`;
+    replaced.push({ token: t, kind: "person name" });
+    return `${p1} ${t}`;
+  });
+  return { redacted: out, replaced };
+}
+
+// ---------------- Billing engine (2026 rate card + 2026 contract terms)
+const RATES = { Paris: { travel: 79, hour: 92, leak: 145 }, Lyon: { travel: 69, hour: 86, leak: 135 } };
+
+export function bill(report: VisitReport, branch: "Paris" | "Lyon", contract: Contract | null, isReturn: boolean): InvoiceDraft {
+  const r = RATES[branch];
+  const tier = contract?.tier ?? "Hors contrat";
+  const lines: InvoiceLine[] = [];
+  const notes: string[] = [];
+
+  const travelCovered = !!contract || isReturn;
+  lines.push({
+    label: `Déplacement ${branch}`, qty: 1, unit: r.travel, total: travelCovered ? 0 : r.travel, covered: travelCovered,
+    rule: isReturn ? "Return visit: travel never re-billed" : contract ? `Travel included in ${tier}` : "Out-of-contract flat travel fee",
+  });
+
+  const hours = Math.max(1, Math.ceil((report.minutes_on_site || 60) / 30) / 2);
+  const laborCovered = contract?.tier === "Confort" || contract?.tier === "Premium";
+  lines.push({
+    label: `Main-d'œuvre (${hours} h)`, qty: hours, unit: r.hour, total: laborCovered ? 0 : +(hours * r.hour).toFixed(2), covered: laborCovered,
+    rule: laborCovered ? `Labour included in ${tier}` : "Billed per half-hour started, 1 h minimum",
+  });
+
+  const partsCovered = contract?.tier === "Premium";
+  for (const p of report.parts) {
+    const found = partByRef(p.ref_or_label.toUpperCase()) ?? searchParts(p.ref_or_label, 1)[0];
+    if (!found) {
+      notes.push(`Part "${p.ref_or_label}" not found in catalog: priced manually`);
+      continue;
+    }
+    lines.push({
+      label: `${found.label} (${found.ref})`, qty: p.qty || 1, unit: found.price, total: partsCovered ? 0 : +((p.qty || 1) * found.price).toFixed(2), covered: partsCovered,
+      rule: partsCovered ? "Parts included in Premium" : "Catalog selling price",
+    });
+  }
+  if (report.outcome === "piece_a_commander") notes.push("Part to order: return visit to schedule (travel will not be re-billed).");
+  if (!contract) notes.push("Out-of-contract client: Confort contract offer suggested by Forecast agent.");
+
+  const total_ht = +lines.reduce((a, l) => a + l.total, 0).toFixed(2);
+  const vat = +(total_ht * 0.2).toFixed(2);
+  return { tier, lines, total_ht, vat, total_ttc: +(total_ht + vat).toFixed(2), notes };
+}
+
+// ---------------- Risk scoring (feeds the Forecast agent)
+export function machineRisk(m: Machine, heatwaveDays: number): { risk: number; drivers: string[] } {
+  const drivers: string[] = [];
+  let s = 0;
+  const age = m.installed ? (Date.now() - Date.parse(m.installed)) / (365.25 * 864e5) : 0;
+  if (age > 10) { s += 0.25; drivers.push(`${Math.round(age)} years old`); } else if (age > 6) { s += 0.12; drivers.push(`${Math.round(age)} years old`); }
+  if (m.refrigerant === "R404A") { s += 0.2; drivers.push("R404A refrigerant (F-gas phase-out)"); }
+  if (m.breakdowns >= 4) { s += 0.25; drivers.push(`${m.breakdowns} breakdowns in 2 years`); } else if (m.breakdowns >= 2) { s += 0.12; drivers.push(`${m.breakdowns} breakdowns in 2 years`); }
+  if (m.returns >= 2) { s += 0.1; drivers.push(`${m.returns} return visits`); }
+  if (!m.contract_id) { s += 0.05; drivers.push("no maintenance contract"); }
+  const cold = /froid|réfrig|vitrine|glaçons|saladette|condensation|cellule|armoire/i.test(m.type);
+  if (cold && heatwaveDays > 0) { s += 0.15; drivers.push(`heat forecast: ${heatwaveDays} hot day(s) ahead`); }
+  return { risk: Math.min(1, +s.toFixed(2)), drivers };
+}
+
+// ---------------- Live weather (Open-Meteo, no key)
+const COORDS = { Paris: [48.93, 2.3], Lyon: [45.71, 4.89] } as const;
+export async function weather(branch: "Paris" | "Lyon"): Promise<{ maxTemps: number[]; hotDays: number; summary: string }> {
+  try {
+    const [lat, lon] = COORDS[branch];
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max&forecast_days=7&timezone=Europe%2FParis`, { signal: AbortSignal.timeout(3000) });
+    const j = await res.json();
+    const t: number[] = j.daily.temperature_2m_max;
+    const hot = t.filter((x) => x >= 28).length;
+    return { maxTemps: t, hotDays: hot, summary: `${branch} 7-day max: ${Math.max(...t).toFixed(0)}°C, ${hot} day(s) ≥ 28°C (live Open-Meteo)` };
+  } catch {
+    return { maxTemps: [], hotDays: 0, summary: `${branch}: weather feed unavailable` };
+  }
+}
