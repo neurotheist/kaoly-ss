@@ -67,7 +67,15 @@ kit = {"vans": vans, "parts": [{k: p[k] for k in ("ref", "label", "family", "ret
        "eur_per_return_hyp": 130, "techs": techs, "measure_weeks": 8,
        "method": "The 10 parts missing from the 2019 kit that caused the most return visits, skipping any that would push the pilot over the cap. Pilot cost = 9 vans x one of each part at purchase cost. Saving per avoided return (130 €) is an assumption the CFO signs."}
 
-out = {"as_of": TODAY.isoformat(),
+# ---------------- invoicing leak, app vs paper (Paris uses the field app since June 2025, Lyon is still on paper)
+A = json.load(open(OUT / "actions.json"))["invoices"]["by_branch"]
+done_p = int((pd.read_csv(R / "interventions/interventions_idf.csv", dtype=str, usecols=["statut"]).statut == "terminee").sum())
+ly = pd.read_csv(R / "interventions/interventions_lyon.csv", dtype=str, sep=";", usecols=["Etat"])
+done_l = int((ly.Etat == "TERMINEE").sum())
+billing = {"Paris": {"done": done_p, "unbilled": A["Paris"]["count"], "eur": A["Paris"]["eur"], "rate": round(A["Paris"]["count"] / done_p, 4), "reports": "field app"},
+           "Lyon": {"done": done_l, "unbilled": A["Lyon"]["count"], "eur": A["Lyon"]["eur"], "rate": round(A["Lyon"]["count"] / done_l, 4), "reports": "paper slips"}, "months": 24}
+
+out = {"billing": billing, "as_of": TODAY.isoformat(),
        "renewals": {"rows": ren, "before_19_jan": b("before_19_jan"), "before_19_mar": b("before_19_mar"), "no_date": b("no_date"), "active_express": len(ren),
                     "lost_pct_express": round(100 * (exp.statut == "échu non renouvelé").mean(), 1), "lost_pct_tacit": round(100 * (tac.statut == "résilié").mean(), 1)},
        "lost": {"rows": lost, "n": len(lost), "eur": round(sum(x["fee"] for x in lost))},

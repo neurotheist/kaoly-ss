@@ -18,6 +18,7 @@ export const schedule = () => load<ScheduledJob[]>("schedule");
 export const mergeReport = () => load<Record<string, Record<string, number>>>("merge_report");
 export const growth = () => load<Growth>("growth");
 export type Growth = {
+  billing: Record<"Paris" | "Lyon", { done: number; unbilled: number; eur: number; rate: number; reports: string }> & { months: number };
   as_of: string;
   renewals: { rows: Renewal[]; before_19_jan: NE; before_19_mar: NE; no_date: NE; active_express: number; lost_pct_express: number; lost_pct_tacit: number };
   lost: { rows: Lost[]; n: number; eur: number };

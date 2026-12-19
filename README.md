@@ -15,6 +15,22 @@ Brévane Froid & Cuisine (150 people, under court safeguard) runs two branches t
 | Big screen | `/console` | The live chain Appel → … → Pièce dans la camionnette, every AI step with its output, permissions matrix, audit |
 | Offer | `/contrat`, `/dossier` | Results-based contract (under the €10k safeguard ceiling) and the one-page report for the court administrator |
 
+
+## What it is worth to Brévane, per year
+
+| Where the money leaks | Lost per year today | Profit brought back per year |
+|---|---:|---:|
+| Work done but never invoiced | €382k | +€192k |
+| Contracts sold below cost | €230k | +€115k |
+| Legal leak checks never sold | €478k | +€68k |
+| Manufacturer warranties not claimed | €17k | +€15k |
+| Lost maintenance contracts | €306k | +€11k |
+| Express renewals nobody sent | €129k | +€8k |
+| Return visits for a missing part (9-van pilot) | €14k | +€14k |
+| **Total** | **€1.56M** | **+€424k** |
+
+Net result: **−€660k (2026) → about −€236k** with the product, before any rollout of the van kit beyond the pilot. On top of that, one-off cash: €63k of visits still billable this week and €1.59M of unpaid invoices never chased. No hiring, and the only purchase is a €7,805 van kit pilot (under the €10k the court administrator allows). Every figure comes from Brévane's own data; acceptance rates and margins are conservative assumptions the CFO signs (shown on the Management page, "Before and after").
+
 ## How we built it with AI (and how the product works)
 
 ```mermaid

@@ -29,7 +29,7 @@ export const LEVER_NATURE: Record<LeverKey, { nature: string; basis: string }> =
 
 /** Fallback table, used only if the data cannot supply the measured margins (the API passes the measured ones from bridge.ts). */
 export const DEFAULT_ASSUMPTIONS: Assumptions = {
-  bill: { margin: 1, realization: 1 },
+  bill: { margin: 1, realization: 0.5 },
   warranty: { margin: 1, realization: 0.9 },
   reprice: { margin: 1, realization: 0.5 },
   contracts: { margin: 0.125, realization: 0.3 },
