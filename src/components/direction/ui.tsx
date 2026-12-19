@@ -9,17 +9,17 @@ export const pct0 = (n: number) => `${Math.round(n * 100)} %`;
 export const dateFr = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-white/5 bg-white/[0.04] p-5 md:p-6 ${className}`}>{children}</section>;
+  return <section className={`rounded-2xl border border-slate-100 bg-white p-5 md:p-6 ${className}`}>{children}</section>;
 }
 export const Kicker = ({ children }: { children: React.ReactNode }) => (
-  <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">{children}</div>
+  <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">{children}</div>
 );
 export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) {
   return (
-    <div className="rounded-xl bg-white/[0.05] p-4">
+    <div className="rounded-xl bg-white p-4">
       <div className={`text-2xl font-semibold tracking-tight tabular-nums ${tone ?? ""}`}>{value}</div>
-      <div className="text-[15px] text-slate-300">{label}</div>
-      {sub && <div className="text-sm text-slate-400">{sub}</div>}
+      <div className="text-[15px] text-slate-600">{label}</div>
+      {sub && <div className="text-sm text-slate-500">{sub}</div>}
     </div>
   );
 }

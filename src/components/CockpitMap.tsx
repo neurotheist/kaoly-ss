@@ -66,29 +66,29 @@ export function CockpitMaps({ pains, onSelectDay }: { pains: Record<"Paris" | "L
   const active = day && days.includes(day) ? [day] : days;
   void onSelectDay;
 
-  if (!data) return <div className="grid h-96 place-items-center rounded-2xl bg-white/[0.04] text-slate-400">Loading the map…</div>;
+  if (!data) return <div className="grid h-96 place-items-center rounded-2xl bg-white text-slate-500">Loading the map…</div>;
   const selected = data.places.find((p) => p.key === sel);
 
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-xl bg-white/[0.06] p-1">
+        <div className="flex rounded-xl bg-slate-50 p-1">
           {LAYERS.map((l) => (
             <button key={l.key} onClick={() => setLayer(l.key)} title={l.hint}
-              className={`rounded-lg px-3 py-1.5 text-[15px] ${layer === l.key ? "bg-white font-medium text-slate-900" : "text-slate-300"}`}>{l.label}</button>
+              className={`rounded-lg px-3 py-1.5 text-[15px] ${layer === l.key ? "bg-sky-600 font-medium text-white" : "text-slate-600"}`}>{l.label}</button>
           ))}
         </div>
         {layer === "activity" && (
           <>
-            <div className="flex rounded-xl bg-white/[0.06] p-1">
-              <button onClick={() => { setWeek("done"); setDay(null); }} className={`rounded-lg px-3 py-1.5 text-[15px] ${week === "done" ? "bg-sky-400 font-medium text-slate-900" : "text-slate-300"}`}>Done · week of 23 Nov</button>
-              <button onClick={() => { setWeek("planned"); setDay(null); }} className={`rounded-lg px-3 py-1.5 text-[15px] ${week === "planned" ? "bg-violet-400 font-medium text-slate-900" : "text-slate-300"}`}>Planned · week of 1 Dec</button>
+            <div className="flex rounded-xl bg-slate-50 p-1">
+              <button onClick={() => { setWeek("done"); setDay(null); }} className={`rounded-lg px-3 py-1.5 text-[15px] ${week === "done" ? "bg-sky-400 font-medium text-slate-900" : "text-slate-600"}`}>Done · week of 23 Nov</button>
+              <button onClick={() => { setWeek("planned"); setDay(null); }} className={`rounded-lg px-3 py-1.5 text-[15px] ${week === "planned" ? "bg-violet-400 font-medium text-slate-900" : "text-slate-600"}`}>Planned · week of 1 Dec</button>
             </div>
             <div className="flex flex-wrap gap-1">
-              <button onClick={() => setDay(null)} className={`rounded-lg px-2.5 py-1.5 text-[15px] ${!day ? "bg-white/20 font-medium" : "text-slate-400"}`}>Semaine</button>
-              {days.map((d) => <button key={d} onClick={() => { setDay(d); setPlay(false); }} className={`rounded-lg px-2.5 py-1.5 text-[15px] ${day === d ? "bg-white/20 font-medium" : "text-slate-400"}`}>{dayLabel(d)}</button>)}
+              <button onClick={() => setDay(null)} className={`rounded-lg px-2.5 py-1.5 text-[15px] ${!day ? "bg-slate-100 font-medium" : "text-slate-500"}`}>Semaine</button>
+              {days.map((d) => <button key={d} onClick={() => { setDay(d); setPlay(false); }} className={`rounded-lg px-2.5 py-1.5 text-[15px] ${day === d ? "bg-slate-100 font-medium" : "text-slate-500"}`}>{dayLabel(d)}</button>)}
             </div>
-            <button onClick={() => setPlay((p) => !p)} className="flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 py-2 text-[15px]">{play ? <Pause size={16} /> : <Play size={16} />}{play ? "Pause" : "Replay the week"}</button>
+            <button onClick={() => setPlay((p) => !p)} className="flex items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-2 text-[15px]">{play ? <Pause size={16} /> : <Play size={16} />}{play ? "Pause" : "Replay the week"}</button>
           </>
         )}
       </div>
@@ -99,19 +99,19 @@ export function CockpitMaps({ pains, onSelectDay }: { pains: Record<"Paris" | "L
         ))}
       </div>
 
-      <div className="rounded-2xl bg-white/[0.04] px-5 py-3 text-[15px]">
+      <div className="rounded-2xl bg-white px-5 py-3 text-[15px]">
         {selected ? (
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-            <b className="text-lg">{selected.key}</b><span className="text-slate-400">{selected.branch}</span>
+            <b className="text-lg">{selected.key}</b><span className="text-slate-500">{selected.branch}</span>
             <span>{num(selected.clients)} clients · {num(selected.machines)} machines</span>
             <span>{(selected.breakdowns / Math.max(selected.machines, 1)).toLocaleString("en-GB", { maximumFractionDigits: 2 })} breakdowns per machine</span>
             <span>{Math.round((selected.returns / Math.max(selected.visits, 1)) * 100)} % return visits</span>
-            <span className={selected.lapsed ? "text-amber-300" : ""}>{selected.lapsed} lapsed contracts ({num(Math.round(selected.lapsed_eur))} € / year)</span>
-            <span className="text-sky-300">{metric(selected, "activity", active).text}</span>
+            <span className={selected.lapsed ? "text-amber-700" : ""}>{selected.lapsed} lapsed contracts ({num(Math.round(selected.lapsed_eur))} € / year)</span>
+            <span className="text-sky-700">{metric(selected, "activity", active).text}</span>
           </div>
-        ) : <span className="text-slate-400">Click a town to see its detail. Size = volume; colour = level of strain.</span>}
+        ) : <span className="text-slate-500">Click a town to see its detail. Size = volume; colour = level of strain.</span>}
       </div>
-      {data.live.length > 0 && <div className="text-[15px] text-slate-300"><span className="mr-2 inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" />Live: {data.live.slice(0, 3).map((l) => `${l.client ?? l.id} (${l.place})`).join(" · ")}</div>}
+      {data.live.length > 0 && <div className="text-[15px] text-slate-600"><span className="mr-2 inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" />Live: {data.live.slice(0, 3).map((l) => `${l.client ?? l.id} (${l.place})`).join(" · ")}</div>}
     </section>
   );
 }
@@ -131,13 +131,13 @@ function SiteMap({ branch, data, layer, days, zoomed, onZoom, sel, onSel, pains 
   const live = data.live.filter((l) => places.some((p) => p.key === l.place));
   const top = [...ms].sort((a, b) => b.m.v - a.m.v).slice(0, zoomed ? 8 : 6).map((q) => q.p.key);
   return (
-    <div className="overflow-hidden rounded-2xl bg-white/[0.04]">
+    <div className="overflow-hidden rounded-2xl bg-white">
       <div className="flex items-center px-5 pt-4">
         <div className="text-xl font-semibold tracking-tight">{branch === "Paris" ? "Paris and Île-de-France" : "Lyon and surroundings"}</div>
-        <button onClick={onZoom} className="ml-auto flex items-center gap-1.5 rounded-lg bg-white/[0.06] px-3 py-1.5 text-[15px]">{zoomed ? <Minimize2 size={15} /> : <Maximize2 size={15} />}{zoomed ? "Vue large" : branch === "Paris" ? "Zoom Paris" : "Zoom Lyon"}</button>
+        <button onClick={onZoom} className="ml-auto flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-[15px]">{zoomed ? <Minimize2 size={15} /> : <Maximize2 size={15} />}{zoomed ? "Vue large" : branch === "Paris" ? "Zoom Paris" : "Zoom Lyon"}</button>
       </div>
       <div className="flex flex-wrap gap-2 px-5 pt-2">
-        {pains.map((p) => <span key={p.label} className={`rounded-full px-3 py-1 text-[15px] ${p.tone === "red" ? "bg-red-500/15 text-red-300" : p.tone === "amber" ? "bg-amber-500/15 text-amber-300" : "bg-white/10 text-slate-200"}`}><span className="text-slate-400">{p.label} · </span><b>{p.value}</b></span>)}
+        {pains.map((p) => <span key={p.label} className={`rounded-full px-3 py-1 text-[15px] ${p.tone === "red" ? "bg-red-500/15 text-red-700" : p.tone === "amber" ? "bg-amber-500/15 text-amber-700" : "bg-slate-100 text-slate-700"}`}><span className="text-slate-500">{p.label} · </span><b>{p.value}</b></span>)}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" style={{ background: "radial-gradient(circle at 50% 45%, #131b30, #0a0e1a)" }} onClick={() => onSel(null)}>
         {RIVERS[branch].map((r, i) => <polyline key={i} fill="none" stroke="#1e3a5f" strokeWidth={zoomed ? 9 : 5} strokeLinecap="round" strokeLinejoin="round" opacity={0.75} points={r.map(([la, lo]) => `${x(lo)},${y(la)}`).join(" ")} />)}
@@ -148,13 +148,13 @@ function SiteMap({ branch, data, layer, days, zoomed, onZoom, sel, onSel, pains 
             <g key={p.key} onClick={(e) => { e.stopPropagation(); onSel(p.key); }} className="cursor-pointer">
               <circle cx={x(p.lon)} cy={y(p.lat)} r={r} fill={col} fillOpacity={m.v ? 0.28 : 0.05} stroke={col} strokeWidth={sel === p.key ? 2.5 : 1} strokeOpacity={m.v ? 0.9 : 0.25} style={{ transition: "r 0.5s, fill-opacity 0.5s" }} />
               {sel === p.key && <circle cx={x(p.lon)} cy={y(p.lat)} r={r + 5} fill="none" stroke="#fff" strokeWidth={1} />}
-              {(top.includes(p.key) || sel === p.key) && <text x={x(p.lon)} y={y(p.lat) - r - 4} textAnchor="middle" fontSize={zoomed ? 12 : 10.5} fill="#cbd5e1" style={{ paintOrder: "stroke", stroke: "#0a0e1a", strokeWidth: 3 }}>{p.key.replace("Saint-", "St-").replace("-sur-Seine", "").replace("Boulogne-Billancourt", "Boulogne")}</text>}
+              {(top.includes(p.key) || sel === p.key) && <text x={x(p.lon)} y={y(p.lat) - r - 4} textAnchor="middle" fontSize={zoomed ? 12 : 10.5} fill="#334155" style={{ paintOrder: "stroke", stroke: "#ffffff", strokeWidth: 3 }}>{p.key.replace("Saint-", "St-").replace("-sur-Seine", "").replace("Boulogne-Billancourt", "Boulogne")}</text>}
             </g>
           );
         })}
         {live.map((l) => { const p = places.find((q) => q.key === l.place)!; return <circle key={l.id} cx={x(p.lon)} cy={y(p.lat)} r={7} fill="#34d399" className="animate-ping" opacity={0.7} />; })}
       </svg>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-4 pt-1 text-sm text-slate-400">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-4 pt-1 text-sm text-slate-500">
         {layer === "activity" ? <><Dot c={FILL.done} t="done" /><Dot c={FILL.plan} t="planned" /></> : <><Dot c={FILL.ok} t="normal" /><Dot c={FILL.warn} t="to watch" /><Dot c={FILL.bad} t="strained" /></>}
         <span>· taille = volume</span>
       </div>
