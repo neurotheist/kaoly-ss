@@ -141,7 +141,7 @@ export async function runClientRequest(job: Job) {
     // the slot shown BEFORE confirmation is the one the dispatch engine would book now (same function, nothing reserved)
     const preview = pickTechnician({ branch: br, priority: req.priority ?? "P2", machineType: mach?.type ?? req.machine_hint, brand: mach?.brand ?? null, clientId: job.clientId, language: req.language ?? null, languages: Object.fromEntries(Object.entries(edits).map(([k, v]) => [k, v.languages])) }, live);
     const slot = preview ? `${dayLabel(preview.date)}, ${preview.slot.replace("-", "–")}` : "an advisor calls you back to set the slot";
-    const out = { tier: sure ? (c?.tier ?? null) : null, contract_id: sure ? (c?.id ?? null) : null, response_promise: sure ? promise : "to be confirmed", coverage: covered, proposed_slot: slot, slot_source: preview ? "dispatch engine, planning + HR roster (not reserved until you confirm)" : "none" };
+    const out = { tier: sure ? (c?.tier ?? null) : null, contract_id: sure ? (c?.id ?? null) : null, response_promise: sure ? promise : "to be confirmed", coverage: covered, proposed_slot: slot, preview_tech: preview ? { id: preview.tech_id, name: preview.tech_name, date: preview.date, slot: preview.slot, reasons: preview.reasons } : null, slot_source: preview ? "dispatch engine, planning + HR roster (not reserved until you confirm)" : "none" };
     job.objects["Coverage"] = out;
     // the summary and the confirm buttons must reach the phone in the same save
     job.status = "awaiting_client";

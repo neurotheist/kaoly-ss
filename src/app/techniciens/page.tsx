@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
 import { ArrowLeft, Award, Clock, Grid3x3, LayoutGrid, Languages, List, Loader2, Package, Search, Users, Wrench } from "lucide-react";
@@ -36,6 +36,20 @@ export default function Techniciens() {
     await post("/api/technicians", { id, languages: langs });
     setSaving(false);
   }
+
+  // deep link from the big screen: /techniciens?id=…&branch=…
+  const linked = useRef(false);
+  useEffect(() => {
+    if (linked.current || !data) return;
+    linked.current = true;
+    const u = new URLSearchParams(window.location.search);
+    const id = u.get("id");
+    const tt = id ? data.techs.find((x) => x.id === id) : null;
+    if (!tt) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time deep link */
+    setBranch(tt.branch as "Paris" | "Lyon"); setSel(tt.id); setView("profile");
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [data]);
 
   if (!data) return <div className="grid min-h-dvh place-items-center bg-slate-50"><Loader2 className="animate-spin text-sky-600" /></div>;
   const freeOn = (x: T, i: number) => { const d = x.week[i]; return d && d.status === "travail" ? d.slots.filter((z) => !z.busy).length : 0; };

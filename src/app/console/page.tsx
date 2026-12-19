@@ -26,11 +26,34 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   failed: { label: "Failed", cls: "bg-red-500/15 text-red-700" },
   confirmed: { label: "Confirmed", cls: "bg-emerald-500/15 text-emerald-700" },
 };
+type Live = { tech_id: string; tech_name: string; branch: string; date: string; slot: string; priority: string; reasons: string[]; alternatives: { tech: string; why_not: string }[]; tracking: { state: string; at: string; by: string }[]; tech_level: string | null };
+type JobL = Job & { live?: Live };
+type Preview = { id: string; name: string; date: string; slot: string; reasons: string[] };
+const TRACK = [["assigned", "Assigned"], ["en_route", "On the way"], ["arrived", "On site"], ["done", "Done"]] as const;
+const TRACK_CLS: Record<string, string> = { assigned: "bg-sky-100 text-sky-800", en_route: "bg-amber-100 text-amber-800", arrived: "bg-violet-100 text-violet-800", done: "bg-emerald-100 text-emerald-800" };
+const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+const dayOf = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const techLink = (id: string, branch?: string) => `/techniciens?id=${encodeURIComponent(id)}${branch ? `&branch=${branch}` : ""}`;
+/** Who goes: the live assignment, or else the technician the engine would book (not reserved), or else the planning answer. */
+function whoGoes(j: JobL): { name: string; id?: string; branch?: string; when: string; state: string; stateLabel: string; firm: boolean } | null {
+  if (j.live) {
+    const st = j.live.tracking[j.live.tracking.length - 1]?.state ?? "assigned";
+    return { name: j.live.tech_name, id: j.live.tech_id, branch: j.live.branch, when: `${dayOf(j.live.date)} · ${j.live.slot.replace("-", "–")}`, state: st, stateLabel: TRACK.find((t) => t[0] === st)?.[1] ?? st, firm: true };
+  }
+  const pv = (j.objects.Coverage as { preview_tech?: Preview | null } | undefined)?.preview_tech;
+  if (pv && j.status === "awaiting_client") return { name: pv.name, id: pv.id, branch: j.branch, when: `${dayOf(pv.date)} · ${pv.slot.replace("-", "–")}`, state: "proposed", stateLabel: "Proposed, not booked", firm: false };
+  const vs = j.objects.VisitStatus as { found?: boolean; tech?: string; day?: string; slot?: string; state?: string } | undefined;
+  if (vs?.found && vs.tech) return { name: vs.tech, when: `${vs.day} · ${vs.slot}`, state: "planning", stateLabel: vs.state ?? "booked", firm: true };
+  return null;
+}
+function Avatar({ name, firm, size = 28 }: { name: string; firm: boolean; size?: number }) {
+  return <span style={{ width: size, height: size }} className={`grid shrink-0 place-items-center rounded-full text-[11px] font-semibold ${firm ? "bg-sky-600 text-white" : "border border-dashed border-sky-400 text-sky-700"}`}>{initials(name)}</span>;
+}
 const eur = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "EUR" });
 
 export default function Console() {
   const [tab, setTab] = useState<"live" | "agents" | "data">("live");
-  const jobs = usePoll<Job[]>("/api/jobs", 1000) ?? [];
+  const jobs = usePoll<JobL[]>("/api/jobs", 1000) ?? [];
   const meta = usePoll<Meta>("/api/meta", 600000);
   const recovered = usePoll<{ signed_eur: number }>("/api/actions", 2000);
   const [sel, setSel] = useState<string | null>(null);
@@ -79,6 +102,12 @@ export default function Console() {
                 </div>
                 <div className="mt-1 truncate text-sm font-medium text-slate-900">{j.clientName ?? "Identifying client…"}</div>
                 <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] ${STATUS[j.status]?.cls}`}>{STATUS[j.status]?.label}</span>
+                {(() => { const w = whoGoes(j); return w ? (
+                  <div className="mt-2 flex items-center gap-2 border-t border-slate-100 pt-2 text-xs">
+                    <Avatar name={w.name} firm={w.firm} size={24} />
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium text-slate-800">{w.name}</span><span className="block truncate text-slate-500">{w.when}</span></span>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${TRACK_CLS[w.state] ?? "bg-slate-100 text-slate-600"}`}>{w.stateLabel}</span>
+                  </div>) : j.kind === "client_request" && j.status !== "processing" ? <div className="mt-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">No technician yet</div> : null; })()}
               </button>
             ))}
           </aside>
@@ -194,13 +223,14 @@ function StepDetail({ s, job }: { s: Step; job: Job }) {
   return null;
 }
 
-function Outputs({ job }: { job: Job }) {
+function Outputs({ job }: { job: JobL }) {
   const inv = job.objects.InvoiceDraft as InvoiceDraft | undefined;
   const offer = job.objects.Offer as Offer | undefined;
   const report = job.objects.VisitReport as VisitReport | undefined;
 
   return (
     <>
+      {job.kind === "client_request" && <TechPanel job={job} />}
       {job.kind === "client_request" && (
         <Panel title="Client confirmation" icon={<Phone size={15} />}>
           {job.status === "awaiting_client" ? <p className="text-sm text-amber-700">Summary sent to the client&apos;s phone. No technician moves until they confirm.</p>
@@ -373,5 +403,56 @@ function Chain({ jobs, recovered }: { jobs: Job[]; recovered: number }) {
         <div className="text-2xl font-semibold tabular-nums text-emerald-600">{recovered.toLocaleString("en-GB", { style: "currency", currency: "EUR" })}</div>
       </div>
     </div>
+  );
+}
+
+function TechPanel({ job }: { job: JobL }) {
+  const w = whoGoes(job);
+  const a = job.live;
+  const pv = (job.objects.Coverage as { preview_tech?: Preview | null } | undefined)?.preview_tech;
+  if (!w) return (
+    <Panel title="Technician" icon={<User size={15} />}>
+      <p className="text-sm text-slate-500">{job.status === "processing" ? "The dispatch engine picks a technician once the request is understood." : job.status === "confirmed" ? "Confirmed by the client. No technician was free: a human dispatcher takes over." : "No technician assigned."}</p>
+    </Panel>
+  );
+  const reasons = a?.reasons ?? (!w.firm ? pv?.reasons : undefined) ?? [];
+  const cur = TRACK.findIndex((t) => t[0] === w.state);
+  return (
+    <Panel title={w.firm ? "Technician assigned" : "Technician proposed"} icon={<User size={15} />}>
+      <div className="flex items-center gap-3">
+        <Avatar name={w.name} firm={w.firm} size={44} />
+        <div className="min-w-0 flex-1">
+          {w.id ? <a href={techLink(w.id, w.branch)} className="block truncate text-base font-semibold text-slate-900 hover:text-sky-700">{w.name} →</a> : <div className="text-base font-semibold text-slate-900">{w.name}</div>}
+          <div className="text-sm text-slate-600">{w.when}{w.branch ? ` · ${w.branch}` : ""}{a?.tech_level ? ` · ${a.tech_level}` : ""}</div>
+        </div>
+      </div>
+      {!w.firm && <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">Shown to the client as the proposed slot. Nothing is booked until they confirm.</p>}
+      {a && (
+        <ol className="mt-3 grid grid-cols-4 gap-1 text-center text-[11px]">
+          {TRACK.map(([k, l], i) => {
+            const t = a.tracking.find((x) => x.state === k);
+            return (
+              <li key={k} className={`rounded-lg px-1 py-1.5 ${i <= cur ? TRACK_CLS[k] : "bg-slate-50 text-slate-400"}`}>
+                <div className="font-medium">{l}</div>
+                <div className="text-[10px] opacity-80">{t ? new Date(t.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "·"}</div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {w.state === "planning" && <p className="mt-2 text-xs text-slate-500">Read from the existing planning: status {w.stateLabel}. Nothing new was booked.</p>}
+      {reasons.length > 0 && (
+        <div className="mt-3">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Why this technician</div>
+          <ul className="mt-1 space-y-0.5 text-xs text-slate-700">{reasons.map((r) => <li key={r} className="flex gap-1.5"><Check size={13} className="mt-0.5 shrink-0 text-emerald-600" />{en(r)}</li>)}</ul>
+        </div>
+      )}
+      {a && a.alternatives.length > 0 && (
+        <div className="mt-3">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Runners-up</div>
+          <ul className="mt-1 space-y-0.5 text-xs text-slate-600">{a.alternatives.map((x) => <li key={x.tech}><b className="text-slate-800">{x.tech}</b>: {en(x.why_not)}</li>)}</ul>
+        </div>
+      )}
+    </Panel>
   );
 }
