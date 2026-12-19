@@ -60,7 +60,7 @@ flowchart LR
 | Human roles enforced by the server | No passwords in the demo (hackathon rule: no login wall). The role picked in the header is stored in a signed, httpOnly cookie (`src/lib/auth.ts`); every write route checks it against one rights table (`RIGHTS`) and answers 403 otherwise, with a "REFUSED" line in the journal. Clients confirm through the private link of their own request | `curl -X POST /api/actions` without a role → 403; `/api/role` lists the table |
 | No action on a doubt | Machine not found, match < 60 %, part not in catalogue, amount > ±10 % from the grid → blocked, a person must write what they checked | `src/lib/selftest.ts`, re-run live 3× at `/api/confidence` |
 
-What we admit: roles are chosen without a password in the demo (anyone can pick one, but the server still refuses every action outside that role); production adds sign-in on top of the same check. No double signature and no credit-note cancellation are built yet, so neither is claimed. Speech-to-text can be wrong, so every dictation is shown before signature. In Lyon, contract coverage is judged by client code (approximate).
+What we admit: roles are chosen without a password in the demo (anyone can pick one, but the server still refuses every action outside that role); production adds sign-in on top of the same check. Double signature is built on the Administration desks (from EUR 5,000 a second, different signer must confirm; signing as the Direction needs the Management role). Cancelling an issued invoice by credit note is not built, so it is not claimed. Speech-to-text can be wrong, so every dictation is shown before signature. In Lyon, contract coverage is judged by client code (approximate).
 
 ## Data pipeline (run once, outputs committed in `data/`)
 

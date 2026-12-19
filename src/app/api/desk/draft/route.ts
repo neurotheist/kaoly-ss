@@ -1,3 +1,4 @@
+import { guard } from "@/lib/auth";
 import { relanceAgent } from "@/lib/agents";
 import { MODEL } from "@/lib/agents/llm";
 import { overlay, tabOf } from "@/lib/desk/engine";
@@ -14,6 +15,8 @@ const day = (s?: string | null) => (s ? new Date(s + "T12:00:00").toLocaleDateSt
 /** Optional: the AI rewrites the tone of a message the code already wrote. It sees placeholders only; code inserts every figure and date.
  *  If the AI writes any digit itself, the draft is refused and the code's message stays. */
 export async function POST(req: Request) {
+  const refused = await guard(req, "message.draft", "desk:draft");
+  if (refused) return refused;
   const { desk, card: id } = (await req.json()) as { desk: DeskKey; card: string };
   const [decisions, lifts] = await Promise.all([listDecisions(), listLifts()]);
   const card = overlay(desk, { decisions, lifts: new Set(lifts.map((l) => l.bucket)) }).find((c) => c.id === id);

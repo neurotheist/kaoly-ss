@@ -2,6 +2,7 @@ import { actions } from "@/lib/data";
 import { checkDecision } from "@/lib/decide";
 import { allSummaries, BUCKETS, overlay, SECOND_SIGNATURE_EUR, summarize, baseCards, tabOf } from "@/lib/desk/engine";
 import { hoursReturned } from "@/lib/desk/hours";
+import { guard, roleOf } from "@/lib/auth";
 import { canSign, DESK_ROLE, DIRECTION, isDirection } from "@/lib/desk/roles";
 import { checkStandards, withOverrides } from "@/lib/desk/standards";
 import { DESKS, type Card, type DeskKey, type State } from "@/lib/desk/types";
@@ -69,6 +70,10 @@ const bad = (error: string, status = 422) => Response.json({ error }, { status }
 
 export async function POST(req: Request) {
   const body = (await req.json()) as Body;
+  // server-side rights: the role cookie decides, not the name typed in the request
+  const refused = await guard(req, body.action === "lift" || body.action === "standards" ? "direction.decide" : "invoice.decide", `desk:${body.action}`);
+  if (refused) return refused;
+  if (isDirection(body.by) && roleOf(req) !== "management") return bad("Only the Management role can sign as the Direction.", 403);
 
   if (body.action === "lift") {
     if (!isDirection(body.by)) return bad(`Only the Direction (${DIRECTION.join(" or ")}) can lift the 6-week closing rule.`, 403);
