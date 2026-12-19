@@ -1,10 +1,13 @@
 import { listDecisions } from "@/lib/store";
 import { RULES } from "@/lib/rules";
+import { guard } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 /** Every validated action as an import file: Sage (Paris) and EBP (Lyon) both read semicolon CSV with French decimals. */
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await guard(req, "export.accounting", "export");
+  if (denied) return denied;
   const rows = (await listDecisions()).filter((d) => d.decision !== "refuse").sort((a, b) => a.at.localeCompare(b.at));
   const fr = (n: number) => n.toFixed(2).replace(".", ",");
   const lines = ["Date;Agence;Logiciel;Pièce source;Client;Nature;Montant HT;TVA;Montant TTC;Signé par;Motif"];

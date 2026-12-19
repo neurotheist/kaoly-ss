@@ -7,6 +7,7 @@ import { post, usePoll } from "@/lib/useApi";
 import type { Job } from "@/lib/store";
 import { en } from "@/lib/en";
 import { MachineIcon } from "@/components/MachineIcon";
+import { NeedRole } from "@/components/Role";
 
 type Sched = {
   id: string; date: string; slot: string; branch: string; client_name: string; client_address: string | null; client_sources: string[];
@@ -208,6 +209,7 @@ export default function TechPage() {
     };
     return (
       <div className="min-h-dvh bg-slate-50">
+        <NeedRole role="technician" does="dictate reports and update job status" />
         <div className="mx-auto flex max-w-[1500px] gap-5 px-6 py-5">
           <main className="min-w-0 flex-1">
             <div className="mb-4 flex items-center gap-4">
@@ -348,12 +350,9 @@ const TASK: Record<string, { label: string; cls: string; dot: string; verb: (j: 
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-slate-100">
+    <div className="min-h-dvh bg-slate-50">
+      <NeedRole role="technician" does="dictate reports and update job status" />
       <div className="mx-auto max-w-md px-4 pt-4 pb-10">
-        <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-700">
-          <span className="grid h-7 w-7 place-items-center rounded-lg bg-sky-600 text-white"><Snowflake size={15} /></span>
-          Brévane · Technicien
-        </div>
         {children}
       </div>
     </div>

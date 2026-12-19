@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PERMISSIONS } from "@/lib/gatekeeper";
+import { RIGHTS, ROLES as ROLE_NAMES } from "@/lib/auth";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { BarChart3, ClipboardCheck, Phone, Users, Wrench } from "lucide-react";
@@ -88,7 +89,16 @@ export default function Home() {
           })}
         </div>
         <details className="mt-10 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-          <summary className="cursor-pointer text-sm font-semibold text-slate-900">The AI agents and their permissions</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-900">Permissions, checked by the server</summary>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead className="text-slate-500"><tr><th className="py-1.5">Action</th><th>Allowed roles (everyone else gets a refusal, logged)</th></tr></thead>
+              <tbody>{Object.entries(RIGHTS).map(([k, roles]) => (
+                <tr key={k} className="border-t border-slate-100"><td className="py-1.5 pr-3 font-mono text-sky-700">{k}</td><td className="text-slate-700">{roles.map((r) => ROLE_NAMES[r]).join(", ")}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <div className="mt-6 text-sm font-semibold text-slate-900">AI agents and code: what each may create</div>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-sm">
               <thead className="text-slate-500"><tr><th className="py-1.5">Actor</th><th>Creates</th><th>Reads</th></tr></thead>
@@ -97,7 +107,7 @@ export default function Home() {
               ))}</tbody>
             </table>
           </div>
-          <p className="mt-3 text-xs text-slate-500">Demo without login (hackathon rule). In production each role signs in; permissions are already enforced by the server.</p>
+          <p className="mt-3 text-xs text-slate-500">No passwords in the demo (hackathon rule): pick a role in the header. The server signs that choice in a cookie and checks it on every write. A technician cannot approve an invoice, the back office cannot take a management decision, and every refusal is written to the journal. The client confirms through the private link of their own request.</p>
         </details>
         <p className="mt-8 text-xs text-slate-500">Brévane synthetic data · Kaoly hackathon, 19 December 2026.</p>
       </div>

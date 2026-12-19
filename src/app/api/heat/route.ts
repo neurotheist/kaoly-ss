@@ -1,5 +1,6 @@
 import { branchHeat, heatFile, HOT } from "@/lib/heat";
 import { journal } from "@/lib/store";
+import { guard } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,8 @@ export async function GET(req: Request) {
 /** The demo switch is logged like any other action. */
 export async function POST(req: Request) {
   const { on } = (await req.json()) as { on: boolean };
+  const denied = await guard(req, "direction.decide", "heatwave");
+  if (denied) return denied;
   await journal({ at: new Date().toISOString(), actor: "Direction (démo)", action: on ? "simulate_heatwave" : "stop_simulation", object: "Offer", id: "canicule",
     detail: on ? "Prévision remplacée par la vraie canicule passée la plus chaude (archives Open-Meteo) : simulation" : "Retour à la prévision en direct" });
   return Response.json({ ok: true });

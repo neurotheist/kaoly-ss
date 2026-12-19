@@ -1,6 +1,7 @@
 import { schedule } from "@/lib/data";
 import { dispatchData, profiles } from "@/lib/dispatch";
 import { journal, listAssignments, saveTechEdit, techEdits } from "@/lib/store";
+import { guard } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,8 @@ export async function GET() {
 /** Languages are not in Brévane's files: a manager enters them, and the change is journaled. */
 export async function POST(req: Request) {
   const { id, languages } = (await req.json()) as { id: string; languages: string[] };
+  const denied = await guard(req, "technician.edit", id);
+  if (denied) return denied;
   if (!profiles().has(id)) return Response.json({ error: "unknown technician" }, { status: 404 });
   const clean = [...new Set((languages ?? []).map((l) => l.trim().toLowerCase()).filter((l) => /^[a-z]{2}$/.test(l)))].slice(0, 8);
   const at = new Date().toISOString();

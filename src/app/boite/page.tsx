@@ -8,6 +8,7 @@ import { post, usePoll } from "@/lib/useApi";
 import type { Job } from "@/lib/store";
 import { actorFr } from "@/lib/fr";
 import { en } from "@/lib/en";
+import { NeedRole } from "@/components/Role";
 
 type Mail = { id: string; date: string; mailbox: string; from_domain: string; subject: string; body: string; client_id: string; client: string; branch: string };
 type Data = { inbox: Mail[]; stats: { emails: number; from_clients: number; by_topic: Record<string, number>; repair_threads: number; client_found_by_domain: number }; links: Record<string, string> };
@@ -40,6 +41,7 @@ export default function Boite() {
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-800">
       <PageHeader icon={Inbox} title="Service emails" sub="Same flow as voice, zero retyping"></PageHeader>
+      <NeedRole role={["backoffice", "planner", "management"]} does="turn an email into a request" />
 
       <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <Stat v={s.emails.toLocaleString("en-GB")} l="emails in the inbox" />

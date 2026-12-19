@@ -7,6 +7,7 @@ import { ArrowLeft, Award, Clock, Languages, Loader2, Package, Search, Users, Wr
 import { post, usePoll } from "@/lib/useApi";
 import type { Profile } from "@/lib/dispatch";
 import { en } from "@/lib/en";
+import { NeedRole } from "@/components/Role";
 
 type Week = { date: string; status: string; oncall: boolean; slots: { slot: string; busy: boolean; what: string | null; live: boolean }[] }[];
 type T = Profile & { week: Week; languages: string[]; languages_by: string | null; live_jobs: { id: string; client: string; date: string; slot: string; state: string }[] };
@@ -44,6 +45,7 @@ export default function Techniciens() {
           {(["Paris", "Lyon"] as const).map((b) => <button key={b} onClick={() => { setBranch(b); setSel(null); }} className={`rounded-full px-4 py-1 ${branch === b ? "bg-sky-600 text-white" : "text-slate-500"}`}>{b}</button>)}
         </div>
       </PageHeader>
+      <NeedRole role={["planner", "management"]} does="edit a technician profile" />
 
       <div className="grid gap-3 px-4 py-4 sm:grid-cols-3 sm:px-6">
         <Kpi v={`${pct(byLevel("senior"))} / ${pct(byLevel("confirmé"))} / ${pct(byLevel("junior"))}`} l="first-time fix: senior / confirmed / junior" />

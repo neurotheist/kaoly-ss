@@ -3,6 +3,7 @@ import { checkDecision, type DecisionInput } from "@/lib/decide";
 import { MODEL } from "@/lib/agents/llm";
 import { tally } from "@/lib/money";
 import { journal, listDecisions, listDrafts, listJobs, readJournal, saveDecision } from "@/lib/store";
+import { guard, signer } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,9 @@ const SMALL = 500; // € TTC: standard reminders below this are signed as one b
 
 export async function POST(req: Request) {
   const body = (await req.json()) as DecisionInput & { id: string; tab: string; by?: string; batch?: string[] };
+  const denied = await guard(req, "invoice.decide", body.id ?? "batch");
+  if (denied) return denied;
+  body.by = signer(req); // the signature is the server-checked role, never a name sent by the browser
   // one signature for a batch of small, standard reminders (above the threshold: one signature each)
   if (body.batch) {
     if (body.tab !== "reminders") return Response.json({ error: "Batch signing: reminders only" }, { status: 422 });

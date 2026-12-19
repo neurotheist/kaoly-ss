@@ -4,6 +4,7 @@ import { relanceAgent } from "@/lib/agents";
 import { MODEL } from "@/lib/agents/llm";
 import { assertAllowed } from "@/lib/gatekeeper";
 import { journal, saveDraft } from "@/lib/store";
+import { guard } from "@/lib/auth";
 
 export const maxDuration = 60;
 
@@ -58,6 +59,8 @@ function brief(tab: string, i: Record<string, unknown>): { kind: string; situati
 
 export async function POST(req: Request) {
   const { tab, id } = (await req.json()) as { tab: string; id: string };
+  const denied = await guard(req, "message.draft", id);
+  if (denied) return denied;
   const item = tab === "canicule" ? heatFile().campaign.targets.find((x) => String(x.client_id) === id) : actions()[tab]?.items.find((x) => String(x.id) === id);
   if (!item || !["reminders", "contracts", "invoices", "canicule", "quotes"].includes(tab)) return Response.json({ error: "unknown item" }, { status: 404 });
   assertAllowed("Relance agent (AI)", "ClientMessage");

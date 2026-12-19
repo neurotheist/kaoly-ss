@@ -1,6 +1,7 @@
 import { defaultsFromData } from "@/lib/cockpit/bridge";
 import { checkAssumptions, type Assumptions } from "@/lib/cockpit/result";
 import { journal, listAssumptionSets, saveAssumptionSet } from "@/lib/store";
+import { guard } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,8 @@ export async function GET() {
 /** A new version, never an overwrite: each signature is a new line in the list and in the journal. */
 export async function POST(req: Request) {
   const body = (await req.json()) as { by?: string; values?: Assumptions; reason?: string };
+  const denied = await guard(req, "direction.decide", "assumptions");
+  if (denied) return denied;
   if (body.by !== SIGNER) return Response.json({ error: `Seule la DAF (${SIGNER}) signe les hypothèses.` }, { status: 403 });
   if (!body.reason?.trim()) return Response.json({ error: "Un motif est obligatoire (d'où vient ce taux ?)." }, { status: 422 });
   const err = checkAssumptions(body.values);

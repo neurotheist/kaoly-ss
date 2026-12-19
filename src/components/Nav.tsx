@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, ClipboardCheck, Handshake, Home, Inbox, LayoutGrid, MonitorPlay, Phone, RotateCcw, Users, Wrench, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { ROLE_UI, useRole, type RoleKey } from "@/components/Role";
 
 const PAGES = [
   { h: "/", l: "Home", icon: Home, step: "" },
@@ -63,10 +64,25 @@ export function Nav() {
             </Link>
           ))}
         </nav>
+        <RolePicker />
         <button onClick={click} title="Archives everything, deletes nothing" className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${reset === "confirm" ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-200 text-slate-500 hover:bg-slate-50"}`}>
           <RotateCcw size={13} /> {reset === "idle" ? "New demo" : reset === "confirm" ? "Click to confirm" : "Archived ✓"}
         </button>
       </div>
     </header>
+  );
+}
+
+/** Which role this device acts in. No password in the demo, but the server signs the choice and checks it on every write. */
+function RolePicker() {
+  const { role, choose } = useRole();
+  return (
+    <label className="flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600">
+      <span className="hidden sm:inline">Acting as</span>
+      <select aria-label="Acting as" value={role ?? ""} onChange={(e) => choose((e.target.value || null) as RoleKey | null)} className="bg-transparent font-medium text-slate-900 outline-none">
+        <option value="">Choose a role</option>
+        {Object.entries(ROLE_UI).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+      </select>
+    </label>
   );
 }

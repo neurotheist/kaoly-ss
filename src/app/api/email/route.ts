@@ -3,6 +3,7 @@ import path from "node:path";
 import { after } from "next/server";
 import { newJob, runClientRequest } from "@/lib/orchestrator";
 import { emailLinks, journal, linkEmail, saveJob } from "@/lib/store";
+import { guard } from "@/lib/auth";
 
 export const maxDuration = 120;
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ export async function GET() {
 /** A real client email goes through exactly the same pipeline as a voice note: redact, understand, match, contract, client confirms. */
 export async function POST(req: Request) {
   const { id } = (await req.json()) as { id: string };
+  const denied = await guard(req, "email.intake", id);
+  if (denied) return denied;
   const m = inbox().inbox.find((x) => x.id === id);
   if (!m) return Response.json({ error: "unknown email" }, { status: 404 });
   const links = await emailLinks();
