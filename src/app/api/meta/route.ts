@@ -4,6 +4,8 @@ import { PERMISSIONS } from "@/lib/gatekeeper";
 import { MODEL } from "@/lib/agents/llm";
 import { listAssignments, storeKind } from "@/lib/store";
 
+const HIST_FR: Record<string, string> = { breakdown: "Dépannage", return: "Revisite", preventive: "Préventive", leak_check: "Contrôle d'étanchéité", installation: "Installation" };
+
 export async function GET() {
   await connection();
   const techs = staff().filter((s) => s.active && /technicien/i.test(s.role));
@@ -16,7 +18,7 @@ export async function GET() {
       client_address: c?.address ?? null,
       client_sources: c?.sources ?? [],
       awaiting_part_label: j.awaiting_part ? partByRef(j.awaiting_part)?.label ?? null : null,
-      history: (history()[j.machine_id] ?? []).map(([d, t, r]) => `${d} · ${t} · ${r}`),
+      history: (history()[j.machine_id] ?? []).map(([d, t, r]) => `${d} · ${HIST_FR[t] ?? t} · ${r}`),
     };
   });
   // confirmed client requests that the dispatch engine placed on a technician's planning
@@ -28,7 +30,7 @@ export async function GET() {
       type: "breakdown", priority: a.priority, tech_id: a.tech_id, status: "planifiee", awaiting_part: null, note: a.symptom,
       machine: m ? { type: m.type, location: m.location, brand: m.brand, model: m.model, refrigerant: m.refrigerant, installed: m.installed, breakdowns: m.breakdowns, returns: m.returns } : null,
       client_address: c?.address ?? null, client_sources: c?.sources ?? [], awaiting_part_label: null,
-      history: a.machine_id ? (history()[a.machine_id] ?? []).map(([d, t, r]) => `${d} · ${t} · ${r}`) : [],
+      history: a.machine_id ? (history()[a.machine_id] ?? []).map(([d, t, r]) => `${d} · ${HIST_FR[t] ?? t} · ${r}`) : [],
       live: { tracking: a.tracking, reasons: a.reasons },
     } as (typeof sched)[number]);
   }

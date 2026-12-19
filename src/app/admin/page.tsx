@@ -3,6 +3,7 @@
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import { Download, FileCheck2, FileText, Loader2, Mail, ScrollText, ShieldCheck, Zap } from "lucide-react";
+import { actorFr, actionFr, objectFr } from "@/lib/fr";
 import { usePoll } from "@/lib/useApi";
 import { Decide, sendDecision, type DecisionView } from "@/components/Decide";
 import type { InvoiceDraft, VisitReport } from "@/lib/ontology";
@@ -63,6 +64,7 @@ export default function Admin() {
   const data = usePoll<Data>("/api/actions", 1500);
   const [tab, setTab] = useState("invoices");
   const [filter, setFilter] = useState<"never" | "small" | "all">("never");
+  const [batching, setBatching] = useState(false);
   const [drafting, setDrafting] = useState<string | null>(null);
   const [draftErr, setDraftErr] = useState<string | null>(null);
   const draft = async (id: string) => {
@@ -160,6 +162,18 @@ export default function Admin() {
                     {([["never", `Jamais relancées (${t.never_reminded})`], ["small", `Petites factures < 500 € (${t.small_never_reminded} jamais relancées)`], ["all", "Toutes"]] as const).map(([k, l]) => (
                       <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-1 ${filter === k ? "bg-sky-500 text-white" : "bg-white/5 text-slate-300"}`}>{l}</button>
                     ))}
+                    {(() => {
+                      const small = rows.filter((i) => Number(i.amount) < 500 && !i.decision);
+                      return small.length > 1 && (
+                        <button disabled={batching} onClick={async () => {
+                          setBatching(true);
+                          await fetch("/api/actions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab: "reminders", batch: small.map((i) => String(i.id)) }) });
+                          setBatching(false);
+                        }} className="ml-auto rounded-full bg-emerald-600 px-3 py-1 font-semibold text-white disabled:opacity-50">
+                          Signer en une fois les {small.length} relances de moins de 500 € ({eur(small.reduce((a, i) => a + Number(i.amount), 0))})
+                        </button>
+                      );
+                    })()}
                   </div>
                 )}
                 {tab === "quotes" && <Chips items={[[eur(Number(t.recent_eur)), "sans suite depuis 1 an"], [String(t.never_sent), "jamais envoyés"], [`${t.median_send_days} j`, "pour envoyer un devis"], [eur(Number(t.expected_eur)), "à récupérer (estimé)"]]} />}
@@ -253,8 +267,8 @@ export default function Admin() {
               {data?.journal.length === 0 && <li className="text-slate-500">Rien de signé pour l&apos;instant.</li>}
               {data?.journal.map((e, k) => (
                 <li key={k} className="rounded-lg bg-black/20 p-2">
-                  <div className="text-slate-400">{new Date(e.at).toLocaleTimeString("fr-FR")} · {e.object}</div>
-                  <div><span className="text-white">{e.actor}</span> {ACT[e.action] ?? e.action} <span className="font-mono">{e.id}</span></div>
+                  <div className="text-slate-400">{new Date(e.at).toLocaleTimeString("fr-FR")} · {objectFr(e.object)}</div>
+                  <div><span className="text-white">{actorFr(e.actor)}</span> {ACT[e.action] ?? actionFr(e.action)} <span className="font-mono">{e.id}</span></div>
                   {e.detail && <div className="text-slate-300">{e.detail}</div>}
                   {e.model && <div className="text-[10px] text-slate-500">{e.model}</div>}
                 </li>

@@ -146,14 +146,16 @@ export async function saveAssumptionSet(s: AssumptionSet) {
   else asMem.unshift(s);
 }
 
-/** Demo reset of the queue = ARCHIVE under a timestamped key; the journal itself is never cleared. */
+/** Demo reset = ARCHIVE under a timestamped key, never a deletion: decisions, drafts, email links and the journal
+ *  itself move to `<key>:archive:<timestamp>` and stay readable; the new journal starts with the reset entry. */
 export async function clearDecisions(): Promise<string> {
   const tag = new Date().toISOString();
   if (redis) {
-    for (const k of ["decisions", "drafts"]) if (await redis.exists(k)) await redis.rename(k, `${k}:archive:${tag}`);
+    for (const k of ["decisions", "drafts", "email_jobs", "journal"]) if (await redis.exists(k)) await redis.rename(k, `${k}:archive:${tag}`);
   } else {
     decMem.clear();
     draftMem.clear();
+    jrMem.splice(0);
   }
   return tag;
 }

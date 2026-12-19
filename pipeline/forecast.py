@@ -88,7 +88,8 @@ summary = {
     "high_risk_cold_by_branch": machines[machines.cold & (machines.risk >= 0.6)].groupby("branch").size().to_dict(),
 }
 top = df.sort_values("expected", ascending=False).head(40).to_dict("records")
-hot_machines = machines[machines.cold].sort_values("risk", ascending=False).head(30)[["id", "client_id", "branch", "type", "brand", "age", "refrigerant", "breakdowns", "returns", "risk"]]
+hot_machines = machines[machines.cold].sort_values(["risk", "breakdowns", "returns", "age"], ascending=False)  # ties broken by breakdowns, return visits, then age
+hot_machines = hot_machines.head(30)[["id", "client_id", "branch", "type", "brand", "age", "refrigerant", "breakdowns", "returns", "risk"]]
 hot_machines["client"] = hot_machines.client_id.map(lambda x: clients.get(x, {}).get("name"))
 json.dump({"summary": summary, "top": top, "hot_machines": hot_machines.to_dict("records")}, open(ROOT / "forecast.json", "w"), ensure_ascii=False, default=str)
 print(json.dumps(summary, indent=2, ensure_ascii=False))

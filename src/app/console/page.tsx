@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Bot, Check, CheckCircle2, CircleDashed, Code2, Database, FileText, Loader2, Lock, Phone, RotateCcw, ShieldCheck, Smartphone, Sparkles, User, XCircle, Zap } from "lucide-react";
+import { actorFr, actionFr, objectFr } from "@/lib/fr";
 import { post, usePoll } from "@/lib/useApi";
 import { Decide, sendDecision } from "@/components/Decide";
 import type { AuditEvent, Job, Step } from "@/lib/store";
@@ -14,14 +15,14 @@ type Meta = {
 };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
-  processing: { label: "AI processing", cls: "bg-sky-500/15 text-sky-300" },
-  awaiting_client: { label: "Waiting for client", cls: "bg-amber-500/15 text-amber-300" },
-  dispatched: { label: "Confirmed · dispatched", cls: "bg-emerald-500/15 text-emerald-300" },
-  awaiting_approval: { label: "Needs approval", cls: "bg-amber-500/15 text-amber-300" },
-  approved: { label: "Approved", cls: "bg-emerald-500/15 text-emerald-300" },
-  rejected: { label: "Rejected", cls: "bg-red-500/15 text-red-300" },
-  failed: { label: "Failed", cls: "bg-red-500/15 text-red-300" },
-  confirmed: { label: "Confirmed", cls: "bg-emerald-500/15 text-emerald-300" },
+  processing: { label: "Traitement IA", cls: "bg-sky-500/15 text-sky-300" },
+  awaiting_client: { label: "En attente du client", cls: "bg-amber-500/15 text-amber-300" },
+  dispatched: { label: "Confirmé · technicien assigné", cls: "bg-emerald-500/15 text-emerald-300" },
+  awaiting_approval: { label: "À signer", cls: "bg-amber-500/15 text-amber-300" },
+  approved: { label: "Signé", cls: "bg-emerald-500/15 text-emerald-300" },
+  rejected: { label: "Refusé", cls: "bg-red-500/15 text-red-300" },
+  failed: { label: "Échec", cls: "bg-red-500/15 text-red-300" },
+  confirmed: { label: "Confirmé", cls: "bg-emerald-500/15 text-emerald-300" },
 };
 const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 
@@ -72,7 +73,7 @@ export default function Console() {
             <div className="flex items-center justify-between px-1 text-xs text-slate-400">
               <span>Entrant · en direct</span>
               <span className="flex gap-2">
-                <label className="flex items-center gap-1"><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> follow</label>
+                <label className="flex items-center gap-1"><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> suivre</label>
                 <button title="Archiver la démo (rien n’est supprimé)" onClick={() => post("/api/reset", {})}><RotateCcw size={13} /></button>
               </span>
             </div>
@@ -81,10 +82,10 @@ export default function Console() {
               <button key={j.id} onClick={() => { setSel(j.id); setFollow(false); }} className={`w-full rounded-xl border p-3 text-left transition ${j.id === sel ? "border-sky-500/60 bg-sky-500/10" : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]"}`}>
                 <div className="flex items-center gap-2 text-xs">
                   {j.kind === "client_request" ? <Phone size={13} className="text-amber-300" /> : <User size={13} className="text-sky-300" />}
-                  <span className="text-slate-400">{j.kind === "client_request" ? "Client request" : "Technician report"}</span>
+                  <span className="text-slate-400">{j.kind === "client_request" ? "Demande client" : "Rapport technicien"}</span>
                   <span className="ml-auto text-slate-500">{new Date(j.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
                 </div>
-                <div className="mt-1 truncate text-sm font-medium text-white">{j.clientName ?? "Identifying client…"}</div>
+                <div className="mt-1 truncate text-sm font-medium text-white">{j.clientName ?? "Client en cours d'identification…"}</div>
                 <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] ${STATUS[j.status]?.cls}`}>{STATUS[j.status]?.label}</span>
               </button>
             ))}
@@ -97,7 +98,7 @@ export default function Console() {
             ) : (
               <>
                 <div className="mb-4">
-                  <div className="text-xs text-slate-400">{job.id} · {job.kind === "client_request" ? "Client voice request" : "Technician voice report"}</div>
+                  <div className="text-xs text-slate-400">{job.id} · {job.kind === "client_request" ? "Demande vocale client" : "Rapport vocal technicien"}</div>
                   {job.call ? (
                     <div className="mt-2 space-y-1.5 rounded-xl bg-black/30 p-3 text-[14px] leading-relaxed">
                       <div className="text-[11px] uppercase tracking-wide text-emerald-300">📞 Appel en direct · agent d&apos;accueil</div>
@@ -133,7 +134,7 @@ function Empty() {
   return (
     <div className="flex h-full flex-col items-center justify-center text-center text-slate-500">
       <Smartphone size={40} className="text-slate-600" />
-      <p className="mt-3 max-w-xs text-sm">Send a voice note from <b className="text-slate-300">/tech</b> or <b className="text-slate-300">/client</b> on a phone. Each AI step lights up here in real time.</p>
+      <p className="mt-3 max-w-xs text-sm">Envoyez une note vocale depuis <b className="text-slate-300">/tech</b> ou <b className="text-slate-300">/client</b> sur un téléphone. Chaque étape s&apos;allume ici en temps réel.</p>
     </div>
   );
 }
@@ -153,7 +154,7 @@ function StepRow({ s, i, job }: { s: Step; i: number; job: Job }) {
           <div className={`text-sm ${s.status === "pending" ? "text-slate-500" : "text-white"}`}>{i + 1}. {s.label}</div>
           <div className="flex items-center gap-1 text-[11px] text-slate-400">
             {ai ? <Bot size={11} className="text-violet-300" /> : human ? <User size={11} className="text-amber-300" /> : <Code2 size={11} className="text-slate-400" />}
-            {s.actor}{s.ms !== undefined ? ` · ${(s.ms / 1000).toFixed(1)} s` : ""}
+            {actorFr(s.actor)}{s.ms !== undefined ? ` · ${(s.ms / 1000).toFixed(1)} s` : ""}
           </div>
         </div>
       </div>
@@ -168,35 +169,35 @@ function StepDetail({ s, job }: { s: Step; job: Job }) {
   const box = (c: React.ReactNode) => <div className="mt-2 ml-8 rounded-lg bg-black/25 p-2.5 text-xs leading-relaxed text-slate-300">{c}</div>;
   if (s.key === "redact") {
     const r = o as { redacted: string; replaced: { token: string; kind: string }[] };
-    return box(<>{r.replaced.length ? <>Replaced {r.replaced.map((x) => `${x.kind} → ${x.token}`).join(", ")}. The AI never sees the original.</> : "No personal data detected."}</>);
+    return box(<>{r.replaced.length ? <>Remplacé : {r.replaced.map((x) => `${x.kind} → ${x.token}`).join(", ")}. L&apos;IA ne voit jamais l&apos;original.</> : "Aucune donnée personnelle détectée."}</>);
   }
   if (s.key === "understand" && job.kind === "client_request") {
     const r = o as unknown as Request;
-    return box(<><b className="text-white">{r.summary}</b><br />Machine: {r.machine_hint} · Priority <b className={r.priority === "P1" ? "text-red-300" : "text-amber-300"}>{r.priority}</b> ({r.urgency_reason})</>);
+    return box(<><b className="text-white">{r.summary}</b><br />Machine : {r.machine_hint} · Priorité <b className={r.priority === "P1" ? "text-red-300" : "text-amber-300"}>{r.priority}</b> ({r.urgency_reason})</>);
   }
   if (s.key === "understand") {
     const r = o as unknown as VisitReport;
-    return box(<><b className="text-white">{r.work_done}</b><br />Parts: {r.parts.map((p) => `${p.qty}× ${p.ref_or_label}`).join(", ") || "none"} · {r.minutes_on_site} min · outcome <b>{r.outcome}</b></>);
+    return box(<><b className="text-white">{r.work_done}</b><br />Pièces : {r.parts.map((p) => `${p.qty}× ${p.ref_or_label}`).join(", ") || "aucune"} · {r.minutes_on_site} min · résultat <b>{r.outcome}</b></>);
   }
   if (s.key === "match") {
     const m = o as unknown as Match & { client: { name: string; branches: string[]; source_ids: string[] } | null; machine: { type: string; location: string; brand: string; refrigerant: string } | null };
     return box(<>
-      {m.client ? <><b className="text-white">{m.client.name}</b> · {m.client.branches.join(" + ")} · source IDs {m.client.source_ids.join(", ")}<br /></> : "No client matched. "}
+      {m.client ? <><b className="text-white">{m.client.name}</b> · {m.client.branches.join(" + ")} · identifiants source {m.client.source_ids.join(", ")}<br /></> : "Aucun client trouvé. "}
       {m.machine ? <>{m.machine.type}, {m.machine.location} · {m.machine.brand} · {m.machine.refrigerant}<br /></> : null}
-      <span className={m.confidence >= 0.8 ? "text-emerald-300" : "text-amber-300"}>Confidence {(m.confidence * 100).toFixed(0)}%</span> · {m.reasoning}
+      <span className={m.confidence >= 0.8 ? "text-emerald-300" : "text-amber-300"}>Confiance {(m.confidence * 100).toFixed(0)}%</span> · {m.reasoning}
     </>);
   }
   if (s.key === "contract") {
     const c = o as { tier: string | null; coverage: string; response_promise: string; proposed_slot: string };
-    return box(<>{c.tier ? `Contract ${c.tier}` : "No contract"}: {c.coverage}. Guaranteed response {c.response_promise}. Slot offered: {c.proposed_slot}.</>);
+    return box(<>{c.tier ? `Contrat ${c.tier}` : "Sans contrat"} : {c.coverage}. Délai garanti {c.response_promise}. Créneau proposé : {c.proposed_slot}.</>);
   }
   if (s.key === "bill") {
     const inv = o as unknown as InvoiceDraft;
-    return box(<>Tier <b className="text-white">{inv.tier}</b> · {inv.lines.length} lines · <b className="text-white">{eur(inv.total_ht)} HT</b></>);
+    return box(<>Formule <b className="text-white">{inv.tier}</b> · {inv.lines.length} lignes · <b className="text-white">{eur(inv.total_ht)} HT</b></>);
   }
   if (s.key === "forecast" && "title" in o) {
     const f = o as unknown as Offer;
-    return box(<>Risk <b className="text-white">{(f.risk_score * 100).toFixed(0)}%</b> ({f.drivers.join(", ")}) → <b className="text-violet-300">{f.title}</b></>);
+    return box(<>Risque <b className="text-white">{(f.risk_score * 100).toFixed(0)}%</b> ({f.drivers.join(", ")}) → <b className="text-violet-300">{f.title}</b></>);
   }
   return null;
 }
@@ -209,50 +210,50 @@ function Outputs({ job }: { job: Job }) {
   return (
     <>
       {job.kind === "client_request" && (
-        <Panel title="Client confirmation" icon={<Phone size={15} />}>
-          {job.status === "awaiting_client" ? <p className="text-sm text-amber-300">Summary sent to the client&apos;s phone. No technician moves until they confirm.</p>
-            : job.status === "dispatched" ? <p className="text-sm text-emerald-300">Client confirmed. Job added to the dispatch board.</p>
-            : <p className="text-sm text-slate-400">Preparing summary…</p>}
+        <Panel title="Confirmation du client" icon={<Phone size={15} />}>
+          {job.status === "awaiting_client" ? <p className="text-sm text-amber-300">Récapitulatif envoyé sur le téléphone du client. Aucun technicien ne part avant sa confirmation.</p>
+            : job.status === "dispatched" ? <p className="text-sm text-emerald-300">Client confirmé. Intervention ajoutée au planning.</p>
+            : <p className="text-sm text-slate-400">Préparation du récapitulatif…</p>}
         </Panel>
       )}
       {report && (
-        <Panel title="Service report (for the client)" icon={<FileText size={15} />}>
+        <Panel title="Rapport d'intervention (pour le client)" icon={<FileText size={15} />}>
           <p className="text-sm text-slate-300">{report.report_fr}</p>
         </Panel>
       )}
       {inv && (
-        <Panel title="Invoice draft · rule-based" icon={<FileText size={15} />}>
+        <Panel title="Brouillon de facture · moteur de règles" icon={<FileText size={15} />}>
           <table className="w-full text-xs">
             <tbody>
               {inv.lines.map((l, i) => (
                 <tr key={i} className="border-b border-white/5 align-top">
                   <td className="py-1.5 pr-2"><div className="text-slate-200">{l.label}</div><div className="text-[10px] text-slate-500">{l.rule}</div></td>
-                  <td className={`py-1.5 text-right whitespace-nowrap ${l.covered ? "text-emerald-300" : "text-slate-200"}`}>{l.covered ? "included" : eur(l.total)}</td>
+                  <td className={`py-1.5 text-right whitespace-nowrap ${l.covered ? "text-emerald-300" : "text-slate-200"}`}>{l.covered ? "inclus" : eur(l.total)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div className="mt-2 flex justify-between text-sm"><span className="text-slate-400">Total HT · TTC</span><span className="font-semibold text-white">{eur(inv.total_ht)} · {eur(inv.total_ttc)}</span></div>
           <a href={`/api/invoice/${job.id}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs text-sky-400"><FileText size={12} /> Voir la facture PDF</a>
-          {inv.warranty?.map((w) => <div key={w.part} className="mt-2 rounded-lg bg-sky-500/10 px-2.5 py-1.5 text-[11px] text-sky-200">Warranty claim ready: {w.label}, {eur(w.claim_eur)} from {w.brand} before {w.deadline}</div>)}
+          {inv.warranty?.map((w) => <div key={w.part} className="mt-2 rounded-lg bg-sky-500/10 px-2.5 py-1.5 text-[11px] text-sky-200">Demande de garantie prête : {w.label}, {eur(w.claim_eur)} auprès de {w.brand} avant le {w.deadline}</div>)}
           {inv.blocked?.map((b) => <div key={b} className="mt-1 text-[11px] font-medium text-red-300">⛔ {b}</div>)}
           {inv.notes.map((n) => <div key={n} className="mt-1 text-[11px] text-amber-200/80">• {n}</div>)}
         </Panel>
       )}
       {offer && (
-        <Panel title="Proactive offer · Forecast agent" icon={<Sparkles size={15} />} accent>
+        <Panel title="Offre proactive · agent de prévision" icon={<Sparkles size={15} />} accent>
           <div className="text-sm font-semibold text-white">{offer.title}</div>
-          <div className="mt-0.5 text-xs text-violet-300">≈ {eur(offer.est_value_eur)} · risk {(offer.risk_score * 100).toFixed(0)}%</div>
+          <div className="mt-0.5 text-xs text-violet-300">≈ {eur(offer.est_value_eur)} · risque {(offer.risk_score * 100).toFixed(0)}%</div>
           <p className="mt-2 rounded-lg bg-black/25 p-2.5 text-xs italic text-slate-300">{offer.message_fr}</p>
         </Panel>
       )}
       {job.status === "awaiting_approval" && inv && (
-        <Panel title="Signature (human)" icon={<Check size={15} />}>
+        <Panel title="Signature (humain)" icon={<Check size={15} />}>
           <Decide amount={inv.total_ht} decision={null} warn={inv.blocked}
             onSubmit={(d) => sendDecision(`/api/jobs/${job.id}`, { action: d.decision === "validate" ? "validate" : d.decision === "modify" ? "edit" : "refuse", amount: d.amount, reason: d.reason })} />
         </Panel>
       )}
-      <Panel title="Audit trail" icon={<ShieldCheck size={15} />}>
+      <Panel title="Journal" icon={<ShieldCheck size={15} />}>
         <AuditList events={job.audit} />
       </Panel>
     </>
@@ -260,13 +261,13 @@ function Outputs({ job }: { job: Job }) {
 }
 
 function AuditList({ events }: { events: AuditEvent[] }) {
-  if (!events.length) return <p className="text-xs text-slate-500">No writes yet.</p>;
+  if (!events.length) return <p className="text-xs text-slate-500">Aucune écriture pour l&apos;instant.</p>;
   return (
     <ul className="space-y-1 text-[11px]">
       {events.map((e, i) => (
         <li key={i} className="flex gap-2">
           <span className="text-slate-500">{new Date(e.at).toLocaleTimeString("fr-FR")}</span>
-          <span className={e.allowed ? "text-slate-300" : "text-red-300"}>{e.actor} → {e.action} <b>{e.object}</b></span>
+          <span className={e.allowed ? "text-slate-300" : "text-red-300"}>{actorFr(e.actor)} {actionFr(e.action)} <b>{objectFr(e.object)}</b></span>
         </li>
       ))}
     </ul>
@@ -288,10 +289,10 @@ function Agents({ meta, jobs }: { meta: Meta; jobs: Job[] }) {
   return (
     <div className="grid flex-1 grid-cols-12 gap-4 p-3 sm:p-6">
       <div className="col-span-12 overflow-x-auto rounded-2xl lg:col-span-8 border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><Lock size={15} /> Permission matrix: who may create what</h2>
-        <p className="mt-1 text-xs text-slate-400">Enforced by the gatekeeper on every write. Each AI agent has one job and a strict output schema; anything else is refused and logged.</p>
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><Lock size={15} /> Matrice des droits : qui peut créer quoi</h2>
+        <p className="mt-1 text-xs text-slate-400">Vérifiée par le contrôleur à chaque écriture. Chaque agent IA a une seule tâche et un format de sortie strict ; tout le reste est refusé et journalisé.</p>
         <table className="mt-4 w-full text-xs">
-          <thead><tr className="text-slate-400"><th className="py-2 text-left font-medium">Actor</th><th className="text-left font-medium">Reads</th>{objects.map((o) => <th key={o} className="px-1 font-medium">{o}</th>)}</tr></thead>
+          <thead><tr className="text-slate-400"><th className="py-2 text-left font-medium">Acteur</th><th className="text-left font-medium">Lit</th>{objects.map((o) => <th key={o} className="px-1 font-medium">{o}</th>)}</tr></thead>
           <tbody>
             {Object.entries(meta.permissions).map(([actor, p]) => (
               <tr key={actor} className="border-t border-white/5">
@@ -303,20 +304,20 @@ function Agents({ meta, jobs }: { meta: Meta; jobs: Job[] }) {
           </tbody>
         </table>
         <div className="mt-4 grid grid-cols-3 gap-3 text-xs text-slate-300">
-          <Rule t="Money is never AI">Invoices come from a rule engine built on the 2026 price list and contract terms.</Rule>
-          <Rule t="AI sees tokens, not people">Names, phones and emails are replaced before any model call.</Rule>
-          <Rule t="Humans close the loop">Clients confirm requests; the DG approves invoices and offers.</Rule>
+          <Rule t="L'argent n'est jamais calculé par l'IA">Les factures viennent d&apos;un moteur de règles : grille 2026 et conditions des contrats.</Rule>
+          <Rule t="L'IA voit des jetons, pas des personnes">Noms, téléphones et e-mails sont remplacés avant tout appel au modèle.</Rule>
+          <Rule t="Un humain décide toujours">Le client confirme sa demande ; la direction signe factures et offres.</Rule>
         </div>
       </div>
       <div className="col-span-12 rounded-2xl lg:col-span-4 border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ShieldCheck size={15} /> Live audit log</h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ShieldCheck size={15} /> Journal en direct</h2>
         <ul className="mt-3 space-y-1.5 text-[11px]">
           {audit.map((e, i) => (
             <li key={i} className={e.allowed ? "text-slate-300" : "text-red-300"}>
-              <span className="text-slate-500">{new Date(e.at).toLocaleTimeString("fr-FR")} {e.job}</span><br />{e.actor} → {e.action} {e.object}
+              <span className="text-slate-500">{new Date(e.at).toLocaleTimeString("fr-FR")} {e.job}</span><br />{actorFr(e.actor)} {actionFr(e.action)} {objectFr(e.object)}
             </li>
           ))}
-          {!audit.length && <li className="text-slate-500">No activity yet.</li>}
+          {!audit.length && <li className="text-slate-500">Aucune activité pour l&apos;instant.</li>}
         </ul>
       </div>
     </div>
@@ -329,12 +330,12 @@ const Rule = ({ t, children }: { t: string; children: React.ReactNode }) => (
 function DataTab({ meta }: { meta: Meta }) {
   const c = meta.merge.clients, l = meta.merge.lyon_machine_linking, t = meta.merge.totals;
   const tiles = [
-    ["Client records in", `${c.source_rows.toLocaleString()}`, `${c.paris_rows.toLocaleString()} Sellsy (Paris) + ${c.lyon_rows.toLocaleString()} EBP (Lyon)`],
-    ["Unique clients out", c.golden_clients.toLocaleString(), `${c.merged_duplicates} duplicates merged · ${c.cross_branch_clients} served by both branches`],
-    ["Lyon paper slips with free-text machine", l.free_text_machine_visits.toLocaleString(), `“le frigo cuisine”, “la CF neg comptoir”…`],
-    ["Now linked to a real machine", l.auto_linked.toLocaleString(), `${l.sent_to_matcher_agent} sent to Matcher agent · ${l.unmatched} unmatched`],
-    ["Technician initials resolved", l.tech_initials_resolved.toLocaleString(), "via who was on shift in Lyon that day"],
-    ["Unified objects", `${t.machines.toLocaleString()} machines`, `${t.visits.toLocaleString()} visits · ${t.contracts.toLocaleString()} contracts · ${t.parts} parts`],
+    ["Fiches clients en entrée", `${c.source_rows.toLocaleString()}`, `${c.paris_rows.toLocaleString()} Sellsy (Paris) + ${c.lyon_rows.toLocaleString()} EBP (Lyon)`],
+    ["Clients uniques en sortie", c.golden_clients.toLocaleString(), `${c.merged_duplicates} doublons fusionnés · ${c.cross_branch_clients} servis par les deux agences`],
+    ["Bons papier de Lyon avec machine en texte libre", l.free_text_machine_visits.toLocaleString(), `“le frigo cuisine”, “la CF neg comptoir”…`],
+    ["Reliés à une vraie machine", l.auto_linked.toLocaleString(), `${l.sent_to_matcher_agent} envoyés à l'agent de rapprochement · ${l.unmatched} non reliés`],
+    ["Initiales de techniciens résolues", l.tech_initials_resolved.toLocaleString(), "grâce au planning de Lyon ce jour-là"],
+    ["Objets unifiés", `${t.machines.toLocaleString()} machines`, `${t.visits.toLocaleString()} interventions · ${t.contracts.toLocaleString()} contrats · ${t.parts} pièces`],
   ];
   return (
     <div className="p-6">

@@ -6,6 +6,7 @@ import {
   Activity, ArrowRight, Bot, Check, ChevronRight, CircleHelp, Euro, FileText, Gavel, Handshake, LayoutDashboard, Network,
   ScrollText, Search, ShieldCheck, TrendingUp, Undo2, User, Wallet, Workflow, X,
 } from "lucide-react";
+import { actorFr, actionFr, objectFr } from "@/lib/fr";
 import { usePoll } from "@/lib/useApi";
 import { DEFS } from "@/lib/cockpit/defs";
 import { Verdict, CascadeChart, type Result } from "@/components/direction/Cascade";
@@ -404,7 +405,7 @@ function DecisionCard({ x }: { x: Dg }) {
       {x.history.length > 1 && (
         <details className="mt-3 text-[15px] text-slate-400">
           <summary className="cursor-pointer">Historique de cette décision</summary>
-          <ul className="mt-2 space-y-1">{x.history.map((h, i) => <li key={i}>{time(h.at)} · {h.actor} · {h.detail}</li>)}</ul>
+          <ul className="mt-2 space-y-1">{x.history.map((h, i) => <li key={i}>{time(h.at)} · {actorFr(h.actor)} · {h.detail}</li>)}</ul>
         </details>
       )}
     </Card>
@@ -501,16 +502,16 @@ function GrowthView({ d, why, lines }: { d: Cockpit; why: (id: string) => void; 
       <Card pad={false}>
         <div className="px-6 pt-5 text-lg font-semibold">Machines à visiter en priorité</div>
         <div className="mt-2 divide-y divide-black/5">
-          {d.growth.hot.map((m) => (
+          {d.growth.hot.map((m, i) => (
             <div key={String(m.id)} className="grid grid-cols-[1fr_auto] gap-x-4 px-6 py-3 text-[15px] md:grid-cols-[1.5fr_1.2fr_auto_auto]">
-              <div className="font-medium">{String(m.client)}</div>
+              <div className="font-medium"><span className="mr-2 tabular-nums text-slate-500">{i + 1}.</span>{String(m.client)}</div>
               <div className="hidden text-slate-400 md:block">{String(m.type)} · {String(m.brand)} · {Math.round(Number(m.age))} ans · {String(m.refrigerant)}</div>
-              <div className="hidden text-slate-400 md:block">{String(m.breakdowns)} pannes</div>
+              <div className="hidden text-slate-400 md:block">{String(m.breakdowns)} pannes · {String(m.returns)} revisites</div>
               <div className="font-semibold tabular-nums text-red-400">{Math.round(Number(m.risk) * 100)}</div>
             </div>
           ))}
         </div>
-        <div className="px-6 pb-5 pt-2 text-sm text-slate-400">Pas de chiffre d&apos;affaires « attendu » ici : aucun taux de conversion n&apos;a été mesuré.</div>
+        <div className="px-6 pb-5 pt-2 text-sm text-slate-400">Score de risque sur 100 ; à score égal, classement par nombre de pannes, puis revisites, puis âge. Pas de chiffre d&apos;affaires « attendu » ici : aucun taux de conversion n&apos;a été mesuré.</div>
       </Card>
       <Link href="/direction/detail" className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-6 border border-white/5">
         <TrendingUp size={20} className="text-sky-300" />
@@ -621,7 +622,7 @@ function JournalList({ items }: { items: J[] }) {
         <li key={i} className="flex gap-3 text-[15px]">
           <span className="mt-0.5 shrink-0">{/\(AI\)|agent/i.test(e.actor) ? <Bot size={16} className="text-sky-300" /> : <User size={16} className="text-slate-400" />}</span>
           <div className="min-w-0">
-            <div><b>{e.actor}</b> {ACT[e.action] ?? e.action} {e.object} <span className="text-slate-400">{e.id}</span></div>
+            <div><b>{actorFr(e.actor)}</b> {ACT[e.action] ?? actionFr(e.action)} {objectFr(e.object)} <span className="text-slate-400">{e.id}</span></div>
             {e.detail && <div className="text-slate-400">{e.detail}</div>}
             <div className="text-sm text-slate-400">{time(e.at)}</div>
           </div>

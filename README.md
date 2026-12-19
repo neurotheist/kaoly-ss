@@ -26,7 +26,7 @@ flowchart LR
     CC -->|"pandas pipeline"| P1["pipeline/merge.py<br/>clean · SIRET/phone merge · roster for initials<br/>Lyon free-text machine linking"]
     CC -->|"pandas pipeline"| P2["pipeline/backoffice.py<br/>rules replay (shadow mode) · action queue<br/>loss waterfall · risk backtest"]
     CC -->|"Next.js + TS"| APP["App: 5 role screens<br/>agents · gatekeeper · rules engine"]
-    P1 & P2 --> T["Verification loops<br/>26 trap tests ×3 runs · shadow mode 97.8 %<br/>lint · type-check · build · live smoke tests"]
+    P1 & P2 --> T["Verification loops<br/>18 rule trap tests ×3 runs + 8 data traps · shadow mode 97.8 %<br/>lint · type-check · build · live smoke tests"]
     APP --> T
     T -->|"git push"| GH["GitHub (public)"] -->|"auto deploy"| V["Vercel + Upstash Redis"]
   end
