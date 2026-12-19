@@ -1,77 +1,95 @@
-# How we used AI · Cockpit Brévane
+# AGENT.md · How AI works in Cockpit Brévane
 
-**For the CEO, in one minute.** Brévane loses about **€1.56M a year** in work never invoiced, warranties never claimed, contracts lost or sold below cost and legal checks never sold. Cockpit Brévane finds these losses in Brévane's own data and brings back an estimated **€424k of profit a year** (conservative assumptions, signed by the CFO). It needs **no hiring**, and the only purchase is a €7,805 van kit pilot.
+**Live app:** https://kaoly-ss.vercel.app · **Model in the app:** Claude Opus 5.5 (`claude-opus-5-5`) · **Built with:** Claude Code (Claude Opus 5.5)
 
-AI does the reading, listening and drafting. **Code computes every euro. A person signs every decision. Everything is logged and nothing is deleted.** Names and phone numbers are removed before any AI sees a message.
+## The pitch in three numbers
 
----
+1. **€1.56M lost every year today**, measured in Brévane's own invoices, contracts and visits.
+2. **+€424k of profit a year brought back**, with conservative assumptions the CFO signs. The 2026 result moves from −€660k to about −€236k.
+3. **About 7× return in year one.** Cost = our offer (€600/month + 10% of what is recovered) plus the €7,805 van kit pilot, about €57k in total. No hiring, no spend over €10,000.
 
-## 1. What AI we used to build it
+**The rule:** AI listens, reads and drafts. Code computes every euro. A person signs. Everything is logged, nothing is deleted.
 
-| Tool | What it did |
-|---|---|
-| **Claude Code** (Claude Opus 5.5) | Our pair-programmer for the whole day. It read the data room and the 15 interviews, wrote the data pipeline and the app, tested it and deployed it. The team decided what to build and checked every result. |
-| **Claude Opus 5.5** (inside the app, `claude-opus-5-5`) | Runs the in-app agents below. Each call has a strict output format, so an agent cannot return anything other than its own object. |
-| Browser speech-to-text (fr-FR) and speech synthesis | Turns the client's or technician's voice into text and reads the assistant's answers aloud. No audio leaves the browser. |
+## The AI workflow
 
-## 2. How we built it (19 December, about 10:00 to 17:00)
+```mermaid
+flowchart LR
+  subgraph IN["1 · Clients reach us"]
+    V["Voice note / live call"]:::h
+    E["Email"]:::h
+  end
+  V & E --> R["Redactor · code<br/>names and phones → tokens"]:::c
+  R --> RA["Reception agent · AI<br/>asks the questions"]:::a
+  RA --> IA["Intake agent · AI<br/>drafts the Request"]:::a
+  IA -->|"where is my technician?"| PL["Planning · code<br/>answers from the schedule"]:::c
+  IA -->|"new breakdown"| MA["Matcher agent · AI<br/>proposes client + machine"]:::a
+  MA --> CF{"Client confirms<br/>on the phone"}:::h
+  CF -->|yes| DI["Dispatch engine · code<br/>best technician + runners-up"]:::c
+  DI --> TV["Technician voice report"]:::h
+  TV --> FA["Field agent · AI<br/>drafts the Visit report"]:::a
+  FA --> BE["Billing engine · code<br/>invoice line by line, warranty"]:::c
+  FA --> ST["Stock · code<br/>part for the return visit"]:::c
+  BE --> HS{"A person signs<br/>(second signature above threshold)"}:::h
+  HS --> J[("Journal · append-only")]
+  BE --> RL["Relance agent · AI<br/>tone of reminders only"]:::a
+  RL --> HS
+  BE --> GR["Growth rules · code<br/>renewals, win-back, prospects, van kit"]:::c
+  FO["Forecast agent · AI<br/>offer text from weather + risk"]:::a --> HS
+  GR --> HS
+  classDef a fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b
+  classDef c fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef h fill:#dcfce7,stroke:#059669,color:#064e3b
+```
 
-1. **Data:** 20 raw CSV files and the documents from the Kaoly data room (Paris on Sellsy, Sage and a field app; Lyon on EBP and paper slips).
-2. **Analysis:** Python pipelines (`pipeline/*.py`) merge both branches into one record (5,381 client rows become 5,290 clients), replay the billing rules on 28,347 past invoices (97.8% agreement), and measure each leak: unbilled visits, warranties, lapsed contracts, express renewals, prospects, van kit.
-3. **Code:** a Next.js app with one screen per role (client, technician, back office, planner, management), the agents and a gatekeeper.
-4. **Checks:** rule trap tests, data trap tests, lint, type-check, build, live tests on the deployed site.
-5. **Deploy:** every push to GitHub deploys automatically to Vercel (https://kaoly-ss.vercel.app), with Upstash Redis for the live journal.
+Purple = AI (drafts only) · Blue = code (fixed rules) · Green = people (decide and sign).
 
-The product was audited against the 15 interviews on the day ("if I have this, I sign"). The gaps it found (renewals, prospects, van kit) were built the same afternoon.
+## Who may do what
 
-## 3. The agents inside the app: one job each
+Each actor may create **one kind of object** and nothing else. The gatekeeper checks every write and logs refusals too (`src/lib/gatekeeper.ts`).
 
-Each actor may create **one kind of object** and nothing else. The gatekeeper (`src/lib/gatekeeper.ts`) checks every write and logs refusals too.
+| Actor | Kind | May create | Never |
+|---|---|---|---|
+| Redactor | Code | redacted text | is skipped: it runs before every AI call |
+| Reception agent | AI | the next question of the call | promises a price, slot or contract |
+| Intake agent | AI | Request (machine, symptom, priority, intent) | books anything |
+| Matcher agent | AI | Match with a confidence score | invents a client: below 60% it says "not sure" |
+| Planning | Code | answer to "where is my technician?" | creates a job for that question |
+| Dispatch engine | Code | Assignment with reasons and runners-up | moves before the client confirms |
+| Field agent | AI | Visit report (work, parts, outcome) | writes a price |
+| Billing engine | Code | Invoice draft, one rule per line | signs it |
+| Stock | Code | part to pick for the return visit | |
+| Relance agent | AI | the tone of a reminder (code writes every number) | writes a digit |
+| Forecast agent | AI | the text of a proactive offer | sets its value |
+| Growth rules | Code | renewal, win-back and prospect proposals | sends them |
+| Client | Person | the confirmation | |
+| Technician | Person | on the way / arrived / done | |
+| Back office, Management | People | the signature, checked by role on the server | |
 
-| Agent | Kind | Reads | May create | Never |
-|---|---|---|---|---|
-| Redactor | Code | the raw transcript | a redacted copy (names, phones → tokens) | is skipped: it runs before every AI call |
-| Reception agent | AI | the redacted phone conversation so far | the next question (call turn) | promises a price, a slot or a contract |
-| Intake agent | AI | the redacted client voice note or email | a Request (machine, symptom, priority, intent) | books anything |
-| Matcher agent | AI | candidate clients and machines found by code, no personal data | a Match with a confidence score | invents a client: below 60% it says "not sure" |
-| Field agent | AI | the redacted technician voice note + parts catalogue | a Visit report (work, parts, minutes, outcome) | writes a price |
-| Billing engine | Code | visit report, contract, 2026 price list, warranty terms | an Invoice draft, line by line with its rule | signs it |
-| Stock | Code | visit report, parts catalogue, van stock | the part to pick for the return visit | |
-| Dispatch engine | Code | confirmed request, technicians' skills, branch, attendance, planning | an Assignment with its reasons and runners-up | moves before the client confirms |
-| Planning | Code | the booked visits | the answer to "where is my technician?" | creates a new job for that question |
-| Relance agent | AI | the situation and placeholders only (no amounts, no names) | the tone of a reminder; code fills in every number | writes a digit |
-| Forecast agent | AI | machine history + weather forecast | the text of a proactive offer | sets the value |
-| Client | Human | their own request | the confirmation | |
-| Technician | Human | their own planning | on the way / arrived / done | |
-| Back office, Management | Human | their own queues | the signature (Approval) | |
+## Personal data
 
-The live map of these objects and lanes is on the **How it fits** page (`/ontology`).
+- Names and phone numbers are replaced by tokens **before** any text reaches the AI.
+- The Matcher sees candidate records without personal data. The Relance agent sees placeholders, not amounts or names.
+- Phone numbers are masked in client files. Money is shown only to Back office and Management.
+- The data is synthetic. Nothing is ever sent to a real client.
 
-## 4. Humans stay in charge
+## What people see
 
-- **AI only drafts.** Every invoice, reminder, quote, renewal and offer waits for a person's signature: Validate, Edit or Refuse (with a reason).
-- **Roles are checked by the server** (signed cookie): a technician cannot sign an invoice, only Management can sign the van kit purchase. A refused attempt is itself written to the journal.
-- **Double signature** above the amount threshold: a second, different person must sign.
-- **The client confirms** before any technician is sent.
-- **Nothing is deleted**: a cancellation is archived; the journal is append-only.
-- **Within the court's limits**: no hiring, no spend over €10,000 without the court administrator.
-- **Demo safety**: the data is synthetic; nothing is ever sent to a real client.
+- **Client app:** talks to the assistant (natural French voice), confirms before anyone moves, follows the technician.
+- **Technician:** calendar of jobs, dictates the report by voice.
+- **Back office:** opens on 6 cards (unpaid invoices €2.4M, visits to invoice €62,673, quotes, warranties, calls, contracts). Click one to sign, in batches.
+- **Growth:** 5 cards (renewals €18,500, win-back €306k/yr, prospects, high-demand season +57% in summer, van kit pilot €7,805).
+- **Management:** the before-and-after money table, then the result cascade with every assumption signed by the CFO.
+- **How it fits:** the live map of objects, links, agents and rules.
 
-## 5. Privacy
+## How we built it with AI (19 December, one day)
 
-- Names and phone numbers are replaced by tokens **before** any text reaches the AI (the Redactor, `redact()` in `src/lib/rules.ts`).
-- The Matcher sees candidate records without personal data; the Relance agent sees placeholders, not amounts or contact names.
-- Phone numbers are masked in the client file; money fields are shown only to Back office and Management.
-- The model runs with low effort and a strict schema: short, predictable outputs, no free text where a number belongs.
+1. **Data:** 20 raw CSV files and the documents of the data room (Paris on Sellsy, Sage and an app; Lyon on EBP and paper).
+2. **Analysis:** Claude Code wrote the Python pipelines (`pipeline/*.py`). They merge both branches (5,381 rows → 5,290 clients), replay the billing rules on 28,347 past invoices (97.8% agreement) and measure every leak.
+3. **Code:** Claude Code wrote the Next.js app, the agents and the gatekeeper. The team decided what to build and checked each result.
+4. **Checks:** trap tests on rules and data, lint, type-check, build, live tests after each deploy.
+5. **Deploy:** every push to GitHub goes live on Vercel within about 2 minutes.
+6. **Audit:** we checked the product against the 15 interviews ("if I have this, I sign") and built the gaps the same afternoon.
 
-## 6. Where to look in the code
+## Where to look in the code
 
-| Topic | File |
-|---|---|
-| Agent prompts and schemas | `src/lib/agents/index.ts`, `src/lib/agents/llm.ts` |
-| Who may create what | `src/lib/gatekeeper.ts` |
-| Roles and rights | `src/lib/auth.ts` |
-| The whole chain, step by step | `src/lib/orchestrator.ts` |
-| Billing rules and redaction | `src/lib/rules.ts` |
-| Data pipeline | `pipeline/merge.py`, `pipeline/backoffice.py`, `pipeline/growth.py` |
-| Before and after money table | `src/lib/cockpit/beforeafter.ts` |
+`src/lib/agents/` (prompts, strict output schemas) · `src/lib/gatekeeper.ts` (who creates what) · `src/lib/auth.ts` (roles) · `src/lib/orchestrator.ts` (the chain) · `src/lib/rules.ts` (billing and redaction) · `src/lib/cockpit/beforeafter.ts` (the money table) · `pipeline/` (data)
